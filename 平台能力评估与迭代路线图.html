@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数据分析平台 · 基础能力评估与迭代路线图</title>
+<style>
+:root{
+  --bg:#080b14;
+  --bg-2:#0c1120;
+  --panel:#101728;
+  --panel-2:#141d31;
+  --border:rgba(255,255,255,.075);
+  --border-2:rgba(255,255,255,.13);
+  --text:#e7ecf6;
+  --text-2:#aab6cc;
+  --muted:#77839a;
+  --dim:#5b6679;
+  --accent:#4f8cff;
+  --accent-2:#7aa8ff;
+  --danger:#ff5f5f;
+  --warn:#ffab2e;
+  --caution:#e8d24a;
+  --ok:#2fbf71;
+  --info:#39b6d8;
+  --mono:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;
+  --radius:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+  font-size:14px;
+  line-height:1.72;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(900px 500px at 12% -8%, rgba(79,140,255,.10), transparent 62%),
+    radial-gradient(760px 460px at 92% 4%, rgba(47,191,113,.055), transparent 60%);
+}
+a{color:var(--accent-2);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* ---------- 侧栏目录 ---------- */
+.side{
+  position:fixed;top:0;left:0;bottom:0;width:252px;z-index:20;
+  background:linear-gradient(180deg,#0a0f1c,#070a12);
+  border-right:1px solid var(--border);
+  padding:22px 0 28px;
+  overflow-y:auto;
+}
+.side-brand{padding:0 22px 18px;border-bottom:1px solid var(--border);margin-bottom:14px}
+.side-brand b{display:block;font-size:14px;letter-spacing:.4px}
+.side-brand span{display:block;font-size:11px;color:var(--dim);margin-top:4px;font-family:var(--mono)}
+.side nav a{
+  display:flex;align-items:baseline;gap:9px;
+  padding:7px 20px;font-size:12.5px;color:var(--text-2);
+  border-left:2px solid transparent;text-decoration:none;
+}
+.side nav a:hover{background:rgba(79,140,255,.07);color:var(--text);text-decoration:none}
+.side nav a.on{color:#fff;border-left-color:var(--accent);background:rgba(79,140,255,.10)}
+.side nav a i{font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--dim);min-width:14px}
+.side nav a.on i{color:var(--accent)}
+.side-foot{padding:16px 22px 0;margin-top:14px;border-top:1px solid var(--border);font-size:10.5px;color:var(--dim);line-height:1.8}
+
+/* ---------- 主区 ---------- */
+main{margin-left:252px;max-width:1010px;padding:0 36px 90px;position:relative;z-index:1}
+.hero{padding:52px 0 26px;border-bottom:1px solid var(--border)}
+.eyebrow{font-size:11px;letter-spacing:2.4px;text-transform:uppercase;color:var(--accent);font-weight:600}
+.hero h1{font-size:29px;line-height:1.35;margin:12px 0 10px;letter-spacing:-.3px}
+.hero h1 em{font-style:normal;color:var(--accent-2)}
+.hero .lede{font-size:14.5px;color:var(--text-2);max-width:840px}
+.baseline{
+  display:flex;flex-wrap:wrap;gap:8px;margin-top:20px;
+}
+.baseline span{
+  font-family:var(--mono);font-size:10.5px;color:var(--muted);
+  border:1px solid var(--border);border-radius:999px;padding:4px 10px;background:rgba(255,255,255,.02);
+}
+.baseline span b{color:var(--text-2);font-weight:600}
+
+/* ---------- 章节 ---------- */
+section{padding-top:56px}
+section > h2{
+  font-size:20px;letter-spacing:-.2px;padding-bottom:12px;
+  border-bottom:1px solid var(--border);margin-bottom:8px;
+  display:flex;align-items:baseline;gap:12px;
+}
+section > h2 .num{
+  font-family:var(--mono);font-size:12px;color:var(--accent);
+  border:1px solid rgba(79,140,255,.35);border-radius:6px;padding:2px 7px;
+  background:rgba(79,140,255,.08);
+}
+h3{font-size:15px;margin:26px 0 10px;color:#fff;letter-spacing:.1px}
+h4{font-size:13px;margin:18px 0 8px;color:var(--text-2);font-weight:600}
+p{margin:9px 0;color:var(--text-2)}
+p strong{color:var(--text)}
+ul,ol{margin:9px 0 9px 20px;color:var(--text-2)}
+li{margin:5px 0}
+code{font-family:var(--mono);font-size:12px;background:rgba(255,255,255,.055);border-radius:4px;padding:1px 5px;color:#cdd8ea}
+.small{font-size:12px;color:var(--muted)}
+
+/* ---------- 卡片 ---------- */
+.card{
+  background:linear-gradient(180deg,rgba(255,255,255,.022),rgba(255,255,255,.006));
+  border:1px solid var(--border);border-radius:var(--radius);
+  padding:18px 20px;margin:14px 0;
+}
+.card.tight{padding:14px 16px}
+.card-accent{border-left:2px solid var(--accent)}
+.card-danger{border-left:2px solid var(--danger)}
+.card-warn{border-left:2px solid var(--warn)}
+.card-ok{border-left:2px solid var(--ok)}
+.card h4{margin-top:0}
+
+/* ---------- 判定块 ---------- */
+.verdict{
+  margin:16px 0;padding:20px 22px;border-radius:var(--radius);
+  background:linear-gradient(135deg,rgba(79,140,255,.11),rgba(79,140,255,.02));
+  border:1px solid rgba(79,140,255,.28);
+}
+.verdict .q{font-size:16.5px;line-height:1.6;color:#fff;font-weight:600}
+.verdict .q b{color:var(--accent-2)}
+.verdict .sub{font-size:12.5px;color:var(--text-2);margin-top:8px}
+
+/* ---------- 仪表 ---------- */
+.gauges{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 6px}
+.gauge{
+  background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+  padding:14px 14px 12px;text-align:center;
+}
+.gauge .lbl{font-size:11.5px;color:var(--muted);letter-spacing:.3px}
+.gauge .val{font-family:var(--mono);font-size:26px;font-weight:600;line-height:1.25;margin-top:2px}
+.gauge .val small{font-size:12px;color:var(--dim);font-weight:400}
+.gauge .bar{height:4px;border-radius:3px;background:rgba(255,255,255,.08);margin:9px 0 6px;overflow:hidden}
+.gauge .bar i{display:block;height:100%;border-radius:3px}
+.gauge .note{font-size:10.5px;color:var(--dim);line-height:1.55}
+.g-red .val{color:#ff7b7b}.g-red .bar i{background:linear-gradient(90deg,#ff5f5f,#ff9b6a)}
+.g-org .val{color:#ffb75c}.g-org .bar i{background:linear-gradient(90deg,#ff9f2e,#ffd166)}
+.g-yel .val{color:#e3d55f}.g-yel .bar i{background:linear-gradient(90deg,#d8c34a,#e9e08a)}
+.g-blu .val{color:#7aa8ff}.g-blu .bar i{background:linear-gradient(90deg,#4f8cff,#8fb6ff)}
+
+/* ---------- 标签 ---------- */
+.tag{display:inline-block;font-size:10.5px;line-height:1.6;padding:1px 7px;border-radius:5px;white-space:nowrap;border:1px solid transparent}
+.t-p0{background:rgba(255,95,95,.14);border-color:rgba(255,95,95,.35);color:#ff8a8a}
+.t-p1{background:rgba(255,171,46,.13);border-color:rgba(255,171,46,.32);color:#ffc16b}
+.t-p2{background:rgba(232,210,74,.11);border-color:rgba(232,210,74,.28);color:#e6d97a}
+.t-p3{background:rgba(79,140,255,.12);border-color:rgba(79,140,255,.3);color:#8fb6ff}
+.t-miss{background:rgba(255,95,95,.10);border-color:rgba(255,95,95,.25);color:#ff9b9b}
+.t-weak{background:rgba(255,171,46,.10);border-color:rgba(255,171,46,.25);color:#ffc785}
+.t-risk{background:rgba(255,95,95,.16);border-color:rgba(255,95,95,.38);color:#ff8080}
+.t-ok{background:rgba(47,191,113,.12);border-color:rgba(47,191,113,.3);color:#62d69a}
+.t-part{background:rgba(255,171,46,.12);border-color:rgba(255,171,46,.3);color:#ffc16b}
+.t-gone{background:rgba(255,95,95,.12);border-color:rgba(255,95,95,.3);color:#ff8a8a}
+.t-ver{background:rgba(47,191,113,.09);border-color:rgba(47,191,113,.24);color:#5cc98f;font-family:var(--mono)}
+.t-pend{background:rgba(255,171,46,.09);border-color:rgba(255,171,46,.24);color:#ffbf7a;font-family:var(--mono)}
+.t-done{background:rgba(47,191,113,.12);border-color:rgba(47,191,113,.30);color:#63d795;font-family:var(--mono)}
+.t-part{background:rgba(79,140,255,.12);border-color:rgba(79,140,255,.30);color:#8ab0ff;font-family:var(--mono)}
+.t-open{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.10);color:#77839a;font-family:var(--mono)}
+
+/* ---------- 表格 ---------- */
+.tbl-wrap{margin:14px 0;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--panel)}
+.tbl-scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+thead th{
+  text-align:left;font-weight:600;font-size:11px;letter-spacing:.4px;color:var(--muted);
+  background:#0d1424;padding:9px 11px;border-bottom:1px solid var(--border-2);white-space:nowrap;
+  position:sticky;top:0;z-index:2;
+}
+tbody td{padding:9px 11px;border-bottom:1px solid rgba(255,255,255,.045);vertical-align:top;color:var(--text-2)}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:rgba(79,140,255,.045)}
+td.id{font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}
+td.st{color:var(--text);font-weight:500}
+td.ev{font-family:var(--mono);font-size:10.5px;color:#76839a}
+.mono{font-family:var(--mono)}
+#defectTable{table-layout:fixed}
+#defectTable td.ev,#defectTable th.ev{white-space:normal;word-break:break-word;line-height:1.5}
+
+/* 筛选器 */
+.filters{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 4px}
+.filters button{
+  font:inherit;font-size:11.5px;padding:4px 11px;border-radius:999px;cursor:pointer;
+  background:rgba(255,255,255,.03);color:var(--text-2);border:1px solid var(--border);
+  transition:.15s;
+}
+.filters button:hover{border-color:var(--border-2);color:#fff}
+.filters button.on{background:rgba(79,140,255,.16);border-color:rgba(79,140,255,.45);color:#cfe0ff}
+.filters .sep{width:1px;background:var(--border);margin:0 4px}
+
+/* ---------- 链路走查 ---------- */
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+.flow .seg{
+  background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+  padding:13px 14px;position:relative;
+}
+.flow .seg .n{font-family:var(--mono);font-size:10px;color:var(--dim)}
+.flow .seg .t{font-size:13px;color:#fff;font-weight:600;margin:3px 0 6px}
+.flow .seg .d{font-size:11.5px;color:var(--text-2);line-height:1.65}
+.flow .seg .brk{margin-top:9px;font-size:11px;color:#ff9b9b;border-top:1px dashed rgba(255,95,95,.3);padding-top:8px}
+.flow .seg .ok{color:#62d69a}
+
+/* ---------- 时间轴 ---------- */
+.phase{
+  display:grid;grid-template-columns:118px 1fr;gap:18px;
+  padding:16px 0;border-bottom:1px dashed rgba(255,255,255,.07);
+}
+.phase:last-child{border-bottom:none}
+.phase .pn{font-family:var(--mono);font-size:15px;color:#fff;font-weight:600}
+.phase .pd{font-size:10.5px;color:var(--dim);margin-top:3px;font-family:var(--mono)}
+.phase .ph{font-size:14px;color:#fff;font-weight:600;margin-bottom:4px}
+.phase .pgoal{font-size:12.5px;color:var(--text-2)}
+.phase .pacc{font-size:11.5px;color:#8fd3ab;margin-top:7px;line-height:1.7}
+.phase .pacc b{color:#2fbf71;font-weight:600}
+.phase ul{margin:7px 0 0 18px;font-size:12.5px}
+
+/* ---------- 结论条 ---------- */
+.takeaway{
+  border-left:2px solid var(--warn);background:rgba(255,171,46,.055);
+  padding:11px 15px;border-radius:0 8px 8px 0;margin:14px 0;font-size:12.5px;color:#f0d9b8;
+}
+.takeaway b{color:#ffce8f}
+.no-list{list-style:none;margin-left:0}
+.no-list li{display:flex;gap:10px;padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.06)}
+.no-list li:last-child{border-bottom:none}
+.no-list .x{color:#ff6b6b;font-family:var(--mono);flex-shrink:0}
+.no-list .y{color:var(--text-2);font-size:12.5px}
+.no-list .y b{color:#fff}
+
+footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--border);font-size:11.5px;color:var(--dim);line-height:1.9}
+@media (max-width:1180px){
+  main{margin-left:0;padding:0 22px 60px}
+  .side{display:none}
+  .gauges{grid-template-columns:repeat(2,1fr)}
+  .flow{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+<aside class="side">
+  <div class="side-brand">
+    <b>数据分析平台</b>
+    <span>能力评估 · 迭代路线图</span>
+  </div>
+  <nav id="toc">
+    <a href="#s0"><i>00</i>摘要与判断</a>
+    <a href="#s1"><i>01</i>方法与基线</a>
+    <a href="#s2"><i>02</i>五大能力域诊断</a>
+    <a href="#s3"><i>03</i>缺陷总览与分级</a>
+    <a href="#s4"><i>04</i>使用链路走查</a>
+    <a href="#s5"><i>05</i>反需求清单</a>
+    <a href="#s6"><i>06</i>迭代路线图</a>
+    <a href="#s7"><i>07</i>风险与触发条件</a>
+    <a href="#s8"><i>08</i>历史问题台账</a>
+    <a href="#s9"><i>09</i>附录：指标字典</a>
+  </nav>
+  <div class="side-foot">
+    基线 2026-10-23<br>
+    41 项缺陷 · 19 项 P0<br>
+    单文件报告 · 离线可读
+  </div>
+</aside>
+
+<main>
+<div class="hero">
+  <div class="eyebrow">Capability Assessment &amp; Roadmap</div>
+  <h1>基础能力评估与迭代路线图<br><em>当演示级原型被当作生产工具</em></h1>
+  <p class="lede">本报告基于逐行读码（非推测）梳理平台的功能缺失、体验短板与潜在风险，按影响程度排序，并给出 6 个阶段的迭代路径。所有结论均标注证据等级与源码位置。</p>
+  <div class="baseline">
+    <span><b>analytics-platform.html</b> 6525 行 · 309,565 B</span>
+    <span><b>_proxy_server.ps1</b> 766 行 · v1.3</span>
+    <span><b>定位</b> 个人单机自用</span>
+    <span><b>策略</b> 渐进加固，不重写</span>
+    <span><b>样本</b> 41 项缺陷 / 5 域</span>
+  </div>
+</div>
+
+<!-- ============ 0 摘要 ============ -->
+<section id="s0">
+  <h2><span class="num">00</span>摘要与判断</h2>
+
+  <div class="verdict">
+    <div class="q">问题的核心不是「功能不够多」，而是<b>大量功能看起来存在、实际不产生结果</b>；真正致命的是两件事：<b>算出来的数不可信</b>，<b>花力气录进来的数据会丢</b>。</div>
+    <div class="sub">41 项缺陷中，19 项属于「一旦被信任就会做出错误决策」的 P0 级问题；其中 6 项是硬编码数字冒充分析结论。</div>
+  </div>
+
+  <div class="gauges">
+    <div class="gauge g-red">
+      <div class="lbl">数据可信性</div>
+      <div class="val" id="sc-A">34<small>/100</small></div>
+      <div class="bar"><i style="width:34%"></i></div>
+      <div class="note">9 项缺陷 · 7 项 P0</div>
+    </div>
+    <div class="gauge g-org">
+      <div class="lbl">数据资产安全</div>
+      <div class="val" id="sc-B">42<small>/100</small></div>
+      <div class="bar"><i style="width:42%"></i></div>
+      <div class="note">8 项缺陷 · 6 项 P0</div>
+    </div>
+    <div class="gauge g-yel">
+      <div class="lbl">分析闭环</div>
+      <div class="val" id="sc-C">64<small>/100</small></div>
+      <div class="bar"><i style="width:64%"></i></div>
+      <div class="note">7 项缺陷 · 3 项 P0</div>
+    </div>
+    <div class="gauge g-blu">
+      <div class="lbl">运行可靠性</div>
+      <div class="val" id="sc-D">57<small>/100</small></div>
+      <div class="bar"><i style="width:57%"></i></div>
+      <div class="note">9 项缺陷 · 2 项 P0</div>
+    </div>
+  </div>
+  <p class="small">加权综合 <b id="sc-total" style="color:#ff8a8a">49 / 100</b>（权重：可信性 30%、资产安全 25%、闭环 20%、可靠性 15%、界面 10%）。界面域 74 分，未单独占位——它的问题都是观感与效率，不产生错误结论。</p>
+  <div class="banner" style="border-color:rgba(47,191,113,.28);background:rgba(47,191,113,.07);color:#a9e8c4;margin-top:14px">
+    <b>进度更新 · 2026-10-23</b>　v1.4「可信止血」第一批已落地：<b>25 项</b>缺陷关闭、<b>2 项</b>部分修复（A3 告警列表、C4 导入预览），<b>P0 17/19</b>，P0 仅剩 A2（优化建议静态）与 A3（告警列表静态）。本文档已升级为活台账：缺陷条目的 <code>dn:1</code> / <code>pt:1</code> 标记驱动第 3 章进度条与状态列，修复一项改一处标记即可同步。原始评分 49/100 保留为基线，不随进度回溯修改。
+  </div>
+
+  <h3>三条核心结论</h3>
+
+  <div class="card card-danger">
+    <h4>一、可信性断层：假数字恰好在最需要它的时候出现</h4>
+    <p>平台里存在一套 <code>data-clearable</code> 机制（2596-2640）：当某区块「有真实数据」时保留硬编码内容，只有完全无数据时才替换为空态。这意味着——<strong>你一导入真实数据，写死的示例数字就会被原样吐回来，并被当成分析结论</strong>。</p>
+    <p>最刺眼的证据是用户画像页：三个 KPI 卡写死「25-34 岁 43.2% / 女性 68.5% / 高消费 23.7%」（1377-1393），正下方四张图却无条件显示「暂无画像数据」（3967-3996）。同一屏内，数据既存在又不存在。</p>
+  </div>
+
+  <div class="card card-danger">
+    <h4>二、资产安全断层：没有任何备份、迁移与撤销机制</h4>
+    <p>全部业务数据的唯一真源是 localStorage 的单个 key（2516），每次操作全量 <code>JSON.stringify</code> 覆盖写。导入默认 <code>replace</code> 直接整体覆盖（6000/6059/6080），无确认、无快照、无回滚；「清除全部数据」与「删除账号」均无二次确认（6129 / 3107）；<code>v!==1</code> 时静默丢弃全部本地状态回落示例数据（2548）。</p>
+    <p>更关键的是<strong>没有任何「导出全量状态」的入口</strong>——导出历史里的 <code>_payload</code> 在落盘时被主动剔除（2528），刷新后所有历史下载链接全部失效。数据进去了就出不来。</p>
+  </div>
+
+  <div class="card card-warn">
+    <h4>三、能力断层：没有数据模型，所以「同环比」无处落地</h4>
+    <p>内容数据是「时变事实」（同一条内容的播放量每天都在涨），但平台按静态行存储，靠 <code>title + account + time</code> 三元组去重（6055 注释自陈），没有 <code>(content_id, date)</code> 快照表。因此：账号层面的 <code>growth</code> 百分比只能直接把各条内容的百分比相加（2727-2732，数学不成立），内容层面的「较上周」根本无法计算。</p>
+    <p>导入侧则是「猜列名」的隐式契约：用 <code>/粉丝/</code>、<code>/环比/</code> 这类正则匹配表头（5741-5743）。平台改一次导出表头，数据就静默变成 0 或默认 75 分，不报错。</p>
+  </div>
+
+  <h3>所以，先做这五件事</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th style="width:28px">#</th><th style="width:170px">动作</th><th>为什么它是第一优先级</th><th style="width:96px">缺陷覆盖</th></tr></thead>
+      <tbody>
+        <tr><td class="id">1</td><td class="st">假数据清零</td><td>画像页整页、优化建议的数字、告警静态 DOM、闭环率 87%——<strong>删除，而不是补计算</strong>。没有数据源就不该显示数字。</td><td class="ev">A1-A6, A8, E2</td></tr>
+        <tr><td class="id">2</td><td class="st">数据闭环修复</td><td>CSV 解析与导出转义对称化、导入补全 <code>collects/format</code>、导出不再按 handle 过滤。否则「导入→分析→导出」这条链本身就是断的。</td><td class="ev">C1-C3</td></tr>
+        <tr><td class="id">3</td><td class="st">数据不丢</td><td>全量备份/恢复入口 + 导入前自动快照 + 撤销栈 + 危险操作二次确认。</td><td class="ev">B1-B6</td></tr>
+        <tr><td class="id">4</td><td class="st">后端存活</td><td>主循环 <code>try/catch</code> + 客户端断开兜底 + 日志文件。目前一个畸形 JSON 就能让整个服务退出，而且没有任何痕迹。</td><td class="ev">D1, D2</td></tr>
+        <tr><td class="id">5</td><td class="st">信息架构收缩</td><td>导航 9 项 → 5 项，删团队页与定时任务页，统一空态组件。把「死按钮」一次性清完。</td><td class="ev">E1</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small">这五项合计约 10 人日，完成后的变化是：平台从「看起来很完整」变成「每个数字都能解释」，这是后续所有分析能力的前提。</p>
+</section>
+
+<!-- ============ 1 方法与基线 ============ -->
+<section id="s1">
+  <h2><span class="num">01</span>方法与基线</h2>
+
+  <h3>1.1 这份报告是怎么得出的</h3>
+  <p>三路并行逐行探查，再对结论做一次对抗性复核（复核提出的两处判断经读码验证后被推翻，已在正文中标注）。不使用推测性结论：每条缺陷要么给出源码行号，要么标注为待实测。</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th style="width:120px">证据等级</th><th>含义</th><th style="width:70px">数量</th></tr></thead>
+      <tbody>
+        <tr><td><span class="tag t-ver">已核实</span></td><td>逐行读码确认，行号可直接跳转验证</td><td class="mono">38</td></tr>
+        <tr><td><span class="tag t-pend">待实测</span></td><td>代码逻辑成立，但需运行验证（如多标签页并发写）</td><td class="mono">3</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>1.2 评分模型</h3>
+  <p>能力域得分采用扣分制，避免「凭感觉打分」：</p>
+  <div class="card card-accent mono" style="font-size:12.5px">
+    域得分 = 100 − Σ(缺陷扣分)　｜　P0 扣 8 分 · P1 扣 5 分 · P2 扣 3 分 · P3 扣 1.5 分
+  </div>
+  <p>综合分按影响面加权（可信性 30% / 资产安全 25% / 闭环 20% / 可靠性 15% / 界面 10%）。界面的权重被刻意压低——它的缺陷不产生错误结论，只降低效率。</p>
+  <p><strong>优先级公式：</strong><code>优先级 = 影响面 × 严重度 × 触发概率 ÷ 修复成本</code>。严重度排序为「静默数据损坏 &gt; 明显错误 &gt; 功能不可用 &gt; 体验粗糙」——这也是为什么「导入丢字段」排在「按钮无响应」之前。</p>
+
+  <h3>1.3 与旧报告的关系</h3>
+  <div class="card">
+    <p>目录中原本有一份 <code>代码审查报告_安全与性能.md</code>（2026-10-14，18 项，纯安全视角）。本报告将其<strong>完整吸收</strong>为第 8 章的「历史问题台账」，逐条标注当前状态，并把原件归档到 <code>.workbuddy/archive/</code> 保留可追溯性。</p>
+    <p>两份报告的分工：旧报告问「会被攻击吗」，本报告问「算得对吗、数据还在吗、能用来做决策吗」。前者 18 项中 11 项已修复，说明<strong>安全面已经收口，问题已经转移到产品正确性</strong>。</p>
+  </div>
+
+  <h3>1.4 评估边界</h3>
+  <ul>
+    <li><strong>评估对象</strong>：单文件前端 <code>analytics-platform.html</code>、本地代理 <code>_proxy_server.ps1</code>、调度配置与结果文件、启动器。</li>
+    <li><strong>不在范围</strong>：小红书/抖音官方 API 接入可行性、第三方数据源稳定性（仅记录失效事实）、视觉设计美学。</li>
+    <li><strong>不做的事</strong>：本次只出评估与路线图，<strong>不修改任何代码</strong>。实施属于后续版本。</li>
+  </ul>
+</section>
+
+<!-- ============ 2 五大能力域 ============ -->
+<section id="s2">
+  <h2><span class="num">02</span>五大能力域诊断</h2>
+  <p>缺陷按能力域组织，而非平铺成清单。原因很简单：<strong>「安全表演题」和「静默数据损坏」不该处在同一个层级</strong>。每个域给出「现状 → 关键证据 → 不可妥协的验收标准」，验收标准就是该域在 v1.4 之后不能再退回去的底线。</p>
+
+  <!-- 域 A -->
+  <h3>域 A｜数据可信性 <span class="tag t-p0">最严重</span> <span class="small">9 项 · 34 分</span></h3>
+  <p>这个域的问题不是「算错了」，而是「<strong>没算，但看起来像算过</strong>」。平台里同时存在三种数字：真实计算的、硬编码写死的、以及用真实数据乘以一个魔法系数编出来的。三者在界面上完全无法区分——相同字号、相同卡片、相同颜色的 KPI。</p>
+
+  <h4>关键证据</h4>
+  <div class="card card-danger tight">
+    <p><strong>A1 · 画像页同屏自相矛盾（1377-1393 vs 3967-3996）</strong><br>
+    KPI 卡写死「25-34 岁 43.2% / 女性 68.5% / 高消费 23.7%」，无 id、永不重算；正下方四张图无条件调用 <code>_emptyChart('暂无画像数据')</code>。同一个人口画像，上面有结论、下面没数据。</p>
+  </div>
+  <div class="card card-danger tight">
+    <p><strong>A4 · 互动饼图的「关注」是编的（3713）</strong><br>
+    扇区值写作 <code>likes × 0.12</code>。这是全平台最典型的「假精确」——它会随真实数据变化，所以<strong>永远通不过肉眼检查</strong>，但它在数学上没有任何依据。</p>
+  </div>
+  <div class="card card-danger tight">
+    <p><strong>A5 + A6 · 两个聚合口径都不成立</strong><br>
+    账号 <code>growth</code> 把各条内容的环比百分比直接相加当账号环比（2727-2732，百分比不可加）；完播率均值只取 <code>completion &gt; 0</code> 的条目（2713-2716），图文内容被整体剔出分母，但界面不显示样本量 N——用户无从知道这个均值代表几条内容。</p>
+  </div>
+  <div class="card card-warn tight">
+    <p><strong>A7 + A8 · 时间基准与时区双错</strong><br>
+    「近 7 天」的基准取「数据中最新日期」而非今天（2662-2667），当数据停在三天前时，筛选结果会假装今天有数据；「近 24 小时」实为自然日（6259）。同时 <code>localDateStr</code> 用本地时区，但告警历史、手动录入、导入兜底三处仍用 <code>toISOString()</code>（5470/6108/6032）——<strong>东八区 00:00-08:00 之间写入的时间会偏移 8 小时</strong>，跨天统计直接错位。</p>
+  </div>
+
+  <h4>不可妥协的验收标准</h4>
+  <ul>
+    <li>界面上出现的每个数字，都能回答「分子是谁、分母是谁、样本 N 是多少」；答不上来的就删除。</li>
+    <li>任何区块若数据源不存在，必须显示空态，<strong>不得回退到示例值</strong>（<code>data-clearable</code> 规则需要反转默认行为）。</li>
+    <li>全站时间只允许存在一种时区实现；日期字符串统一走 <code>localDateStr</code>，禁止裸 <code>toISOString().slice()</code>。</li>
+  </ul>
+
+  <!-- 域 B -->
+  <h3>域 B｜数据资产安全 <span class="tag t-p0">第二严重</span> <span class="small">8 项 · 42 分</span></h3>
+  <p>这个域的判断标准只有一个：<strong>假设用户误操作一次，数据能不能回来</strong>。当前答案是「不能」——没有快照、没有撤销、没有全量导出、没有二次确认，而且版本号不匹配时会静默清空。</p>
+
+  <h4>关键证据</h4>
+  <div class="card card-danger tight">
+    <p><strong>B1 · 导入默认整体覆盖（2034 / 6000 / 6059 / 6080）</strong><br>
+    <code>replace</code> 是默认模式，选完文件直接生效，不确认、不备份、不可撤销。一次选错文件的代价是全部历史数据清零。</p>
+  </div>
+  <div class="card card-danger tight">
+    <p><strong>B4 · 版本不匹配即静默丢弃（2548）</strong><br>
+    <code>state.v !== 1</code> 时直接抛弃全部本地状态回落示例数据，无提示、不迁移、连旧 key 都不清理。用户看到的只是「数据突然变回演示数据」。</p>
+  </div>
+  <div class="card card-danger tight">
+    <p><strong>B5 + B6 · 关联键与主键都不可靠</strong><br>
+    内容通过 <code>'@' + name</code> 字符串关联账号（3121-3126），同名跨平台账号（示例中 id1/id2 都叫「晚秋聊财商」）互相污染，删一个会连带删掉另一个的内容；账号 id 用 <code>Date.now() + Math.random()</code> 生成浮点数，经 <code>parseInt</code> 截断后（5748/5986 → 4384-4386），<strong>自动创建的账号点「编辑」永远提示「账号不存在」</strong>。</p>
+  </div>
+  <div class="card card-warn tight">
+    <p><strong>B3 · 数据只进不出（2528 / 3415 / 3551）</strong><br>
+    导出历史落盘时 <code>_payload</code> 被主动剔除，刷新后所有「下载」按钮失效；同时没有任何「导出全量状态」入口。<strong>这意味着用户无法在升级或换机前备份自己的数据</strong>——这在一台单机工具上是不可接受的。</p>
+  </div>
+
+  <h4>不可妥协的验收标准</h4>
+  <ul>
+    <li>破坏性操作（导入覆盖、清空、删除账号）必须二次确认，且<strong>自动生成快照</strong>，提供一键撤销。</li>
+    <li>必须有一个「导出全部数据 / 从备份恢复」的入口，导出的文件能完整还原平台状态。</li>
+    <li>账号与内容之间用稳定 id 关联，不使用显示名；id 只能是字符串或整数，不允许浮点。</li>
+  </ul>
+
+  <!-- 域 C -->
+  <h3>域 C｜分析闭环（导入 → 分析 → 导出） <span class="small">7 项 · 64 分</span></h3>
+  <p>链路上有三个断点，且都是「静默」的：导入时字段被丢、导出后回导会错列、部分内容永远导不出。用户不会收到任何错误提示，只会得到一个看起来正常的结果。</p>
+
+  <h4>关键证据</h4>
+  <div class="card card-danger tight">
+    <p><strong>C1 · 导入丢弃 <code>collects</code> / <code>format</code>（6044-6055）</strong><br>
+    映射时只取 <code>title/account/views/likes/comments/shares/completion/engagement</code>，收藏数与内容形式被直接扔掉。后果是三处图表恒为空：漏斗的「收藏」层不出现、内容形式对比图空白、互动饼的收藏恒为 0。<strong>用户看到的是「我的内容没有收藏」，而实际是平台没存。</strong></p>
+  </div>
+  <div class="card card-danger tight">
+    <p><strong>C2 · CSV 解析不对称（5889-5899 vs 3447-3455）</strong><br>
+    解析用 <code>split(',')</code>，不支持引号包裹的字段；而导出侧<strong>会</strong>给含逗号的标题加引号转义。结果是：导出的文件自己回导时，标题里有逗号的内容会整体错列——而且不报错，只是数据悄悄挪位。</p>
+  </div>
+  <div class="card card-warn tight">
+    <p><strong>C3 + C5 · 两个隐式契约</strong><br>
+    导出时用 handle 集合过滤内容（3418-3419），没有 handle 的账号，其内容<strong>永远导不出</strong>；导入靠正则猜列名（5741-5743），平台改一次表头，数值静默变 0 或默认 75 分。</p>
+  </div>
+
+  <h4>不可妥协的验收标准</h4>
+  <ul>
+    <li>导出与导入必须对称：平台自己导出的文件，必须能 100% 无损回导。</li>
+    <li>导入必须先「预览 + 字段映射确认 + 逐行校验」，任何一行失败都要指出行号与原因。</li>
+    <li>不允许按显示名过滤数据集；任何「部分数据不参与」的行为必须在界面上明示。</li>
+  </ul>
+
+  <!-- 域 D -->
+  <h3>域 D｜运行可靠性（后端） <span class="small">9 项 · 57 分</span></h3>
+  <p>后端是一个 766 行的 PowerShell <code>HttpListener</code> 单线程服务。它现在能跑，但<strong>跑挂的时候不会留下任何证据</strong>——这是最麻烦的部分：故障不可观测，等于无法维护。</p>
+
+  <h4>关键证据</h4>
+  <div class="card card-danger tight">
+    <p><strong>D1 · 主循环只有 <code>try/finally</code>，没有 <code>catch</code>（620-762）</strong><br>
+    任何一次未捕获异常（最典型的是客户端在响应写回前断开连接）都会让整个 <code>while</code> 循环抛出，服务进程退出。此时页面上的表现只是「代理服务未启动」。</p>
+  </div>
+  <div class="card card-warn tight">
+    <p><strong>D2 + D3 · 无日志、非原子写</strong><br>
+    没有日志文件（33/765），而启动器以 <code>-WindowStyle Hidden</code> 拉起（<code>_launcher.ps1:11</code>），连控制台输出都看不到——<strong>故障零痕迹</strong>。配置文件写入非原子（157-181），若在写入过程中被中断，任务列表与历史记录会整体损坏。</p>
+  </div>
+  <div class="card card-warn tight">
+    <p><strong>D4 + D5 · 抓取失败全静默</strong><br>
+    三个抓取器都是 <code>catch { return @() }</code>（372/407/476），HTTP 状态码与失败原因全部丢弃；<code>hot-refresh</code> 任务即使所有源都返回 0 条，仍然记录 <code>success</code>（257）——已有实证：<code>kr36.count=0</code> 却标记成功。<strong>这就是「抓取看起来在工作但没有数据」的直接原因。</strong></p>
+  </div>
+  <div class="card card-ok tight">
+    <p><strong>已确认修复的部分</strong>：调度器从 <code>Register-ObjectEvent</code>（独立 runspace，看不到自定义函数）改为主循环轮询，并修复了 <code>lastRun</code> 为空时 <code>nextRun</code> 永不到达的锚点问题；日志的 lost update 也已修复。这部分在实测中连续 4 次按周期成功执行。</p>
+  </div>
+
+  <h4>不可妥协的验收标准</h4>
+  <ul>
+    <li>服务遇到任何单请求异常都不得退出；异常必须写入日志文件，且日志可追溯（时间、路径、错误）。</li>
+    <li>所有状态文件写入原子化（临时文件 + 替换），中断不得损坏原文件。</li>
+    <li>抓取结果必须带「成功/部分成功/失败 + 条数 + 原因」，不得用 <code>success</code> 掩盖 0 条。</li>
+  </ul>
+
+  <!-- 域 E -->
+  <h3>域 E｜界面与交互 <span class="small">8 项 · 74 分</span></h3>
+  <p>这一域分数最高，因为问题集中在「效率」而非「正确性」。但有两项必须提到 P0：<strong>死按钮</strong>会持续消耗信任，<strong>AI 历史不渲染</strong>会让用户以为对话丢失。</p>
+
+  <h4>关键证据</h4>
+  <div class="card card-warn tight">
+    <p><strong>E1 · 至少 10 处死按钮</strong><br>
+    总览「对比图导出」(1145)、内容页「导出 CSV」(1284)、类型下拉 (1279)、画像「点击查看详情」(1418)、「应用全部」(1452)、「按优先级/平台」(1489/1490)、导出页定时下拉 (1785)、「前往授权」(2252)、「重新授权」(2840)——点击无任何反应，也没有任何提示。</p>
+  </div>
+  <div class="card card-danger tight">
+    <p><strong>E2 · AI 对话历史不渲染（2562 / 4872）</strong><br>
+    <code>AI_CHAT</code> 会被持久化并在下次启动时载入，但全站<strong>没有 <code>renderAIChat</code> 函数</strong>。刷新页面后，界面上是空的，而模型上下文中仍有那 20 条历史——用户看到的和模型看到的不是同一个对话。</p>
+  </div>
+  <div class="card card-warn tight">
+    <p><strong>E3 + E4 · AI 上下文与超时</strong><br>
+    上下文取的是<strong>数组前 20 条</strong>（<code>slice(0,20)</code>，4815-4832）而不是最近 20 条——对话超过 20 轮后，发给模型的是最老的内容；请求未设 <code>AbortController</code>（4872-4876），服务挂住时界面会永久停在「正在思考」。</p>
+  </div>
+  <div class="card tight">
+    <p><strong>E5-E8 · 其余细节</strong>：团队页引用不存在的 <code>.grid-4</code>（2149 vs 530-533），4 个 KPI 塌成竖排；导航徽章选择器写成 <code>.badge</code> 而非 <code>.nav-badge</code>（2760 vs 922），侧栏计数与 KPI 长期不一致；弹窗无 Esc 关闭、无焦点陷阱；角色切换只是 CSS 显隐（811-812），隐藏了 8 个页面而非做权限。</p>
+  </div>
+
+  <h4>不可妥协的验收标准</h4>
+  <ul>
+    <li>界面上存在的每个可点击元素，要么有结果，要么禁用并说明原因——<strong>不允许静默无响应</strong>。</li>
+    <li>刷新页面后，用户看到的对话必须与模型上下文一致。</li>
+    <li>所有网络请求必须有超时与可读的失败提示。</li>
+  </ul>
+</section>
+
+<!-- ============ 3 缺陷总览 ============ -->
+<section id="s3">
+  <h2><span class="num">03</span>缺陷总览与分级</h2>
+  <p>41 项缺陷按「影响 × 修复成本」落位。左上角（高影响、低成本）是应当立刻做的事，它们几乎都不需要架构调整；右下角（低影响、高成本）才是应该压后的。</p>
+
+  <div class="card" style="padding:10px 8px 4px">
+    <div id="matrix" style="width:100%"></div>
+  </div>
+  <p class="small">气泡大小 = 该象限内缺陷数量；横轴为修复成本（1=几行代码，5=需要数据模型改造），纵轴为影响程度（1=观感，5=会导致错误决策或数据丢失）。</p>
+
+  <h3>全部缺陷（可筛选）</h3>
+  <div id="fixProgress"></div>
+  <div class="filters" id="filters">
+    <button class="on" data-f="all">全部 41</button>
+    <button data-f="P0">P0 阻断</button>
+    <button data-f="P1">P1 高</button>
+    <button data-f="P2">P2 中</button>
+    <button data-f="P3">P3 低</button>
+    <span class="sep"></span>
+    <button data-f="A">可信性</button>
+    <button data-f="B">资产安全</button>
+    <button data-f="C">闭环</button>
+    <button data-f="D">可靠性</button>
+    <button data-f="E">界面</button>
+    <span class="sep"></span>
+    <button data-f="done">已修复</button>
+    <button data-f="todo">待修复</button>
+  </div>
+  <div class="tbl-wrap">
+    <div class="tbl-scroll">
+      <table id="defectTable">
+        <thead>
+          <tr>
+            <th style="width:46px">ID</th>
+            <th style="width:52px">等级</th>
+            <th style="width:56px">类型</th>
+            <th style="width:56px">状态</th>
+            <th style="width:34%">缺陷</th>
+            <th>实际后果</th>
+            <th class="ev" style="width:150px">证据（行号）</th>
+          </tr>
+        </thead>
+        <tbody id="defectBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <p class="small" id="filterHint">显示 41 / 41 项</p>
+
+  <h3>P0 的判定理由</h3>
+  <p>P0 不等于「最严重」，而是「<strong>不做完就不能开始下一阶段</strong>」。判入 P0 的条件是三者之一：</p>
+  <ul>
+    <li><strong>会让人做出错误决策</strong>——错误数字被当作分析结论（A1-A6、A8）。</li>
+    <li><strong>会造成不可逆的数据损失</strong>——导入覆盖、静默清空、无备份出口（B1-B6）。</li>
+    <li><strong>会让整条链路失效</strong>——CSV 不对称、字段丢弃、服务崩溃（C1-C3、D1-D2）。</li>
+  </ul>
+  <div class="takeaway"><b>注意优先级倒挂的风险：</b>P0 里最容易被低估的是 A2-A3（静态的「优化建议」与「告警列表」）。它们看起来只是内容写死的展示页，但它们同时是<strong>「重新生成」按钮唯一的产出</strong>——点完弹两个 toast 说「已生成 7 条新建议」，而内容一个字没变（5195-5198）。这类「假成功反馈」比缺失功能更伤信任。</div>
+</section>
+
+<!-- ============ 4 链路走查 ============ -->
+<section id="s4">
+  <h2><span class="num">04</span>使用链路走查</h2>
+  <p>抛开功能清单，沿真实使用路径走一遍：<strong>每天打开 → 看数 → 导数据 → 问 AI</strong>。四个环节各有一个关键断点，其中三个是静默的。</p>
+
+  <div class="flow">
+    <div class="seg">
+      <div class="n">STEP 01</div>
+      <div class="t">打开页面</div>
+      <div class="d">页面加载 309KB 单文件，探测代理健康状态。</div>
+      <div class="brk">断点：代理未启动时只显示「服务未启动」，不区分「没开」与「崩了」（D2）。</div>
+    </div>
+    <div class="seg">
+      <div class="n">STEP 02</div>
+      <div class="t">看数</div>
+      <div class="d">总览 → 内容分析 → 用户画像 → 优化建议。</div>
+      <div class="brk">断点：画像页 KPI 是写死的，图表是空的；优化建议点「重新生成」不变（A1-A3）。</div>
+    </div>
+    <div class="seg">
+      <div class="n">STEP 03</div>
+      <div class="t">导数据</div>
+      <div class="d">手工从平台导出 CSV → 导入平台 → 导出分析结果。</div>
+      <div class="brk">断点：导入丢字段、CSV 引号错列、部分账号内容导不出（C1-C3）。</div>
+    </div>
+    <div class="seg">
+      <div class="n">STEP 04</div>
+      <div class="t">问 AI</div>
+      <div class="d">选快捷指令 → 提问 → 读取回复。</div>
+      <div class="brk">断点：上下文取最老 20 条、无超时、刷新后历史不显示（E2-E4）。</div>
+    </div>
+  </div>
+
+  <h3>4.1 断点的实际表现</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th style="width:70px">环节</th><th style="width:30%">用户操作</th><th>用户看到的结果</th><th style="width:210px">真实发生了什么</th></tr></thead>
+      <tbody>
+        <tr><td class="id">看数</td><td class="st">查看用户画像，读「25-34 岁占 43.2%」</td><td>一个有零有整的百分比，看起来来自真实数据</td><td class="small">常量，无数据源，永不变化</td></tr>
+        <tr><td class="id">看数</td><td class="st">点「重新生成优化建议」</td><td>两个 toast：「已生成 7 条新建议」</td><td class="small">只弹提示，DOM 未变（5195）</td></tr>
+        <tr><td class="id">导数据</td><td class="st">导入平台自己导出的 CSV</td><td>提示导入成功，收藏列全为 0</td><td class="small">字段在映射时被丢弃（6044）</td></tr>
+        <tr><td class="id">导数据</td><td class="st">导入标题含逗号的内容</td><td>数据行数正常，但数值错位</td><td class="small">解析用 split(',')（5889）</td></tr>
+        <tr><td class="id">问 AI</td><td class="st">对话超过 20 轮后继续提问</td><td>AI 答非所问，像是忘了刚才的对话</td><td class="small">取的是最老 20 条（4815）</td></tr>
+        <tr><td class="id">问 AI</td><td class="st">刷新页面后再进 AI 助手</td><td>对话区空白，以为记录丢了</td><td class="small">无 renderAIChat（2562）</td></tr>
+        <tr><td class="id">通用</td><td class="st">误点「清除全部数据」</td><td>数据立刻消失，无确认</td><td class="small">无二次确认、无备份（6129）</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="takeaway"><b>共性判断：</b>这七个断点没有一个会报错。它们全部「成功返回」并给出正向反馈——这正是这类问题最难被发现的根本原因。<strong>silent failure 比 crash 更危险，因为它会被写进决策。</strong></div>
+</section>
+
+<!-- ============ 5 反需求 ============ -->
+<section id="s5">
+  <h2><span class="num">05</span>反需求清单</h2>
+  <p>在「个人单机自用」这个前提下，有些功能看起来很该做，实际是负债。明确写下来，是为了避免后续迭代被「完整性冲动」带偏——<strong>每加一个不产生决策价值的功能，都在稀释维护能力</strong>。</p>
+
+  <ul class="no-list">
+    <li><span class="x">×</span><span class="y"><b>多租户 / 用户体系 / Token 鉴权</b> —— 单机单人，需要的是「防误触」而不是「防攻击」。真正的风险是误删数据，不是外部入侵。零鉴权配合已绑 localhost + Host 校验 + SSRF 拦截，攻击面只剩本机进程，而本机进程本来就能直接读 localStorage。</span></li>
+    <li><span class="x">×</span><span class="y"><b>移动端适配 / 响应式 @media</b> —— 11 列表格在手机上无论如何都不可用。补它等于把工作量花在一个永远不会被使用的场景上。</span></li>
+    <li><span class="x">×</span><span class="y"><b>亮色主题</b> —— 零决策价值，却要维护双份 CSS 变量与图表配色，长期成本远大于收益。当前深色主题执行得不错，保持即可。</span></li>
+    <li><span class="x">×</span><span class="y"><b>团队协作页</b> —— 单人自用没有「团队」这个实体。正确处理是<b>整页删除</b>，而不是去补那个不存在的 <code>.grid-4</code> 样式（E5）。</span></li>
+    <li><span class="x">×</span><span class="y"><b>分页</b> —— 千行级数据在浏览器里是毫秒级渲染。做「排序 + 列筛选 + 固定表头」的收益高一个数量级（C7）。</span></li>
+    <li><span class="x">×</span><span class="y"><b>定时导出 / 收件人推送</b> —— 单机没有投递通道。前端 <code>freq:'export'</code> 从未同步到后端，后端对这类任务返回 <code>now+1h</code> 永不触发（D6）。要么删掉，要么改成「本地定时备份」。</span></li>
+    <li><span class="x">×</span><span class="y"><b>热点抓取源的持续强维护</b> —— 与内容分析主线无关，且第三方源已经失效两次（财联社签名接口、36氪 RSS 改成反爬页）。保留「可用则用、失效则隐藏」，不做深度投入。</span></li>
+    <li><span class="x">×</span><span class="y"><b>自动抓取小红书 / 抖音</b> —— 无公开数据 API，需要登录态、设备指纹、风控对抗，且违反平台 ToS。这是个无底洞，正确入口是「手工导出 CSV + 字段映射器」。</span></li>
+    <li><span class="x">×</span><span class="y"><b>画布 / 拖拽式自定义看板</b> —— 分析深度取决于口径是否正确，不取决于图表能否自由排列。在口径问题解决前做这个，只是把错的数字摆得更好看。</span></li>
+    <li><span class="x">×</span><span class="y"><b>全套无障碍（aria / 键盘导航体系）</b> —— 只保留三条真正影响效率的：Esc 关弹窗（E7）、Enter 提交、Ctrl+Z 撤销。完整的 a11y 投入在单人工具上不划算。</span></li>
+  </ul>
+
+  <div class="card card-accent">
+    <h4>怎么用这份清单</h4>
+    <p>每次想加功能时先问一句：<strong>它会改变我做决策的方式吗？</strong>如果答案只是「看起来更完整」，就落到这份清单里。反过来，清单之外但有明确决策价值的功能（同环比、指标口径透明、数据体检）应该优先。</p>
+  </div>
+</section>
+
+<!-- ============ 6 路线图 ============ -->
+<section id="s6">
+  <h2><span class="num">06</span>迭代路线图</h2>
+  <p>六个阶段，合计约 <strong>50 人日</strong>（按每天 2-3 小时投入，约 10 周）。排序原则：<strong>先把「算错」和「丢数据」止血，再补地基，最后才谈分析能力</strong>。有两个依赖关系不能调换，见 6.2。</p>
+
+  <div class="card" style="padding:12px 8px 6px">
+    <div id="gantt" style="width:100%"></div>
+  </div>
+
+  <h3>6.1 阶段目标与验收</h3>
+
+  <div class="phase">
+    <div><div class="pn">v1.4</div><div class="pd">第 1-2 周 · 10 人日</div></div>
+    <div>
+      <div class="ph">可信止血 —— 让每个数字都站得住</div>
+      <div class="pgoal">删除所有无数据源的假数字，修复数据闭环的三个断点，给危险操作加保护，让后端不再一崩就无痕。</div>
+      <div class="pacc"><b>验收：</b>画面上不存在任何硬编码的 KPI 或建议；平台导出的 CSV 能 100% 无损回导；导入前自动生成快照且可一键撤销；杀掉服务进程后日志有记录；死按钮全部清除。</div>
+      <ul>
+        <li>假数据清零：画像页整页重做为空态（或删除）、优化建议改为基于真实数据生成或降级为静态参考文档、告警列表改为真实规则触发、闭环率 87% 移除</li>
+        <li>闭环修复：CSV 解析支持引号转义（与导出侧对称）、导入补全 <code>collects/format</code>、导出去掉 handle 过滤</li>
+        <li>资产保护：全量导出/恢复、导入前快照、删除与清空二次确认、导出历史恢复 <code>_payload</code></li>
+        <li>主键修复：账号 id 强制字符串化，浮点 id 一次性迁移</li>
+        <li>后端：主循环加 <code>catch</code>、请求级异常隔离、写日志文件、配置文件原子写、抓取失败返回真实原因</li>
+        <li>信息架构：导航 9 项 → 5 项，删团队页与定时任务页</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div><div class="pn">v1.4.5</div><div class="pd">第 3 周 · 6 人日</div></div>
+    <div>
+      <div class="ph">地基 —— 数据模型与指标字典</div>
+      <div class="pgoal">把「时变事实」按快照存，让同环比有地方落地；把每个指标的定义写进代码，让界面上每个数字可解释。</div>
+      <div class="pacc"><b>验收：</b>存在 <code>(content_id, date)</code> 快照表；每个 KPI 卡片下方有灰字标注「分子/分母/样本 N」；schema 带版本号且有迁移函数，升级不清空数据。</div>
+      <ul>
+        <li>Schema v2：<code>contents</code>（静态属性）+ <code>metrics_snapshots</code>（<code>content_id, date, views, likes...</code>）+ 版本迁移</li>
+        <li>指标字典：<code>engagement</code>、完播率、健康度、环比、Top5、漏斗转化率，每个都定义分子/分母/排除规则</li>
+        <li>口径可见：KPI 卡片灰字标注口径与样本量（解决 A6 这类「均值代表几条」的问题）</li>
+        <li>时间统一：全站改为 <code>localDateStr</code>，清理三处 <code>toISOString</code></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div><div class="pn">v1.5</div><div class="pd">第 4-5 周 · 8 人日</div></div>
+    <div>
+      <div class="ph">数据入口 —— 导入不再靠猜</div>
+      <div class="pgoal">把「猜列名」换成「确认列名」，把「覆盖」换成「增量合并」，把「静默失败」换成「逐行报错」。</div>
+      <div class="pacc"><b>验收：</b>导入时能看到映射预览与逐行校验结果；重复导入不产生重复行；任一列缺失会明确提示而不是填 0。</div>
+      <ul>
+        <li>字段映射器：上传后展示「你的列 → 平台字段」，可手工调整，保存映射模板</li>
+        <li>增量 upsert：按 <code>(content_id, date)</code> 合并，支持「替换同日数据」</li>
+        <li>导入预览：前 10 行预览 + 校验报告（必填缺失/类型错误/日期非法，带行号）</li>
+        <li>数据体检：覆盖率日历（哪几天没数据）、异常值提示（播放量突变 10 倍）</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div><div class="pn">v1.6</div><div class="pd">第 6-7 周 · 6 人日</div></div>
+    <div>
+      <div class="ph">分析可用 —— 从「能看」到「好用」</div>
+      <div class="pgoal">让表格真正能用来查数，让 AI 能读到平台里的真实数据而不是凭空回答。</div>
+      <div class="pacc"><b>验收：</b>11 列表格可点表头排序、可勾选列、表头固定、横向滚动；AI 能回答「我上周哪条内容互动率最高」并给出具体条目。</div>
+      <ul>
+        <li>表格能力：表头排序、列筛选、固定表头、横向滚动容器（C7）</li>
+        <li>AI 历史：补 <code>renderAIChat</code>，刷新后完整恢复（E2）</li>
+        <li>AI 上下文：改为最近 20 条 + token 预算控制 + 携带当前筛选条件与选中账号（E3）</li>
+        <li>AI 超时：<code>AbortController</code> + 可读失败提示（E4）</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div><div class="pn">v1.7</div><div class="pd">第 8-9 周 · 8 人日</div></div>
+    <div>
+      <div class="ph">分析力 —— 终于有同环比</div>
+      <div class="pgoal">依赖 v1.4.5 的快照表，补上最核心的分析维度：时间对比。同时把静态告警换成真实规则。</div>
+      <div class="pacc"><b>验收：</b>任意指标可切换「较上周/较上月」；异常提醒由规则计算产生，可配置阈值，且每条告警能点进去看到触发的数据。</div>
+      <ul>
+        <li>同环比：基于快照表计算，账号级与内容级都支持</li>
+        <li>趋势视图：单条内容的时间序列（播放量增长曲线）</li>
+        <li>动态告警：规则引擎（阈值 + 同比异常 + 断更检测），替代静态 DOM</li>
+        <li>优化建议：改为基于真实指标的规则输出，每条建议附「依据数据」</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div><div class="pn">v2.0</div><div class="pd">第 10-12 周 · 12 人日</div></div>
+    <div>
+      <div class="ph">智能 —— AI 真正读懂你的数据</div>
+      <div class="pgoal">让 AI 从「通用对话」变成「懂你数据的分析师」：能查数、能算、能写周报。</div>
+      <div class="pacc"><b>验收：</b>问「上个月哪类内容完播率最高」时，AI 调用本地查询工具得到准确答案，并标注数据范围；周报可一键生成并导出。</div>
+      <ul>
+        <li>工具调用：把「查内容/查账号/查指标/算同环比」封装为 AI 可调用的本地函数</li>
+        <li>自动周报：按周聚合并生成结构化简报，可导出 Markdown</li>
+        <li>归因提示：指标异动时给出「可能原因」清单（需人工确认，不自动下结论）</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>6.2 三个不能调换的依赖</h3>
+  <div class="card card-danger">
+    <h4>1. 没有 schema v2，就没有同环比</h4>
+    <p>内容数据每天在变，但平台只存「最后一次看到的值」。同环比需要「上周的值」和「这周的值」同时存在——没有 <code>(content_id, date)</code> 快照表，v1.7 的分析力阶段无法开始。所以 v1.4.5 必须排在 v1.7 之前。</p>
+  </div>
+  <div class="card card-danger">
+    <h4>2. 没有日志与异常隔离，后面每个阶段都不可维护</h4>
+    <p>后端 <code>try/catch</code> + 日志文件 + 原子写合计不到 60 行，但它决定了 v1.5 之后的每一次故障能否被定位。把它放进 v1.4 而不是 v1.6，是因为它成本极低而杠杆极高。</p>
+  </div>
+  <div class="card card-warn">
+    <h4>3. 口径修复必须先于任何「更聪明的分析」</h4>
+    <p>如果 <code>engagement</code> 的定义本身还在漂移（分子分母不明确、样本量不可见），那么基于它做的同环比和 AI 结论只是把错的数字包装得更可信。这也是为什么 v1.4.5 的「指标字典」排在 AI 能力之前，而不是之后。</p>
+  </div>
+</section>
+
+<!-- ============ 7 风险与触发条件 ============ -->
+<section id="s7">
+  <h2><span class="num">07</span>风险与触发条件</h2>
+  <p>渐进加固的前提是承认有些限制短期内不解决。把它们明确写出来，比假装已经解决更有用——<strong>风险被记录才会被规避</strong>。</p>
+
+  <h3>7.1 必须接受的五项限制</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th style="width:26%">限制</th><th>为什么现在不改</th><th style="width:30%">规避方式</th></tr></thead>
+      <tbody>
+        <tr><td class="st">单线程串行（最坏阻塞约 120s）</td><td>改成多线程/异步要重构整个 HttpListener 模型，收益只是「抓取时页面更流畅」。而抓取是低频操作。</td><td>前端把抓取改成异步任务 + 轮询进度；AI 请求期间不探活</td></tr>
+        <tr><td class="st">API Key 存 localStorage</td><td>单机单人，本机进程本来就能读浏览器数据；真正的风险是误分享/误截图。</td><td>默认不勾选「记住 Key」；设置页显示 Key 掩码</td></tr>
+        <tr><td class="st">零鉴权 + 放行本地端口 CORS</td><td>已绑 localhost + Host 校验 + SSRF 拦截，攻击面只剩本机进程。</td><td>保持 <code>Origin:null</code> 拒绝；不开放到局域网</td></tr>
+        <tr><td class="st">localStorage 5MB 上限</td><td>换 IndexedDB 是一次数据层重写，应与 schema v2 一起做而不是单独做。</td><td>v1.4 加容量监控与「导出清理」提示；v1.4.5 迁移</td></tr>
+        <tr><td class="st">依赖第三方数据源</td><td>财联社/36氪已失效两次，任何数据源都会失效。</td><td>源可插拔 + 失效自动隐藏 + 手工 CSV 作为兜底</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>7.2 什么时候才该动架构</h3>
+  <p>不建议现在就重构，但要说清楚<strong>什么信号出现时必须重构</strong>。以下任一条件成立，说明渐进加固已到天花板：</p>
+
+  <div class="card card-warn">
+    <h4>触发信号一：需要多人/多设备同时使用</h4>
+    <p>localStorage 天然无法共享。一旦出现「想在另一台电脑看同一份数据」，就必须有服务端数据层——这与「个人自用」的定位直接冲突，属于定位变更，不是技术选择。</p>
+  </div>
+  <div class="card card-warn">
+    <h4>触发信号二：单日数据量超过 5,000 条内容</h4>
+    <p>届时全量 <code>stringify</code> + 全表 <code>innerHTML</code> 会成为瓶颈，浏览器内存也会吃紧。此时应迁移到 IndexedDB + 虚拟滚动，而不是继续优化字符串拼接。</p>
+  </div>
+  <div class="card card-warn">
+    <h4>触发信号三：需要接入平台官方 Open API</h4>
+    <p>官方 API 有 OAuth 回调、Webhook、限流与配额管理，本地 PowerShell 代理无法胜任。需要真正的后端服务（Node/Python）+ 数据库 + 任务队列。</p>
+  </div>
+  <div class="card card-warn">
+    <h4>触发信号四：需要对外交付</h4>
+    <p>只要出现「给别人用」，多租户、审计、数据隔离、SLA 全部变成硬需求，单 HTML + PowerShell 的形态不再成立。这时应该重构，而不是加固。</p>
+  </div>
+
+  <div class="takeaway"><b>判断口径：</b>重构的触发条件应该是<b>产品定位变化</b>，而不是「代码看起来旧」。当前架构在单机单人场景下仍然是合理的——它的问题不在架构，在于实现质量。</div>
+</section>
+
+<!-- ============ 8 台账 ============ -->
+<section id="s8">
+  <h2><span class="num">08</span>历史问题台账</h2>
+  <p>原 <code>代码审查报告_安全与性能.md</code>（2026-10-14，18 项安全视角）的逐条现状。这份台账的价值不只是「修了多少」，而是看出<strong>问题重心已经迁移</strong>：安全面收口之后，剩下的全是正确性与可用性。</p>
+
+  <div class="card" style="display:flex;gap:26px;align-items:center;flex-wrap:wrap">
+    <div style="width:132px;height:132px;border-radius:50%;flex-shrink:0;
+      background:conic-gradient(#2fbf71 0 61.1%,#ffab2e 61.1% 77.8%,#ff5f5f 77.8% 100%);
+      display:grid;place-items:center;position:relative">
+      <div style="width:88px;height:88px;border-radius:50%;background:#0b1120;display:grid;place-items:center;text-align:center">
+        <div>
+          <div style="font-family:var(--mono);font-size:20px;font-weight:600;color:#62d69a;line-height:1.2">61%</div>
+          <div style="font-size:10px;color:var(--dim)">已修复率</div>
+        </div>
+      </div>
+    </div>
+    <div style="flex:1;min-width:260px">
+      <p style="margin-top:0"><span class="tag t-ok">已修复 12 项</span>　<span class="tag t-part">部分修复 3 项</span>　<span class="tag t-gone">仍存在 3 项</span></p>
+      <p class="small" style="margin-bottom:0">18 项中 12 项完全修复、3 项部分修复、3 项仍在。API Key 明文存储已于 v1.6 修复（改用 Windows DPAPI 存到本机服务，浏览器不再持有密钥）；仍存在的三项是：正则剥标签（前端已兜底，风险降级）、单线程阻塞（架构性，转入「接受」清单）、静态资源无 ETag。</p>
+    </div>
+  </div>
+
+  <div class="tbl-wrap">
+    <div class="tbl-scroll">
+      <table>
+        <thead>
+          <tr><th style="width:34px">#</th><th style="width:26%">原报告问题</th><th style="width:64px">状态</th><th>当前判定依据</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="id">1</td><td>持久化 XSS</td><td><span class="tag t-ok">已修</span></td><td>新增 <code>esc()/safeUrl()/safeId()</code>，13 个渲染函数的插值点全部转义，热点链接加协议白名单</td></tr>
+          <tr><td class="id">2</td><td>零鉴权 + <code>Origin:null</code></td><td><span class="tag t-part">部分</span></td><td><code>null</code> 已移除（改 <code>-AllowFileOrigin</code> 开关）；零鉴权仍在，但判为「不必修」（见 7.1）</td></tr>
+          <tr><td class="id">3</td><td><code>/api/scrape</code> SSRF</td><td><span class="tag t-ok">已修</span></td><td><code>Test-UrlAllowed</code> 含 DNS 二次校验，禁环回/内网/file://</td></tr>
+          <tr><td class="id">4</td><td><code>schedule-run</code> 持久化 SSRF</td><td><span class="tag t-ok">已修</span></td><td>任务 URL 提交前校验，覆盖 <code>custom-fetch</code> 类型</td></tr>
+          <tr><td class="id">5</td><td>API Key 明文 localStorage</td><td><span class="tag t-ok">已修 v1.6</span></td><td>密钥移出浏览器：本机服务用 Windows DPAPI(CurrentUser) 加密写入 <code>_ai_key.dat</code>，绑当前用户+本机；前端只拿「是否已配置」的布尔值，请求默认不带 Key；启动时自动清理旧存档/旧快照里的明文</td></tr>
+          <tr><td class="id">6</td><td>正则剥标签可绕过</td><td><span class="tag t-gone">仍在</span></td><td>后端仍用正则剥离 HTML；但前端 <code>esc()</code> 已兜底，实际风险降为中低</td></tr>
+          <tr><td class="id">7</td><td>请求体无上限</td><td><span class="tag t-ok">已修</span></td><td>三处 POST 均限制 1MB，超限返回 413</td></tr>
+          <tr><td class="id">8</td><td><code>WebClient</code> 无超时/无 Dispose</td><td><span class="tag t-ok">已修</span></td><td>改 <code>HttpWebRequest</code>：10s 连接/15s 读写超时 + 正确释放 + 5MB 响应上限</td></tr>
+          <tr><td class="id">9</td><td>单线程阻塞（原 45s）</td><td><span class="tag t-gone">仍在</span></td><td>现最坏约 120s（抓取 3 源 + AI 60s），属架构性，改为「接受 + 加进度提示」</td></tr>
+          <tr><td class="id">10</td><td>表格渲染 O(n²)</td><td><span class="tag t-ok">已修</span></td><td><code>indexOf</code> 改为 Map 索引</td></tr>
+          <tr><td class="id">11</td><td><code>saveState</code> 静默丢数据</td><td><span class="tag t-part">部分</span></td><td>2539 已有 toast 告警（不再是静默）；但仍全量写、无 debounce、内存已改刷新即丢</td></tr>
+          <tr><td class="id">12</td><td>调度器 runspace 失效</td><td><span class="tag t-ok">已修</span></td><td>改主循环轮询，回调在主 runspace 执行；另修复 <code>lastRun</code> 为空导致永不触发</td></tr>
+          <tr><td class="id">13</td><td>日志 lost update</td><td><span class="tag t-ok">已修</span></td><td>任务执行后重新 Load 再保存；实测连续 4 次执行日志均正确追加</td></tr>
+          <tr><td class="id">14</td><td>静态资源无 ETag</td><td><span class="tag t-gone">仍在</span></td><td>每次刷新重下 309KB；本地场景影响可忽略，列入 P3</td></tr>
+          <tr><td class="id">15</td><td><code>fetch timeout</code> 无效参数</td><td><span class="tag t-ok">已修</span></td><td>改 <code>AbortController</code>，探活 3s</td></tr>
+          <tr><td class="id">16</td><td><code>toISOString</code> UTC</td><td><span class="tag t-part">部分</span></td><td>热点 3 处已改 <code>localDateStr</code>；<b>5470/6108/6032 仍用 UTC</b>（= A8）</td></tr>
+          <tr><td class="id">17</td><td><code>parseCSV</code> 不支持引号</td><td><span class="tag t-gone">仍在</span></td><td>已升级为 C2（导出/回导不对称，危害比原判断更大）</td></tr>
+          <tr><td class="id">18</td><td><code>target="_blank"</code> 无 <code>noopener</code></td><td><span class="tag t-ok">已修</span></td><td>外链统一加 <code>rel="noopener"</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="takeaway"><b>这份台账的第二个用途：</b>它是「回归测试清单」。每次大改后重跑这 18 项，比重新读一遍代码便宜得多。建议在 v1.4 完成后把它转成一个 18 条的自动化检查脚本。</div>
+</section>
+
+<!-- ============ 9 附录 ============ -->
+<section id="s9">
+  <h2><span class="num">09</span>附录：指标口径字典（草案）</h2>
+  <p>这是 v1.4.5 的交付物之一，先给出草案，便于在口径上先达成一致。<strong>凡未在此表定义的指标，不应出现在界面上。</strong></p>
+
+  <div class="tbl-wrap">
+    <div class="tbl-scroll">
+      <table>
+        <thead>
+          <tr><th style="width:88px">指标</th><th style="width:34%">定义</th><th style="width:26%">排除规则</th><th>当前实现的问题</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="st">互动率<br><span class="small mono">engagement</span></td><td>（点赞 + 评论 + 分享 + 收藏）÷ 播放量 × 100%</td><td>播放量 = 0 时置空，不计入均值</td><td>导入丢 <code>collects</code>，收藏恒为 0，导致互动率系统性偏低（C1）</td></tr>
+          <tr><td class="st">完播率<br><span class="small mono">completion</span></td><td>完播人次 ÷ 播放量 × 100%，仅对视频类内容有效</td><td>图文内容整体排除，<b>但必须显示 N</b></td><td>只取 <code>completion &gt; 0</code>，分母被静默缩小且不显示样本量（A6）</td></tr>
+          <tr><td class="st">环比<br><span class="small mono">growth</span></td><td>（本期 − 上期）÷ 上期 × 100%，按指标聚合后再计算</td><td>上期为 0 时标注「新增」而非百分比</td><td>把各条内容的环比百分比直接相加当账号环比，数学不成立（A5）</td></tr>
+          <tr><td class="st">账号健康度<br><span class="small mono">health</span></td><td>由更新频率、互动率、粉丝增长三项加权（40/40/20）</td><td>数据不足 3 条时不出分</td><td>权重未定义，阈值写死，用户无法理解为什么是 75 分而非 80 分</td></tr>
+          <tr><td class="st">漏斗转化</td><td>曝光 → 播放 → 互动 → 收藏，逐层以首层为基数</td><td>缺失层直接不渲染该段</td><td>收藏层因字段丢失恒不出现，看起来像「没人收藏」（C1）</td></tr>
+          <tr><td class="st">TOP5 内容</td><td>按互动率降序，取前 5；播放量低于 1000 的不参与</td><td>需显示排序指标与阈值</td><td>排序依据在界面上不可见，用户不知道按什么排的</td></tr>
+          <tr><td class="st">内容形式对比</td><td>图文 / 视频 两组的均值对比</td><td>组内样本 &lt; 3 时提示样本不足</td><td><code>format</code> 字段导入时被丢弃，该图恒为空（C1）</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h3>落地建议</h3>
+  <div class="card card-accent">
+    <p>把这张表写成一个 <code>METRICS</code> 常量（每个指标含 <code>name</code>、<code>formula</code>、<code>numerator</code>、<code>denominator</code>、<code>exclude</code>、<code>note</code>），然后：</p>
+    <ul style="margin-bottom:0">
+      <li>所有计算函数从 <code>METRICS</code> 取定义，不再各自硬编码</li>
+      <li>KPI 卡片下方的灰字直接从 <code>formula</code> 渲染，口径与计算永远同源</li>
+      <li>「指标说明」页面直接遍历 <code>METRICS</code> 生成，不会与实现脱节</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <div>本报告基于 2026-10-23 的代码快照（<code>analytics-platform.html</code> 6525 行 / <code>_proxy_server.ps1</code> v1.3 766 行）逐行分析生成。源码位置标注均为该快照下的行号，代码变更后需重新对齐。</div>
+  <div style="margin-top:6px">与原 <code>代码审查报告_安全与性能.md</code>（2026-10-14）合并；原件已归档至 <code>.workbuddy/archive/</code>。本次仅出评估，未修改任何代码。</div>
+</footer>
+
+<script>
+/* ---------- 缺陷数据 ---------- */
+const DOMAIN_NAME = {A:'可信性', B:'资产安全', C:'闭环', D:'可靠性', E:'界面'};
+const LEVEL_COLOR = {P0:'#ff5f5f', P1:'#ffab2e', P2:'#e8d24a', P3:'#4f8cff'};
+
+const DEFECTS = [
+  // 域 A
+  {id:'A1', dn:1, dom:'A', lvl:'P0', type:'风险', imp:5, cost:3,
+   t:'画像页 3 个 KPI 硬编码 43.2%/68.5%/23.7%，正下方 4 张图永久空态',
+   c:'同屏自相矛盾：上面给出人群结论，下面说没有画像数据',
+   ev:'1377-1393 / 3967-3996'},
+  {id:'A2', dom:'A', lvl:'P0', type:'风险', imp:5, cost:1,
+   t:'优化建议 7 条全为静态 HTML；「重新生成」只弹两个 toast',
+   c:'假成功反馈：提示已生成 7 条新建议，内容一字未变',
+   ev:'1494-1618 / 5195-5198'},
+  {id:'A3', pt:1, dom:'A', lvl:'P0', type:'风险', imp:4, cost:2,
+   t:'告警 5 条为静态 DOM；KPI 重算后变「警告 0/提示 3」；闭环率 87% 无 id 永不更新',
+   c:'告警列表与统计数字互相矛盾，且永不反映真实状态',
+   ev:'1660-1732 / 2747-2757 / 1655'},
+  {id:'A4', dn:1, dom:'A', lvl:'P0', type:'风险', imp:4, cost:1,
+   t:'互动饼图的「关注」扇区 = 点赞数 × 0.12',
+   c:'假精确：数值随真实数据变化，永远无法通过肉眼识别',
+   ev:'3713'},
+  {id:'A5', dn:1, dom:'A', lvl:'P0', type:'风险', imp:3, cost:1,
+   t:'账号 growth 把各条内容的环比百分比直接相加',
+   c:'百分比不可加，账号级环比在数学上不成立',
+   ev:'2727-2732'},
+  {id:'A6', dn:1, dom:'A', lvl:'P0', type:'风险', imp:3, cost:2,
+   t:'完播率均值只取 completion>0 的条目，图文被剔出分母且不显示 N',
+   c:'均值代表几条内容无从得知，图文号会被系统性高估',
+   ev:'2713-2716'},
+  {id:'A7', dom:'A', lvl:'P1', type:'短板', imp:2, cost:2,
+   t:'「近 7 天」基准取数据中最新日期而非今天；「近 24h」实为自然日',
+   c:'数据停在三天前时，筛选结果假装今天有数据',
+   ev:'2662-2667 / 6259'},
+  {id:'A8', dn:1, dom:'A', lvl:'P0', type:'风险', imp:3, cost:1,
+   t:'告警历史/手动录入/导入兜底三处仍用 toISOString（UTC）',
+   c:'东八区 00:00-08:00 写入的时间偏移 8 小时，跨天统计错位',
+   ev:'5470 / 6108 / 6032'},
+  {id:'A9', dom:'A', lvl:'P1', type:'缺失', imp:4, cost:4,
+   t:'无指标字典，任何数字都无法回答「怎么算的」',
+   c:'口径不可解释，后续所有分析能力都建在流沙上',
+   ev:'全局'},
+
+  // 域 B
+  {id:'B1', dn:1, dom:'B', lvl:'P0', type:'风险', imp:5, cost:2,
+   t:'导入默认 replace 整体覆盖，无确认、无快照、无回滚',
+   c:'一次选错文件即清空全部历史数据',
+   ev:'2034 / 6000 / 6059 / 6080'},
+  {id:'B2', dn:1, dom:'B', lvl:'P0', type:'风险', imp:4, cost:1,
+   t:'删除账号、「清除全部数据」均无二次确认',
+   c:'误点即不可逆，且无撤销入口',
+   ev:'3107 / 6129'},
+  {id:'B3', dn:1, dom:'B', lvl:'P0', type:'缺失', imp:5, cost:2,
+   t:'无「导出全量状态」入口；导出历史的 _payload 落盘时被剔除',
+   c:'数据只进不出：换机或升级前无法备份，刷新后历史下载全失效',
+   ev:'2528 / 3415 / 3551'},
+  {id:'B4', dn:1, dom:'B', lvl:'P0', type:'风险', imp:5, cost:1,
+   t:'state.v!==1 时静默丢弃全部本地状态，回落示例数据',
+   c:'无迁移、无提示、不清旧 key；用户只看到「数据变回演示」',
+   ev:'2548'},
+  {id:'B5', dn:1, dom:'B', lvl:'P0', type:'风险', imp:5, cost:3,
+   t:'内容通过 \'@\'+name 字符串关联账号，非稳定 id',
+   c:'同名跨平台账号互相污染，删一个连带删掉另一个的内容',
+   ev:'3121-3126 / 3273-3275'},
+  {id:'B6', dn:1, dom:'B', lvl:'P0', type:'风险', imp:4, cost:1,
+   t:'账号 id 用 Date.now()+Math.random() 生成浮点，经 parseInt 截断',
+   c:'自动创建的账号点「编辑」永远提示「账号不存在」',
+   ev:'5748/5986 → 4384-4386'},
+  {id:'B7', dom:'B', lvl:'P1', type:'风险', imp:3, cost:4,
+   t:'多标签页各自全量覆盖写 localStorage，后写赢',
+   c:'两个标签页同时编辑时，其中一侧的改动静默消失',
+   ev:'2518-2541', pend:true},
+  {id:'B8', dn:1, dom:'B', lvl:'P1', type:'风险', imp:2, cost:1,
+   t:'clearAllData / restoreSampleData 不清 ALERT_HISTORY',
+   c:'界面提示「已清除」，实际仍有残留数据',
+   ev:'6129-6150 / 6152-6171'},
+
+  // 域 C
+  {id:'C1', dn:1, dom:'C', lvl:'P0', type:'风险', imp:4, cost:1,
+   t:'导入丢弃 collects / format 字段',
+   c:'漏斗收藏层恒不出现、形式对比图恒空、互动饼收藏恒 0',
+   ev:'6044-6055 vs 5555-5569'},
+  {id:'C2', dn:1, dom:'C', lvl:'P0', type:'风险', imp:5, cost:2,
+   t:'CSV 解析用 split(\',\')，不支持引号；导出侧却会加引号转义',
+   c:'平台自己导出的文件回导会整体错列，且不报错',
+   ev:'5889-5899 vs 3447-3455'},
+  {id:'C3', dn:1, dom:'C', lvl:'P0', type:'缺失', imp:4, cost:1,
+   t:'导出按 handle 集合过滤内容，无 handle 的账号内容永远导不出',
+   c:'部分数据不在导出结果里，用户无从察觉',
+   ev:'3418-3419'},
+  {id:'C4', pt:1, dom:'C', lvl:'P2', type:'缺失', imp:3, cost:4,
+   t:'导入零字段校验、无预览、无逐行错误定位；UI 承诺 10MB 但代码不校验',
+   c:'错误数据静默进入系统，事后无法追溯哪一行坏了',
+   ev:'2016 / 5532 / 5978-6096'},
+  {id:'C5', dom:'C', lvl:'P2', type:'风险', imp:4, cost:3,
+   t:'导入靠正则猜列名（/粉丝/、/环比/）的隐式契约',
+   c:'平台改一次表头，数值静默变 0 或默认 75 分',
+   ev:'5741-5743'},
+  {id:'C6', dom:'C', lvl:'P1', type:'缺失', imp:5, cost:5,
+   t:'内容是时变事实却按静态行存，无 (content_id, date) 快照表',
+   c:'同环比无法计算；历史数据被每次导入覆盖',
+   ev:'6055 注释'},
+  {id:'C7', dom:'C', lvl:'P3', type:'短板', imp:2, cost:3,
+   t:'全站 0 处表头排序、0 处分页；11 列无横向滚动容器',
+   c:'数据一多就无法定位，只能靠肉眼扫',
+   ev:'3282-3314 / 1349-1359'},
+
+  // 域 D
+  {id:'D1', dn:1, dom:'D', lvl:'P0', type:'风险', imp:5, cost:1,
+   t:'主循环只有 try/finally，没有 catch',
+   c:'客户端中途断开即可让整个服务进程退出，页面只显示「服务未启动」',
+   ev:'620-762'},
+  {id:'D2', dn:1, dom:'D', lvl:'P0', type:'缺失', imp:4, cost:2,
+   t:'无日志文件，启动器以 -WindowStyle Hidden 拉起',
+   c:'故障零痕迹，无法定位任何一次崩溃',
+   ev:'33/765 / _launcher.ps1:11'},
+  {id:'D3', dn:1, dom:'D', lvl:'P1', type:'风险', imp:4, cost:2,
+   t:'配置与结果文件非原子写',
+   c:'写入被中断即任务列表与历史整体损坏',
+   ev:'157-181'},
+  {id:'D4', dn:1, dom:'D', lvl:'P1', type:'风险', imp:3, cost:2,
+   t:'三个抓取器全部 catch { return @() }，状态码与原因丢弃',
+   c:'抓取失败与「真的没有新闻」在界面上无法区分',
+   ev:'372 / 407 / 476'},
+  {id:'D5', dn:1, dom:'D', lvl:'P1', type:'风险', imp:3, cost:1,
+   t:'hot-refresh 任务恒返回 success，即使所有源 0 条',
+   c:'已有实证 kr36.count=0 仍记 success，任务面板显示一切正常',
+   ev:'257'},
+  {id:'D6', dn:1, dom:'D', lvl:'P1', type:'风险', imp:3, cost:1,
+   t:'Get-TaskNextRun 对 export 类 freq 返回 now+1h，永不触发',
+   c:'定时导出任务静默失效，且不产生任何日志',
+   ev:'220'},
+  {id:'D7', dom:'D', lvl:'P3', type:'短板', imp:2, cost:4,
+   t:'单线程串行，/api/ai 最坏阻塞约 120s',
+   c:'阻塞期间健康检查 3s 超时，前端误报「代理未启动」',
+   ev:'556-559 / 4787'},
+  {id:'D8', dom:'D', lvl:'P2', type:'风险', imp:3, cost:1,
+   t:'端口被占用时静默失败，启动器仍无条件打开浏览器',
+   c:'用户看到空白页，不知道是端口冲突',
+   ev:'28-32 / _launcher.ps1:21'},
+  {id:'D9', dom:'D', lvl:'P2', type:'缺失', imp:3, cost:2,
+   t:'无单实例保护',
+   c:'双击两次两个进程抢端口，行为不确定',
+   ev:'—'},
+
+  // 域 E
+  {id:'E1', dom:'E', lvl:'P1', type:'短板', imp:3, cost:1,
+   t:'至少 10 处死按钮：对比图导出、导出 CSV、类型下拉、查看详情、应用全部等',
+   c:'点击无反应也无提示，持续消耗对平台的信任',
+   ev:'1145 / 1284 / 1279 / 1418 / 1452 / 1489-1490 / 1785 / 2252 / 2840'},
+  {id:'E2', dn:1, dom:'E', lvl:'P0', type:'风险', imp:4, cost:1,
+   t:'AI_CHAT 会被持久化载入，但全站没有 renderAIChat',
+   c:'刷新后界面空白，而模型上下文中仍有 20 条历史',
+   ev:'2562 / 4872'},
+  {id:'E3', dom:'E', lvl:'P3', type:'短板', imp:2, cost:3,
+   t:'AI 上下文取数组前 20 条（最老），非最近 20 条',
+   c:'对话超过 20 轮后，发给模型的是最早的对话',
+   ev:'4815-4832'},
+  {id:'E4', dn:1, dom:'E', lvl:'P2', type:'风险', imp:3, cost:1,
+   t:'AI 请求未设 AbortController',
+   c:'服务挂住时界面永久停在「正在思考」',
+   ev:'4872-4876'},
+  {id:'E5', dn:1, dom:'E', lvl:'P2', type:'短板', imp:1, cost:1,
+   t:'团队页引用不存在的 .grid-4 类',
+   c:'4 个 KPI 塌成竖排，版面明显错位',
+   ev:'2149 vs 530-533'},
+  {id:'E6', dn:1, dom:'E', lvl:'P2', type:'短板', imp:1, cost:1,
+   t:'导航徽章选择器写成 .badge 而非 .nav-badge',
+   c:'侧栏计数与 KPI 长期不一致',
+   ev:'2760 vs 922'},
+  {id:'E7', dom:'E', lvl:'P3', type:'短板', imp:2, cost:3,
+   t:'弹窗无 Esc 关闭、无焦点陷阱；导航 div 无 tabindex',
+   c:'键盘用户无法正常操作',
+   ev:'全局'},
+  {id:'E8', dom:'E', lvl:'P3', type:'短板', imp:2, cost:2,
+   t:'角色切换仅 CSS 显隐，隐藏 8 个页面而非权限控制',
+   c:'操作人字段可伪造，切换角色并非真实隔离',
+   ev:'811-812 / 4349 / 5471'}
+];
+
+/* ---------- 表格渲染 ---------- */
+const tbody = document.getElementById('defectBody');
+const hint = document.getElementById('filterHint');
+let curF = 'all';
+
+function renderTable(){
+  const rows = DEFECTS.filter(d => {
+    if(curF === 'all') return true;
+    if(curF === 'done') return !!d.dn;
+    if(curF === 'todo') return !d.dn;
+    return d.lvl === curF || d.dom === curF;
+  });
+  tbody.innerHTML = rows.map(d => `
+    <tr${d.dn ? ' style="opacity:.72"' : ''}>
+      <td class="id">${d.id}</td>
+      <td><span class="tag t-${d.lvl.toLowerCase()}">${d.lvl}</span></td>
+      <td><span class="tag ${d.type==='缺失'?'t-miss':d.type==='短板'?'t-weak':'t-risk'}">${d.type}</span></td>
+      <td>${d.dn ? '<span class="tag t-done">已修</span>' : d.pt ? '<span class="tag t-part">部分</span>' : '<span class="tag t-open">待修</span>'}</td>
+      <td class="st">${d.t}${d.pend ? ' <span class="tag t-pend">待实测</span>' : ''}</td>
+      <td>${d.c}</td>
+      <td class="ev">${d.ev}</td>
+    </tr>`).join('');
+  hint.textContent = `显示 ${rows.length} / ${DEFECTS.length} 项`;
+  renderProgress();
+}
+
+/* 修复进度：由 dn / pt 标记派生，改标记即自动同步 */
+function renderProgress(){
+  const box = document.getElementById('fixProgress');
+  if(!box) return;
+  const total = DEFECTS.length;
+  const done = DEFECTS.filter(d => d.dn).length;
+  const part = DEFECTS.filter(d => d.pt && !d.dn).length;
+  const p0 = DEFECTS.filter(d => d.lvl === 'P0');
+  const p0done = p0.filter(d => d.dn).length;
+  const pct = Math.round(done / total * 100);
+  const p0pct = Math.round(p0done / p0.length * 100);
+  box.innerHTML = `
+    <div class="card" style="margin:6px 0 14px;padding:12px 14px">
+      <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:9px">
+        <span style="font-size:12.5px;color:var(--text-secondary)">v1.4 修复进度</span>
+        <b style="font-size:15px;color:#63d795">${done} / ${total}</b>
+        <span style="font-size:11.5px;color:var(--text-muted)">已修复 · 部分修复 ${part} 项（不单独计入）</span>
+        <span style="margin-left:auto;font-size:11.5px;color:var(--text-muted)">P0 阻断项 <b style="color:#8ab0ff">${p0done}/${p0.length}</b></span>
+      </div>
+      <div style="height:7px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden;position:relative">
+        <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#2fbf71,#63d795);border-radius:4px"></div>
+        <div style="position:absolute;left:${p0pct}%;top:0;width:1px;height:100%;background:rgba(255,255,255,.45)"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--text-dim);margin-top:5px">
+        <span>0</span><span>竖线 = P0 完成度 ${p0pct}%</span><span>${total} 项</span>
+      </div>
+    </div>`;
+}
+document.getElementById('filters').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if(!b) return;
+  document.querySelectorAll('#filters button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  curF = b.dataset.f;
+  renderTable();
+});
+renderTable();
+
+/* ---------- 评分 ---------- */
+const PENALTY = {P0:8, P1:5, P2:3, P3:1.5};
+const WEIGHT = {A:0.30, B:0.25, C:0.20, D:0.15, E:0.10};
+let total = 0;
+['A','B','C','D','E'].forEach(k => {
+  const s = 100 - DEFECTS.filter(d => d.dom === k).reduce((a,d) => a + PENALTY[d.lvl], 0);
+  const el = document.getElementById('sc-' + k);
+  if(el) el.innerHTML = Math.round(s) + '<small>/100</small>';
+  total += s * WEIGHT[k];
+});
+const tEl = document.getElementById('sc-total');
+if(tEl) tEl.textContent = Math.round(total) + ' / 100';
+
+/* ---------- 气泡矩阵 ---------- */
+function renderMatrix(){
+  const W = 680, H = 372, L = 92, R = 22, T = 26, B = 52;
+  const px = c => L + (c - 1) / 4 * (W - L - R);
+  const py = i => (H - B) - (i - 1) / 4 * (H - T - B);
+  const midX = px(3), midY = py(3);
+  let dots = '';
+  DEFECTS.forEach((d, idx) => {
+    const seed = (idx * 37) % 11;
+    const dx = ((seed % 5) - 2) * 5.5;
+    const dy = ((Math.floor(seed / 5) % 3) - 1) * 5.5;
+    const r = d.lvl === 'P0' ? 5.2 : d.lvl === 'P1' ? 4.4 : 3.8;
+    dots += `<circle cx="${(px(d.cost)+dx).toFixed(1)}" cy="${(py(d.imp)+dy).toFixed(1)}" r="${r}"
+      fill="${LEVEL_COLOR[d.lvl]}" fill-opacity=".78" stroke="${LEVEL_COLOR[d.lvl]}" stroke-opacity=".95" stroke-width=".8">
+      <title>${d.id} [${d.lvl}] ${d.t}</title></circle>`;
+  });
+  const axisX = [1,2,3,4,5].map(v => `<text x="${px(v)}" y="${H-B+18}" fill="#8593a8" font-size="10" text-anchor="middle">${v}</text>`).join('');
+  const axisY = [1,2,3,4,5].map(v => `<text x="${L-14}" y="${py(v)+3.5}" fill="#8593a8" font-size="10" text-anchor="end">${v}</text>`).join('');
+  const gridX = [1,2,3,4,5].map(v => `<line x1="${px(v)}" y1="${T}" x2="${px(v)}" y2="${H-B}" stroke="rgba(255,255,255,.05)" stroke-width="1"/>`).join('');
+  const gridY = [1,2,3,4,5].map(v => `<line x1="${L}" y1="${py(v)}" x2="${W-R}" y2="${py(v)}" stroke="rgba(255,255,255,.05)" stroke-width="1"/>`).join('');
+  const html = `
+  <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">
+    <defs>
+      <linearGradient id="qRed" x1="0" y1="1" x2="1" y2="0">
+        <stop offset="0" stop-color="#ff5f5f" stop-opacity=".13"/>
+        <stop offset="1" stop-color="#ff5f5f" stop-opacity=".02"/>
+      </linearGradient>
+    </defs>
+    <rect x="${L}" y="${T}" width="${midX-L}" height="${midY-T}" fill="url(#qRed)"/>
+    <rect x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="none" stroke="rgba(255,255,255,.09)"/>
+    ${gridX}${gridY}
+    <line x1="${midX}" y1="${T}" x2="${midX}" y2="${H-B}" stroke="rgba(255,255,255,.16)" stroke-dasharray="3 3"/>
+    <line x1="${L}" y1="${midY}" x2="${W-R}" y2="${midY}" stroke="rgba(255,255,255,.16)" stroke-dasharray="3 3"/>
+    <text x="${L+12}" y="${T+20}" fill="#ff8a8a" font-size="11.5" font-weight="600">立即做 · 高影响低成本</text>
+    <text x="${W-R-12}" y="${T+20}" fill="#ffc16b" font-size="11.5" font-weight="600" text-anchor="end">规划做 · 高影响高成本</text>
+    <text x="${L+12}" y="${H-B-12}" fill="#77839a" font-size="11.5">顺手做 · 低影响低成本</text>
+    <text x="${W-R-12}" y="${H-B-12}" fill="#77839a" font-size="11.5" text-anchor="end">暂缓 · 低影响高成本</text>
+    ${dots}
+    ${axisX}${axisY}
+    <text x="${(L+W-R)/2}" y="${H-10}" fill="#77839a" font-size="11" text-anchor="middle">修复成本 →</text>
+    <text x="16" y="${(T+H-B)/2}" fill="#77839a" font-size="11" text-anchor="middle" transform="rotate(-90 16 ${(T+H-B)/2})">影响程度 →</text>
+    <g font-size="10.5" fill="#aab6cc">
+      <circle cx="${W-186}" cy="14" r="4.5" fill="#ff5f5f" fill-opacity=".8"/><text x="${W-176}" y="17.5">P0</text>
+      <circle cx="${W-146}" cy="14" r="4.5" fill="#ffab2e" fill-opacity=".8"/><text x="${W-136}" y="17.5">P1</text>
+      <circle cx="${W-106}" cy="14" r="4.5" fill="#e8d24a" fill-opacity=".8"/><text x="${W-96}" y="17.5">P2</text>
+      <circle cx="${W-66}" cy="14" r="4.5" fill="#4f8cff" fill-opacity=".8"/><text x="${W-56}" y="17.5">P3</text>
+    </g>
+  </svg>`;
+  document.getElementById('matrix').innerHTML = html;
+}
+renderMatrix();
+
+/* ---------- 甘特图 ---------- */
+const PHASES = [
+  {k:'v1.4',   n:'可信止血', s:1,  d:2, p:'假数据清零'},
+  {k:'v1.4.5', n:'地基',     s:3,  d:1, p:'schema v2'},
+  {k:'v1.5',   n:'数据入口', s:4,  d:2, p:'字段映射'},
+  {k:'v1.6',   n:'分析可用', s:6,  d:2, p:'排序·AI'},
+  {k:'v1.7',   n:'分析力',   s:8,  d:2, p:'同环比'},
+  {k:'v2.0',   n:'智能',     s:10, d:3, p:'AI 工具调用'}
+];
+function renderGantt(){
+  const W = 680, rowH = 32, top = 34, left = 116, right = 16;
+  const H = top + PHASES.length * rowH + 26;
+  const span = 12, unit = (W - left - right) / span;
+  let bar = '';
+  PHASES.forEach((p, i) => {
+    const y = top + i * rowH;
+    const x = left + (p.s - 1) * unit;
+    const w = p.d * unit - 4;
+    const col = ['#ff5f5f','#ff8f4d','#ffab2e','#e8d24a','#4f8cff','#2fbf71'][i];
+    const inside = w > 78;
+    const tx = inside ? x + 9 : x + w + 8;
+    bar += `
+      <text x="${left-10}" y="${y+15}" fill="#e7ecf6" font-size="10.5" text-anchor="end">${p.k} <tspan fill="#8b97ad">${p.n}</tspan></text>
+      <rect x="${x}" y="${y+4}" width="${w}" height="16" rx="4" fill="${col}" fill-opacity=".22" stroke="${col}" stroke-opacity=".55"/>
+      <rect x="${x}" y="${y+4}" width="3" height="16" rx="1.5" fill="${col}"/>
+      <text x="${tx}" y="${y+15.5}" fill="${inside ? '#cfd8e8' : '#93a1b8'}" font-size="9.5">${p.d}周 · ${p.p}</text>`;
+  });
+  let ticks = '';
+  for(let w = 1; w <= span + 1; w++){
+    const x = left + (w - 1) * unit;
+    ticks += `<line x1="${x}" y1="${top-4}" x2="${x}" y2="${H-22}" stroke="rgba(255,255,255,.05)"/>
+      ${w <= span ? `<text x="${x+unit/2}" y="${top-12}" fill="#5b6679" font-size="9.5" text-anchor="middle">W${w}</text>` : ''}`;
+  }
+  document.getElementById('gantt').innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">
+      ${ticks}
+      ${bar}
+      <line x1="${left}" y1="${H-20}" x2="${W-right}" y2="${H-20}" stroke="rgba(255,255,255,.09)"/>
+      <text x="${left}" y="${H-7}" fill="#5b6679" font-size="10">合计约 50 人日 · 按每天 2-3 小时投入约 10-12 周</text>
+    </svg>`;
+}
+renderGantt();
+
+/* ---------- 目录高亮 ---------- */
+const links = [...document.querySelectorAll('#toc a')];
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(en => {
+    if(en.isIntersecting){
+      links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id));
+    }
+  });
+}, {rootMargin:'-15% 0px -70% 0px', threshold:0});
+document.querySelectorAll('section').forEach(s => obs.observe(s));
+</script>
+</main>
+</body>
+</html>

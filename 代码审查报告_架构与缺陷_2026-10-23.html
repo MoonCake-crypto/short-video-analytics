@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>数据分析平台 · 架构与缺陷审查报告（2026-10-23）</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --panel:#ffffff; --border:#e3e6ec; --border-strong:#cdd3dd;
+    --text:#16191f; --text-2:#3f4652; --muted:#6b7280; --dim:#9aa1ad;
+    --accent:#1d4ed8; --accent-soft:#eef2ff;
+    --mono:ui-monospace,"Cascadia Mono","Consolas","Courier New",monospace;
+    --sans:"Inter","Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font:14px/1.7 var(--sans);-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none}
+  code{font-family:var(--mono);font-size:.86em;background:#f1f3f7;border:1px solid var(--border);border-radius:4px;padding:1px 5px;word-break:break-all}
+  pre{font-family:var(--mono);font-size:12px;line-height:1.65;background:#f8f9fb;border:1px solid var(--border);border-radius:8px;padding:12px 14px;overflow:auto;margin:8px 0}
+  pre code{background:none;border:none;padding:0}
+
+  .wrap{display:grid;grid-template-columns:236px minmax(0,1fr);max-width:1360px;margin:0 auto;gap:0}
+  nav{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;padding:28px 18px 40px;border-right:1px solid var(--border);background:#fbfcfd}
+  nav .logo{font-weight:700;font-size:13px;letter-spacing:.04em;color:var(--text);margin-bottom:2px}
+  nav .logo small{display:block;font-weight:400;color:var(--muted);font-size:11px;letter-spacing:0;margin-top:3px}
+  nav ol{list-style:none;margin:18px 0 0;padding:0;counter-reset:s}
+  nav ol li{counter-increment:s;margin:1px 0}
+  nav ol li a{display:block;padding:6px 10px;border-radius:6px;color:var(--text-2);font-size:12.5px}
+  nav ol li a::before{content:counter(s) ". ";color:var(--dim);font-family:var(--mono);font-size:11px}
+  nav ol li a:hover{background:var(--accent-soft);color:var(--accent)}
+  nav .meta{margin-top:22px;padding-top:16px;border-top:1px solid var(--border);font-size:11px;color:var(--muted);line-height:1.9}
+
+  main{padding:34px 40px 80px;min-width:0}
+  h1{font-size:25px;line-height:1.35;margin:0 0 6px;letter-spacing:-.02em}
+  .sub{color:var(--muted);font-size:12.5px;margin-bottom:26px}
+  h2{font-size:18px;margin:44px 0 6px;padding-top:14px;border-top:1px solid var(--border);letter-spacing:-.01em}
+  h2 .n{color:var(--dim);font-family:var(--mono);font-size:13px;margin-right:8px}
+  h3{font-size:14px;margin:24px 0 8px;color:var(--text)}
+  p{margin:8px 0;color:var(--text-2)}
+  ul,ol{margin:8px 0;padding-left:22px;color:var(--text-2)}
+  li{margin:3px 0}
+  .lead{color:var(--text-2);font-size:13.5px}
+
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 6px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+  .card .k{font-size:11px;color:var(--muted);letter-spacing:.04em}
+  .card .v{font-size:26px;font-weight:700;font-family:var(--mono);line-height:1.3;margin-top:2px}
+  .card .d{font-size:11px;color:var(--dim);line-height:1.5;margin-top:2px}
+
+  .verdict{background:var(--panel);border:1px solid var(--border);border-left:3px solid #dc2626;border-radius:8px;padding:16px 18px;margin:16px 0}
+  .verdict strong{color:#b91c1c}
+
+  table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--border);border-radius:8px;overflow:hidden;font-size:12.5px;margin:12px 0}
+  th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}
+  th{background:#f8f9fb;font-weight:600;font-size:11.5px;color:var(--muted);letter-spacing:.03em;white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  td.mono,th.mono{font-family:var(--mono);font-size:11.5px}
+
+  .pill{display:inline-block;padding:1px 7px;border-radius:20px;font-size:10.5px;font-weight:700;letter-spacing:.03em;white-space:nowrap}
+  .filters{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 4px}
+  .filters button{border:1px solid var(--border-strong);background:var(--panel);color:var(--text-2);padding:4px 11px;border-radius:20px;font-size:12px;cursor:pointer;font-family:var(--sans)}
+  .filters button.on{background:var(--text);color:#fff;border-color:var(--text)}
+
+  details.item{background:var(--panel);border:1px solid var(--border);border-radius:8px;margin:8px 0;overflow:hidden}
+  details.item[open]{box-shadow:0 1px 2px rgba(16,24,40,.05)}
+  details.item>summary{cursor:pointer;padding:11px 14px;display:flex;gap:10px;align-items:flex-start;list-style:none}
+  details.item>summary::-webkit-details-marker{display:none}
+  details.item>summary:hover{background:#fafbfc}
+  .iid{font-family:var(--mono);font-size:11px;color:var(--dim);flex:0 0 auto;padding-top:2px}
+  .ititle{flex:1;font-size:13px;font-weight:600;color:var(--text);line-height:1.5}
+  .ibody{padding:0 14px 14px 14px;border-top:1px solid #f0f2f5}
+  .kv{display:grid;grid-template-columns:88px minmax(0,1fr);gap:6px 12px;font-size:12.5px;margin-top:10px}
+  .kv dt{color:var(--muted);font-size:11.5px;padding-top:2px}
+  .kv dd{margin:0;color:var(--text-2)}
+  .fix{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;padding:8px 10px;font-size:12.5px;color:#14532d;margin-top:8px}
+  .fix b{color:#166534}
+
+  .arch{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:6px;margin:14px 0;overflow:auto}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .note{font-size:12px;color:var(--muted);background:#fbfcfd;border:1px dashed var(--border-strong);border-radius:8px;padding:10px 12px;margin:12px 0}
+  .tag{display:inline-block;background:#f1f3f7;border:1px solid var(--border);border-radius:5px;padding:0 6px;font-size:11px;color:var(--text-2);font-family:var(--mono)}
+  footer{margin-top:50px;padding-top:14px;border-top:1px solid var(--border);font-size:11.5px;color:var(--dim)}
+  @media (max-width:960px){
+    .wrap{grid-template-columns:1fr}
+    nav{position:static;height:auto;border-right:none;border-bottom:1px solid var(--border)}
+    main{padding:22px 18px 60px}
+    .cards{grid-template-columns:repeat(2,1fr)}
+    .grid2{grid-template-columns:1fr}
+  }
+  @media print{
+    nav{display:none} .wrap{display:block} main{padding:0}
+    details.item>summary{list-style:none} details.item{break-inside:avoid}
+    body{background:#fff}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <div class="logo">数据分析平台<small>架构与缺陷审查 · 2026-10-23</small></div>
+  <ol>
+    <li><a href="#s0">结论摘要</a></li>
+    <li><a href="#s1">整体架构与模块职责</a></li>
+    <li><a href="#s2">缺陷总览</a></li>
+    <li><a href="#s3">P0 阻断级</a></li>
+    <li><a href="#s4">P1 严重级</a></li>
+    <li><a href="#s5">P2 一般级</a></li>
+    <li><a href="#s6">P3 轻微级</a></li>
+    <li><a href="#s7">前端交互组件逐项核对</a></li>
+    <li><a href="#s8">修复顺序建议</a></li>
+    <li><a href="#s9">验证方式与复现证据</a></li>
+  </ol>
+  <div class="meta">
+    审查对象<br>
+    analytics-platform.html（8,104 行）<br>
+    _proxy_server.ps1（1,087 行）<br>
+    _launcher.ps1（263 行）<br>
+    _package.py（223 行）
+  </div>
+</nav>
+<main>
+
+<h1>数据分析平台 · 架构与缺陷审查报告</h1>
+<div class="sub">审查日期 2026-10-23 · 只读审查（未修改任何源码）· 结论均可复现</div>
+
+<h2 id="s0"><span class="n">01</span>结论摘要</h2>
+<p class="lead">系统整体是「单文件前端 + 本机 PowerShell 代理」的离线可用形态，工程纪律（快照、schema 版本、口径诚实化、本地化依赖）明显高于同规模原型。真正的风险不在「有没有功能」，而在两处：<strong>一批异常路径会静默吞掉数据或异常</strong>，以及<strong>关键页面的渲染链没有隔离，一个字段缺失就能让整页停止更新</strong>。</p>
+
+<div class="cards">
+  <div class="card"><div class="k">P0 阻断</div><div class="v" style="color:#dc2626">3</div><div class="d">数据丢失 / 静默错误 / 主要功能不可用</div></div>
+  <div class="card"><div class="k">P1 严重</div><div class="v" style="color:#ea580c">9</div><div class="d">功能明显失效，有绕行路径</div></div>
+  <div class="card"><div class="k">P2 一般</div><div class="v" style="color:#ca8a04">14</div><div class="d">局部错误 / 口径不一致 / 安全加固</div></div>
+  <div class="card"><div class="k">P3 轻微</div><div class="v" style="color:#0284c7">15</div><div class="d">观感、文档、死代码、纵深防御</div></div>
+</div>
+
+<div class="verdict">
+<strong>核心判断：</strong>「算得对」这一层已经做得比较扎实（纯函数计算层 + 多处口径标注 + 反硬编码测试），但「出错时怎么办」这一层基本空白。
+本次三个必现缺陷全部落在异常路径上：删账号抛 ReferenceError、账号缺一个字段就让整页刷新中断、快照写失败仍承诺已备份。
+换句话说，<em>正常数据下的功能是完整的，非正常数据下系统会静默进入错误状态</em>。
+</div>
+
+<p>另需明确：现有 297 条回归断言<strong>全部通过</strong>，但没有一条覆盖本次发现的四个 P0/P1 问题——测试覆盖的是「函数算得对不对」和「按钮有没有绑事件」，没有覆盖「真实数据形态 → 完整渲染/删除/导入链路」。这是测试结构的盲区，不是维护者疏忽。</p>
+
+<h2 id="s1"><span class="n">02</span>整体架构与模块职责</h2>
+<p class="lead">三层结构，零构建、零外部依赖（ECharts/SheetJS 随包分发），数据只存在浏览器 localStorage 与本机几个 JSON 文件里。设计目标很明确：<strong>拷走文件夹就能在另一台 Windows 上用</strong>。</p>
+
+<div class="arch">
+<svg viewBox="0 0 900 430" width="100%" style="max-width:900px;display:block;margin:0 auto" font-family="Segoe UI, PingFang SC, sans-serif">
+  <defs>
+    <marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+
+  <!-- 浏览器层 -->
+  <rect x="24" y="18" width="400" height="250" rx="10" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="40" y="40" font-size="12.5" font-weight="700" fill="#1e3a8a">① 浏览器单页应用 · analytics-platform.html</text>
+  <text x="40" y="57" font-size="10.5" fill="#3b5b9a">原生 JS + ECharts 5.4.3（vendor 本地优先）· 无构建</text>
+
+  <rect x="40" y="68" width="176" height="42" rx="6" fill="#fff" stroke="#c7d2fe"/>
+  <text x="50" y="85" font-size="11" fill="#1f2937">视图层 · 11 个 page</text>
+  <text x="50" y="100" font-size="9.5" fill="#6b7280">总览/内容/画像/建议/告警/账号</text>
+
+  <rect x="228" y="68" width="180" height="42" rx="6" fill="#fff" stroke="#c7d2fe"/>
+  <text x="238" y="85" font-size="11" fill="#1f2937">洞察计算层（纯函数）</text>
+  <text x="238" y="100" font-size="9.5" fill="#6b7280">画像 / 建议 / 告警 3 个 compute*</text>
+
+  <rect x="40" y="118" width="176" height="42" rx="6" fill="#fff" stroke="#c7d2fe"/>
+  <text x="50" y="135" font-size="11" fill="#1f2937">数据层 · state + 快照</text>
+  <text x="50" y="150" font-size="9.5" fill="#6b7280">schema v2 / 3 快照 / 迁移</text>
+
+  <rect x="228" y="118" width="180" height="42" rx="6" fill="#fff" stroke="#c7d2fe"/>
+  <text x="238" y="135" font-size="11" fill="#1f2937">导入 / 导出管线</text>
+  <text x="238" y="150" font-size="9.5" fill="#6b7280">CSV(分节) / XLSX / JSON / 备份</text>
+
+  <rect x="40" y="168" width="368" height="42" rx="6" fill="#fff" stroke="#c7d2fe"/>
+  <text x="50" y="185" font-size="11" fill="#1f2937">渲染辅助 · esc / safeUrl / safeId / 图表降级代理</text>
+  <text x="50" y="200" font-size="9.5" fill="#6b7280">所有动态文本走 esc()；ECharts 失败时用 stub 保页面不崩</text>
+
+  <rect x="40" y="220" width="368" height="34" rx="6" fill="#fef2f2" stroke="#fecaca"/>
+  <text x="50" y="242" font-size="10.5" fill="#991b1b">localStorage: analytics_platform_state_v1（账号/内容/标签/导出/告警/热点/对话）</text>
+
+  <!-- 代理层 -->
+  <rect x="472" y="18" width="404" height="250" rx="10" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="488" y="40" font-size="12.5" font-weight="700" fill="#14532d">② 本机代理 · _proxy_server.ps1（:8765, HttpListener）</text>
+  <text x="488" y="57" font-size="10.5" fill="#3f6b4f">单线程主循环：请求处理 + 调度 tick 串行</text>
+
+  <rect x="488" y="68" width="182" height="42" rx="6" fill="#fff" stroke="#bbf7d0"/>
+  <text x="498" y="85" font-size="11" fill="#1f2937">静态服务</text>
+  <text x="498" y="100" font-size="9.5" fill="#6b7280">路径校验 + 扩展名黑名单</text>
+
+  <rect x="680" y="68" width="180" height="42" rx="6" fill="#fff" stroke="#bbf7d0"/>
+  <text x="690" y="85" font-size="11" fill="#1f2937">抓取器 ×4 源</text>
+  <text x="690" y="100" font-size="9.5" fill="#6b7280">SinaLive/东财/新浪/IT之家</text>
+
+  <rect x="488" y="118" width="182" height="42" rx="6" fill="#fff" stroke="#bbf7d0"/>
+  <text x="498" y="135" font-size="11" fill="#1f2937">AI 转发 /api/ai</text>
+  <text x="498" y="150" font-size="9.5" fill="#6b7280">DeepSeek / 豆包，UTF-8 显式解码</text>
+
+  <rect x="680" y="118" width="180" height="42" rx="6" fill="#fff" stroke="#bbf7d0"/>
+  <text x="690" y="135" font-size="11" fill="#1f2937">DPAPI 密钥库</text>
+  <text x="690" y="150" font-size="9.5" fill="#6b7280">_ai_key.dat（绑本机+用户）</text>
+
+  <rect x="488" y="168" width="372" height="42" rx="6" fill="#fff" stroke="#bbf7d0"/>
+  <text x="498" y="185" font-size="11" fill="#1f2937">调度器（30s 轮询）· interval / daily · 每源落盘</text>
+  <text x="498" y="200" font-size="9.5" fill="#6b7280">_schedule_config.json / _schedule_results.json</text>
+
+  <rect x="488" y="220" width="372" height="34" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="498" y="242" font-size="10.5" fill="#334155">_hot_cache.json（热点条目缓存，页面启动时合入）· _proxy_server.log</text>
+
+  <!-- 外部 -->
+  <rect x="24" y="300" width="852" height="60" rx="10" fill="#fafafa" stroke="#e5e7eb"/>
+  <text x="40" y="322" font-size="11.5" fill="#374151">③ 外部依赖</text>
+  <text x="40" y="341" font-size="10.5" fill="#6b7280">上游新闻站（4 个）· DeepSeek / 火山方舟 API · 浏览器 localStorage · vendor/echarts.min.js · vendor/xlsx.full.min.js</text>
+
+  <!-- 箭头 -->
+  <line x1="424" y1="88" x2="472" y2="88" stroke="#94a3b8" marker-end="url(#ar)"/>
+  <line x1="472" y1="140" x2="424" y2="140" stroke="#94a3b8" marker-end="url(#ar)"/>
+  <line x1="430" y1="237" x2="430" y2="280" stroke="#94a3b8" marker-end="url(#ar)"/>
+  <text x="436" y="270" font-size="9.5" fill="#6b7280">persist</text>
+
+  <!-- 启动器 -->
+  <rect x="24" y="376" width="852" height="40" rx="8" fill="#fffbeb" stroke="#fde68a"/>
+  <text x="40" y="400" font-size="11" fill="#78350f">④ 交付层：启动数据分析平台.bat → _launcher.ps1（固定端口 / 单实例 Mutex / MOTW 解锁 / 失败弹窗 / 版本一致性）→ _package.py（便携包 + SHA256）</text>
+</svg>
+</div>
+
+<h3>模块职责</h3>
+<table>
+<thead><tr><th style="width:150px">模块</th><th style="width:96px">规模</th><th>核心职责</th></tr></thead>
+<tbody>
+<tr><td><b>视图层</b></td><td class="mono">~1,400 行 HTML</td><td>11 个页面（总览 / 内容 / 画像 / 建议 / 告警 / 账号 / 导出 / 导入 / AI / 热点 / 团队），运营与管理双角色视图（CSS 按 body[data-role] 显示隐藏）</td></tr>
+<tr><td><b>数据层</b></td><td class="mono">2400-2748</td><td>单一 state 对象持久化到 localStorage；schema v2 迁移；3 份快照；配额不足两级降级；RPO 靠「导出全量备份」兜底</td></tr>
+<tr><td><b>关联判定</b></td><td class="mono">2710-2723</td><td><code>contentBelongs()</code> 三级回退：accountId → handle → @名称。全站唯一入口，避免同名跨平台误判</td></tr>
+<tr><td><b>时间筛选</b></td><td class="mono">2819-2858</td><td>1/7/30/90 天与自定义区间；以「内容里最大日期」为今天，保证示例数据也能被覆盖</td></tr>
+<tr><td><b>洞察计算</b></td><td class="mono">5941-6417</td><td>3 个纯函数：<code>computeAudienceProfile</code>（曝光加权兴趣、形式偏好、互动深度）、<code>computeSuggestions</code>（8 条规则）、<code>computeAlerts</code>（10 条规则 + 指纹去重）</td></tr>
+<tr><td><b>图表层</b></td><td class="mono">3931-4502</td><td>20+ 个 option 构造函数；ECharts 未就绪时用 stub + 占位图降级；隐藏页不重绘（offsetParent 判断）</td></tr>
+<tr><td><b>导入导出</b></td><td class="mono">7358-7632</td><td>CSV（RFC4180 + <code>## 分节</code>）/ XLSX（多表 + 智能识别 KV/时间序列）/ JSON；<code>COLUMN_MAP</code> 与 <code>CSV_SECTIONS</code> 保证往返对称</td></tr>
+<tr><td><b>热点</b></td><td class="mono">5553-5927</td><td>4 源抓取 → <code>ingestHotItems</code> 按源整体替换 + 跨源去重 → 新鲜度口径（抓取日期 vs 稿件时间分开）。后端 <code>_hot_cache.json</code> 承接定时任务结果</td></tr>
+<tr><td><b>AI</b></td><td class="mono">5121-5536</td><td>前端只持有「是否已配置」；密钥走 DPAPI；60s AbortController；上下文注入当前账号/内容摘要</td></tr>
+<tr><td><b>代理</b></td><td class="mono">1,087 行</td><td>静态服务 + SSRF 校验 + Host 校验 + 请求体上限 + 抓取 + AI 转发 + 调度 + 日志轮转 + 原子写</td></tr>
+<tr><td><b>启动器</b></td><td class="mono">263 行</td><td>固定端口（不自动切换，因 localStorage 按 origin 隔离）、单实例、MOTW 解锁、版本不一致询问、20s 就绪等待 + 失败弹窗带日志尾部</td></tr>
+</tbody>
+</table>
+
+<div class="note"><b>架构上的一个关键约束（不是缺陷，但决定了修复方式）：</b>业务数据只在浏览器 localStorage 里，后端进程读不到。所以任何「定时导出」「后台跑报表」都不可能无人值守地完成——现有实现明确把重复导出做成「到点变待执行，点一下才生成」，这个诚实的降级是正确的设计，不要在修复时试图把它改成真后台。</div>
+
+<h2 id="s2"><span class="n">03</span>缺陷总览</h2>
+<p>共 <b>41</b> 项。点击任意一行展开触发条件、影响、证据与修复建议。</p>
+<div class="filters" id="filters">
+  <button data-f="all" class="on">全部 41</button>
+  <button data-f="P0">P0 3</button>
+  <button data-f="P1">P1 9</button>
+  <button data-f="P2">P2 14</button>
+  <button data-f="P3">P3 15</button>
+</div>
+<div id="list"></div>
+
+<h2 id="s3"><span class="n">04</span>P0 阻断级 · 逐项说明</h2>
+<p class="lead">这三项的共同点：<b>不报错、不提示，但结果已经错了</b>。用户会在此基础上继续做决策，比直接崩溃危险。</p>
+<div id="list-p0"></div>
+
+<h2 id="s4"><span class="n">05</span>P1 严重级 · 逐项说明</h2>
+<p class="lead">功能明显失效或数据被篡改，但有绕行路径（换一种操作方式、或手工修数据）。其中 ACC-01 与 ACC-02 属「必现 + 用户无感知」，建议与 P0 同批修。</p>
+<div id="list-p1"></div>
+
+<h2 id="s5"><span class="n">06</span>P2 一般级 · 逐项说明</h2>
+<div id="list-p2"></div>
+
+<h2 id="s6"><span class="n">07</span>P3 轻微级 · 逐项说明</h2>
+<div id="list-p3"></div>
+
+<h2 id="s7"><span class="n">08</span>前端交互组件逐项核对</h2>
+<p class="lead">逐个核对了 208 个 id 与全部内联事件：<b>没有「引用了不存在的元素」，也没有「onclick 指向不存在的函数」</b>（这两项此前已由 dead_control_test 覆盖）。所有按钮都有响应，但下面这些「有响应 ≠ 有意义」。</p>
+
+<table>
+<thead><tr><th style="width:170px">组件</th><th style="width:96px">状态</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>bellBtn</code> 通知铃</td><td><span class="pill" style="background:#dcfce7;color:#166534">正常</span></td><td>跳转到异常提醒页；小红点常亮（无「已读」逻辑，属观感问题）</td></tr>
+<tr><td><code>settingsBtn</code> 齿轮</td><td><span class="pill" style="background:#fefce8;color:#854d0e">文案不符</span></td><td>只打开 AI 设置，title 却写「AI / 数据管理」。见 UI-12</td></tr>
+<tr><td>时间筛选 5 个按钮</td><td><span class="pill" style="background:#dcfce7;color:#166534">正常</span></td><td>自定义用 prompt 收集，取消回退有边界问题。见 LOGIC-03</td></tr>
+<tr><td>角色切换 2 个按钮</td><td><span class="pill" style="background:#dcfce7;color:#166534">正常</span></td><td>真的切换视图与默认落地页，CSS 联动正确</td></tr>
+<tr><td>账号选择器 + 下拉</td><td><span class="pill" style="background:#dcfce7;color:#166534">正常</span></td><td>点击外部收起、选中态、空态都有处理</td></tr>
+<tr><td><code>dataBadge</code> 数据来源</td><td><span class="pill" style="background:#dcfce7;color:#166534">正常</span></td><td>示例/已导入/无数据三态正确</td></tr>
+<tr><td>内容页形式下拉</td><td><span class="pill" style="background:#dcfce7;color:#166534">已修</span></td><td>v1.4 补的 onchange，筛选与导出共用链路</td></tr>
+<tr><td>内容页全选框</td><td><span class="pill" style="background:#fefce8;color:#854d0e">半可用</span></td><td>单向后不同步。见 UI-06</td></tr>
+<tr><td>标签搜索 / 内容搜索</td><td><span class="pill" style="background:#dcfce7;color:#166534">正常</span></td><td>oninput 即时过滤</td></tr>
+<tr><td>导入页「替换/追加」单选</td><td><span class="pill" style="background:#fefce7;color:#854d0e">视觉错误</span></td><td>两个选项会同时高亮。见 UI-04</td></tr>
+<tr><td><code>exportScope/Format/日期/维度</code></td><td><span class="pill" style="background:#fefce8;color:#854d0e">半可用</span></td><td>都被真实读取，但日期默认值硬编码为 2026-09/10。见 EXP-01</td></tr>
+<tr><td><code>exportSchedule</code> 重复导出</td><td><span class="pill" style="background:#dcfce7;color:#166534">正常</span></td><td>选择即登记任务，过期变「待执行」，语义诚实</td></tr>
+<tr><td>定时任务「接收人」</td><td><span class="pill" style="background:#fef2f2;color:#991b1b">假控件</span></td><td>必填但永不发送。见 UI-09</td></tr>
+<tr><td>热点「自动刷新」开关</td><td><span class="pill" style="background:#dcfce7;color:#166534">正常</span></td><td>配置持久化、倒计时、页面隐藏跳过都正确；缺互斥锁见 UI-10</td></tr>
+<tr><td>热点「导入内容库」</td><td><span class="pill" style="background:#fef2f2;color:#991b1b">功能错位</span></td><td>写了没人读的字段，且强行挂到第一个账号。见 UI-02</td></tr>
+<tr><td><code>aiBadge</code>（NEW）</td><td><span class="pill" style="background:#f1f5f9;color:#475569">死元素</span></td><td>永远 display:none。见 UI-11</td></tr>
+<tr><td>AI 快捷指令 5 个按钮</td><td><span class="pill" style="background:#dcfce7;color:#166534">正常</span></td><td>填词并发送；空串时静默返回（见 DEAD-01）</td></tr>
+<tr><td>「下载 CSV/XLSX 模板」</td><td><span class="pill" style="background:#dcfce7;color:#166534">正常</span></td><td>CSV 未挂到 body 就 click，Firefox 下可能不触发（Chrome 正常）</td></tr>
+<tr><td>「数据体检」</td><td><span class="pill" style="background:#dcfce7;color:#166534">正常</span></td><td>复用告警弹窗展示，检查项真实</td></tr>
+<tr><td>「生成日报」</td><td><span class="pill" style="background:#fef2f2;color:#991b1b">会失效</span></td><td>受隐藏的导出页日期限制。见 EXP-01</td></tr>
+</tbody>
+</table>
+
+<h2 id="s8"><span class="n">09</span>修复顺序建议</h2>
+<p class="lead">按「修一次能解除多少风险」排序，而不是按严重度机械排序。第 1 批改完，系统就具备「出错时会说话」的能力，后面的问题会自己暴露出来。</p>
+
+<table>
+<thead><tr><th style="width:56px">批次</th><th style="width:220px">内容</th><th>为什么先修这些</th></tr></thead>
+<tbody>
+<tr><td class="mono">B1</td><td>异常可见性三件套：<br>SNAP-01、ACC-02、ACC-01</td><td>快照失败要拦下来、未定义变量要清掉、渲染链要隔离。<b>先让系统会报错</b>，否则后面每修一个都在黑暗里试探。工作量约半天，风险极低。</td></tr>
+<tr><td class="mono">B2</td><td>数据进出对称性：<br>IMP-01、IMP-03、IMP-02</td><td>备份导入丢数据、状态往返被篡改、缺列全归小红书——都是「进出的数据不等于出数据」。补 round-trip 测试后再改，防止反复。</td></tr>
+<tr><td class="mono">B3</td><td>用户可见的失效：<br>UI-01、EXP-01、UI-02</td><td>画像页丢两张图、日报空、热点导入看不见。这三项是「用户会直接来投诉」的，改法都很局部。</td></tr>
+<tr><td class="mono">B4</td><td>数据完整性：<br>ACC-03、SNAP-02、UI-05</td><td>handle 重写产生孤儿、快照恢复不完整、内容删除无留档。改动集中在几个函数，但要配合一次数据体检回归。</td></tr>
+<tr><td class="mono">B5</td><td>服务侧：<br>BE-01、BE-02、SEC-01</td><td>阻塞式抓取与本地接口鉴权属于结构性改动，建议一起做（加后台 job + token 头），单独做任一项都要再动一次请求层。</td></tr>
+<tr><td class="mono">B6</td><td>其余 P2/P3</td><td>视觉与文案类可以攒着一次改完：UI-03/04/06/07/08/11/12/13 + DEAD-01 + PKG-01。</td></tr>
+</tbody>
+</table>
+
+<div class="note"><b>不建议做的事：</b>① 不要为了「让定时导出真后台化」把数据搬到后端——那会推翻整个 localStorage 设计，代价远大于收益；② 不要给渲染链加全局 try/catch 了事——隔离到单个模块（safeRender(fn)）才有定位价值；③ 不要在修 UI-01 时顺手重写画像页布局，只把容器分开即可。</div>
+
+<h2 id="s9"><span class="n">10</span>验证方式与复现证据</h2>
+
+<h3>本次使用的方法</h3>
+<ul>
+<li><b>通读</b>：analytics-platform.html 全部 8,104 行（含 5,828 行脚本）、_proxy_server.ps1 1,087 行、_launcher.ps1 263 行、_package.py 223 行。</li>
+<li><b>静态核对</b>：208 个 id 与全部 <code>getElementById</code> / 内联事件做交叉比对（0 处引用不存在，0 处重复 id）；CSS 类与 HTML 使用一致性核对。</li>
+<li><b>运行时复现</b>：抽取真实函数源码，在 node + 最小 DOM 桩下执行（<code>.workbuddy/tmp/audit/run2.js</code>），确认 3 个必现缺陷。</li>
+<li><b>回归基线</b>：原有 8 个测试脚本在本机默认无法运行（TEST-01），替换 node 路径后 7 个全绿（34/32/26/38/36/66/65 条断言），证明缺陷不在测试覆盖范围内。</li>
+</ul>
+
+<h3>已复现的三个必现缺陷（原始输出）</h3>
+<pre><code>--- T1 deleteAccount：删除账号后收尾阶段 ---
+  [THROW] deleteAccount("1") -&gt; ReferenceError: removedAlerts is not defined
+        → 账号已删: true | 内容已删: true | toast: []          &lt;-- 删除成功但没有任何提示
+
+--- T2 标签表 eng=0 ---
+  [OK]   renderTagTable()
+        → 输出含 width:NaN%: true                            &lt;-- 进度条样式整体失效
+
+--- T3 账号缺 followers 字段 ---
+  [THROW] updateAccountPicker() -&gt; TypeError: Cannot read properties of undefined (reading 'toLocaleString')
+                                                             &lt;-- refreshAllData 在此中断，后续 8 个渲染不再执行
+
+--- 状态枚举往返（导出 → 导入）---
+  内部 online  → 导出「在线」  → 重新导入 online
+  内部 warn    → 导出「离线」  → 重新导入 offline          &lt;-- 警告变离线
+  内部 unknown → 导出「未授权」→ 重新导入 online           &lt;-- 未授权变正常
+  内部 offline → 导出「离线」  → 重新导入 offline</code></pre>
+
+<h3>建议补进回归的用例</h3>
+<pre><code>① 数据形态矩阵：账号缺 followers / health、内容缺 platform / time、标签 eng=0
+   → 逐个调用 refreshAllData()，断言不抛异常且关键容器仍有内容
+② 破坏性流程：删账号 / 替换导入 / 恢复快照
+   → 断言 toast 出现、快照数 +1（或明确提示无法快照）
+③ round-trip：4 种 status、多节 CSV、full-backup JSON
+   → 导出再导入，断言 accounts/content/tags/status 逐字段相等
+④ 容器存活：画像页渲染后 #chartActive 与 #audienceTagCloud 仍存在</code></pre>
+
+<footer>
+本报告为只读审查结论，未修改任何源码；复现脚本位于 .workbuddy/tmp/audit/ 下（临时目录，可删）。<br>
+行号基于 2026-10-23 16:49 的 analytics-platform.html（8,104 行）与 _proxy_server.ps1（1,087 行）。
+</footer>
+
+</main>
+</div>
+
+<script>
+const FINDINGS = [
+{
+"id": "IMP-01",
+"sev": "P0",
+"cat": "数据正确性",
+"title": "全量备份 JSON 走「数据导入」时，内容与标签被静默丢弃",
+"loc": "analytics-platform.html:7366-7377（normalizeImportData）、7395-7398（confirmFileImport）",
+"trigger": "把 exportFullBackup() 导出的 analytics_backup_*.json 拖进「数据导入 → 文件导入」，而不是用「从备份恢复」。",
+"impact": "备份文件的 state 里字段叫 contentList / tagData / hotTopics，而 normalizeImportData 只认 accounts/content/contents/tags。递归进 state 后只捞到 accounts，内容与标签直接消失，且界面提示「导入完成」不报任何异常；若同时选了替换模式，账号被覆盖而内容仍是旧的，两边的 accountId 对应关系被打散。",
+"evidence": "normalizeImportData 的 pick 列表为 accounts/账号/账号数据、content/contents/内容/内容明细、tags/标签/标签效果；备份 state 的键是 contentList/tagData。递归分支 `if(!out 有键 && data.state)` 只在完全没捞到东西时触发，捞到 accounts 就不再深入。",
+"fix": "① 在 pick 里补 contentList/tagData/hotTopics/alertHistory；② 识别 kind===\"full-backup\" 时直接走 handleBackupFile 的恢复逻辑（含 schema 校验与快照），不要走 applyImportedData；③ 导入后做对称性断言：若来源含 contentList 但解析结果 content 为空，必须报错而不是「导入完成」。",
+"repro": "用一个 accounts+contentList 各 3 条的备份文件走 数据导入 → 导入后内容数仍为旧值，无任何提示。"
+},
+{
+"id": "SNAP-01",
+"sev": "P0",
+"cat": "数据安全",
+"title": "快照写入失败被静默吞掉，破坏性操作仍在「已自动快照」的承诺下执行",
+"loc": "analytics-platform.html:2544-2564（pushSnapshot）、7478-7486（替换导入确认文案）、3259+（删账号）、7669+（清除全部）",
+"trigger": "localStorage 接近 5MB 配额（热点 300 条 + 导出历史 60 条含 _payload + 已有 3 份快照时很容易达到）后执行替换导入 / 清除 / 删账号。",
+"impact": "pushSnapshot 内部 catch 后 return null，所有调用方都不看返回值，于是：确认框明确写「覆盖前会自动生成一份快照，可一键撤销」，实际没有快照；数据已不可撤销地覆盖。这是「承诺的保险不存在」，比不提供快照更危险。",
+"evidence": "pushSnapshot 在配额不足时先淘汰旧快照再试一次，仍失败则 console.warn 并 return null；6 处调用全部写成 `pushSnapshot(...)` 裸调用，无返回值判断。",
+"fix": "① 让 6 个调用点检查返回值，null 时弹出「无法生成快照，是否仍要继续？（默认取消）」；② 快照内容瘦身：hotTopics 只存 title/url/scrapeDate，不存 summary；③ 给快照单独配额预算（如总量 1.5MB 上限，超出淘汰最旧）。",
+"repro": "在 DevTools 里把 localStorage 填到 4.8MB，再执行「恢复示例数据」，确认框说已快照，「快照与备份」里没有新条目，数据已被覆盖。"
+},
+{
+"id": "UI-01",
+"sev": "P0",
+"cat": "前端交互",
+"title": "用户画像页的「兴趣标签池 + 活跃时段图」被标签排行整块覆盖，图表永久消失",
+"loc": "analytics-platform.html:1416-1422（DOM）、2757-2775（refreshStaticContent）、7171-7229（renderTagRanking）",
+"trigger": "页面加载即触发（只要有账号数据），每次 refreshAllData 都会重演。",
+"impact": "renderTagRanking 接到的容器是 `[data-clearable=\"audience-tags\"]`，即整个 panel-body，函数内部执行 container.innerHTML = ... 会把它的两个子节点 #audienceTagCloud 与 #chartActive 一起抹掉。此后 getElementById(\"chartActive\") 永远为 null，refreshInsightCharts 直接 return —— 活跃时段图再也不出现；标签云也被替换成 5 行 ROI 排行，与面板标题「兴趣标签池」不符。",
+"evidence": "panel-body 内含 #audienceTagCloud 与 #chartActive；refreshStaticContent 在有数据时对 key===\"audience-tags\" 固定调用 renderTagRanking(el)；renderTagRanking 用 container.innerHTML 赋值。",
+"fix": "给排行单独一个容器（如 `<div id=\"tagRanking\"><\/div>` 放在标签云下方），renderTagRanking 只写自己的容器；或改为 `el.querySelector(\"#audienceTagCloud\")` 作为目标。修完在 runChartTests 里加一条断言：渲染后 #chartActive 仍存在。",
+"repro": "打开页面 → 用户画像 → 面板里只有 5 行标签排行，没有标签云、没有活跃时段折线图。"
+},
+{
+"id": "ACC-01",
+"sev": "P1",
+"cat": "异常与边界",
+"title": "账号缺 followers 字段时 updateAccountPicker 抛异常，refreshAllData 后半段整体中断",
+"loc": "analytics-platform.html:3382（`a.followers.toLocaleString()`）、2726-2748（refreshAllData 调用链）",
+"trigger": "旧存档（v1 迁移不补全字段）、手工编辑过的备份、或任何 followers 为 undefined 的账号被选中。",
+"impact": "refreshAllData 是无保护的顺序调用：renderAccountsTable → … → updateAccountPicker 抛 TypeError 后，renderAccountMenu / refreshStaticContent / renderAccountDetailPanel / renderTop5Content / 画像 / 建议 / 告警 / saveState 全部不执行。表现为「页面卡在半渲染状态，图表全是空的，改了也不保存」，且控制台只有一行 TypeError，很难关联到某个账号少了个字段。",
+"evidence": "node 沙箱复现：ACCOUNTS=[{id:\"9\",name:\"旧存档账号\",platform:\"xhs\"}] → updateAccountPicker() → TypeError: Cannot read properties of undefined (reading \"toLocaleString\")。",
+"fix": "① 该行改为 `(num(a.followers)).toLocaleString()`；② 更根本的做法：refreshAllData 里每个 render 用 try/catch 包起来（或统一 safeRender(fn)），保证单个模块异常不拖垮整页；③ migrateState 对所有账号补齐默认字段（followers:0, health:0, status:\"unknown\"）。",
+"repro": "控制台执行 ACCOUNTS[0].followers = undefined; refreshAllData() → 抛错且后续渲染停止。"
+},
+{
+"id": "ACC-02",
+"sev": "P1",
+"cat": "异常与边界",
+"title": "deleteAccount 收尾引用未定义变量 removedAlerts，删除成功但抛 ReferenceError 且无成功提示",
+"loc": "analytics-platform.html:3307-3310",
+"trigger": "删除任意账号（必现）。",
+"impact": "删除已经执行完（ACCOUNTS/CONTENT_LIST 已改，refreshAllData 已 saveState），随后 `removedAlerts > 0` 抛 ReferenceError：用户看不到「已删除」提示，只看到无反应；容易重复点击或以为失败。异常还会跳过后续代码，属于必现的未捕获错误。",
+"evidence": "`const detail = removedContent.length > 0 || removedAlerts > 0` —— removedAlerts 在整个文件里只有这两处引用，从未声明。node 沙箱复现：ReferenceError: removedAlerts is not defined（账号已删=true、toast=[]）。",
+"fix": "删掉该变量，或按真实意图统计：`const removedAlerts = CURRENT_ALERTS.filter(a => (a.account||\"\") === name).length;`（需在 renderAlertsPage 之前取）。同时把 refreshAllData 之后到 showToast 之间的收尾逻辑包 try/catch。",
+"repro": "已复现（.workbuddy/tmp/audit/run2.js T1）。"
+},
+{
+"id": "ACC-03",
+"sev": "P1",
+"cat": "数据正确性",
+"title": "编辑账号会无条件重写 handle，导致按 handle 关联的历史内容变成孤儿",
+"loc": "analytics-platform.html:4755-4769（saveEditAccount）",
+"trigger": "编辑任一有自定义 handle 的账号并保存（哪怕只改粉丝数）。",
+"impact": "handle 被改写成 \"@\"+账号名（如 @lateautumn_finance → @晚秋聊财商）。只同步了 `c.account === \"@\"+oldName` 的内容，按旧 handle 关联、且没有 accountId 的内容（第三方导入的常见形态）全部失联：内容表仍显示旧 handle，账号侧统计与画像里这些内容算不进去，数据体检报 FATAL「孤儿内容」。",
+"evidence": "`a.handle = \"@\" + name.replace(/\\s/g,\"\")` 无条件执行；随后的同步只覆盖 oldHandle = \"@\"+oldName 与去空格版本。",
+"fix": "① 只有用户显式修改 handle 输入框时才覆盖，否则保留原 handle；② 改名时按 `contentBelongs` 的反向匹配（旧 handle / 旧 @名称 / accountId）一次性回填 accountId；③ 保存后跑一次 validateDataConsistency，把新增孤儿数提示出来。",
+"repro": "导入一份 account 列为 @lateautumn_finance 的内容 → 编辑该账号只改粉丝数 → 数据体检出现孤儿内容告警。"
+},
+{
+"id": "EXP-01",
+"sev": "P1",
+"cat": "功能失效",
+"title": "导出页日期默认值硬编码为 2026-09-09 ~ 2026-10-13，「生成日报」和默认导出在真实数据下为空",
+"loc": "analytics-platform.html:1563-1564（input value）、3869-3900（generateDailyReport）、3589-3608（buildExportPayload）",
+"trigger": "导入任何发布时间晚于 2026-10-13 的真实数据后，点总览页「生成日报」或导出页「创建导出任务」（不改日期）。",
+"impact": "buildExportPayload 始终读导出页那两个 input，日报弹「当前没有可生成日报的数据」，导出弹「所选范围内没有数据可导出」——而总览页明明有数据。用户不会想到是隐藏页面里的日期在起作用。随着时间推移这个坑对所有用户必现。",
+"evidence": "`<input type=\"date\" id=\"exportDateFrom\" value=\"2026-09-09\">`、`value=\"2026-10-13\"`，初始化时没有任何代码把它们改成动态区间。",
+"fix": "① 初始化时把两端设为 最近 30 天（to=今天，from=今天-29）；② generateDailyReport 不复用导出页表单，自己按当前时间筛选取数（或显式传参）；③ 日期区间与顶部时间筛选联动，避免两套口径。",
+"repro": "把 _hot_cache 之外的 content 时间设为今天，点「生成日报」→ toast 提示没有可生成的数据。"
+},
+{
+"id": "BE-01",
+"sev": "P1",
+"cat": "后端服务",
+"title": "后端单线程同步抓取，抓取期间所有请求（含 /api/health、/api/ai）被阻塞最长约 60 秒",
+"loc": "_proxy_server.ps1:853-866（主循环）、404-493（Invoke-ScheduleTask）、622-691（Get-Html 超时 10s）",
+"trigger": "调度器到点执行 4 源抓取，或用户点「刷新全部」/「立即刷新」时恰好切到 AI 页或刷新页面。",
+"impact": "HttpListener 的请求处理与调度都在主 runspace 串行执行，一次抓取 = 4 个源 ×(连接 10s + 读 15s)。期间新的 HTTP 请求全部排队：checkProxyStatus 的 3s 超时先到 → 页面显示「代理服务未启动」，AI 请求 60s 超时。用户看到的是「服务挂了」，实际只是在抓取。",
+"evidence": "BeginGetContext 只在循环顶部调用一次，等待期间 Invoke-SchedulerTick 在同一个线程里做完整 HTTP 抓取；Handle-Scrape 同样在请求线程里同步跑完 4 个源。",
+"fix": "① 抓取改为后台 runspace/Job，请求线程只负责入队与回报状态；② 至少给 /api/health 做「已知状态直答」：维护一个 $script:busy 标志，busy 时不进队列直接回 ok=true,busy=true；③ Get-Html 的 Timeout 从 10s 降到 5s，并对单源加总预算。",
+"repro": "点「刷新全部」的同时另开标签访问 http://localhost:8765/api/health → 数秒内无响应或超时。"
+},
+{
+"id": "IMP-02",
+"sev": "P1",
+"cat": "数据正确性",
+"title": "导入时缺平台列的内容一律被标成小红书，平台维度统计与图表失真",
+"loc": "analytics-platform.html:6961-6966（normPlatform）、7578（platform: normPlatform(c.platform).toUpperCase()）",
+"trigger": "导入的 CSV/XLSX 里没有「平台」列（抖音后台导出的明细通常没有），或平台填写了未识别值。",
+"impact": "normPlatform 的兜底是 return \"xhs\"，于是所有内容进 XHS 桶：总览的「总粉丝·DOUYIN」、平台维度汇总、growth 折线的抖音线、饼图配色、导出里的平台列全部错误，而界面上看不出任何异常。",
+"evidence": "node 复现：normPlatform(\"\") → xhs；normPlatform(\"bilibili\") → xhs；normPlatform(\"抖音\") → dy（只有显式写了才正确）。",
+"fix": "① 兜底改为 \"unknown\"，UI 显示「未标注」，统计时单列一栏；② 导入时用文件名/账号已有平台做一次推断（extractAccountFromFilename 已经有这个能力）；③ 导入完成后的「数据体检」把 platform=unknown 的条数报出来。",
+"repro": "导入只有 title/views/likes 的 CSV → 平台维度汇总里小红书条数 = 全部。"
+},
+{
+"id": "IMP-03",
+"sev": "P1",
+"cat": "数据正确性",
+"title": "授权状态导出/导入不对称：warn 变成 offline，unknown 变成 online",
+"loc": "analytics-platform.html:3613（导出映射）、6968-6975（normStatus）",
+"trigger": "导出账号数据为 CSV/XLSX，再原样导入（或换机迁移）。",
+"impact": "导出侧只区分 online/unknown/其他，warn 被写成「离线」；导入侧 normStatus 不认识「未授权」，落到兜底 return \"online\"。结果是：警告账号变成了离线账号（触发 ACCOUNT_OFFLINE 严重告警），未授权账号变成了正常在线（告警消失，界面显示绿色）。状态是告警引擎的输入，一次往返就能让告警结果整体失真。",
+"evidence": "node 复现：warn →「离线」→ offline；unknown →「未授权」→ online。",
+"fix": "导出侧写内部枚举（online/warn/unknown/offline）或补全四种中文映射；normStatus 增加 /未授权|unknown/ → \"unknown\"，并把兜底改为 \"unknown\" 而非 \"online\"。补一条 round-trip 断言：四种状态导出→导入后必须相等。",
+"repro": "已复现（run2.js T2）。"
+},
+{
+"id": "UI-02",
+"sev": "P1",
+"cat": "前端交互",
+"title": "「导入内容库」把热点写成 type 而非 format，并把内容强行挂到第一个账号",
+"loc": "analytics-platform.html:5904-5920（importHotTopic）、3438-3444（contentFormatOf）",
+"trigger": "热点页点任意卡片的「导入内容库」。",
+"impact": "① 写入的字段是 type:\"热点\"，而内容侧的形式判定只认 format → 这条内容在「视频内容」「图文内容」筛选下永远看不到（只能选「全部内容」），与用户「已导入」的预期相反；② account 固定取 ACCOUNTS[0].handle，热点与账号毫无关系却被计入该账号曝光/画像；③ views 全 0 会立刻触发「曝光不足中位数 20%」告警。",
+"evidence": "`type:\"热点\"` 与 contentFormatOf 只读 c.format；`account: ACCOUNTS.length > 0 ? ACCOUNTS[0].handle : \"@导入\"`。",
+"fix": "① 写 format:\"图文\"（或让用户选），不要写一个没人读的 type；② 账号改为弹窗选择，或落到「未归属」虚拟账号；③ 导入时标注数据来源为热点，避免 0 曝光内容污染中位数指标（computeAlerts 里排除 views===0 的条目）。",
+"repro": "导入一条热点 → 内容页选「图文内容」→ 看不到该条。"
+},
+{
+"id": "SNAP-02",
+"sev": "P1",
+"cat": "数据正确性",
+"title": "restoreSnapshot 只恢复 5 类数据，快照里存的告警/热点/对话不恢复",
+"loc": "analytics-platform.html:2592-2611（restoreSnapshot）、2544-2549（快照内容）",
+"trigger": "用快照回滚一次（比如导入错了想撤销）。",
+"impact": "快照由 buildState(true) 生成，含 8 类数据（accounts/contentList/tagData/exportHistory/schedules/alertHistory/dismissedAlerts/aiChat/hotTopics），但恢复时只写回前 5 类。回滚后告警台账还停留在「错误导入之后」的状态，已处理指纹与热点也错位：撤销得不彻底，且用户无法察觉哪些恢复了、哪些没有。",
+"evidence": "restoreSnapshot 只赋值 ACCOUNTS/CONTENT_LIST/TAG_DATA/EXPORT_HISTORY/SCHEDULES，其余字段完全没有出现。",
+"fix": "恢复时把 buildState 的所有字段对称写回（ALERT_HISTORY / DISMISSED_ALERTS / AI_CHAT / HOT_TOPICS），并调用 updateHotFreshness、renderAlertHistory；或在 UI 上明确写「快照只恢复账号/内容/标签/导出记录/定时任务」。",
+"repro": "改几条告警处理状态 → 导入替换 → 恢复快照 → 告警历史不是快照当时的样子。"
+},
+{
+"id": "UI-03",
+"sev": "P2",
+"cat": "前端交互",
+"title": "标签互动率全为 0 时进度条宽度算出 NaN，样式整体失效",
+"loc": "analytics-platform.html:3530-3538（renderTagTable）",
+"trigger": "导入的标签表 eng 全为 0，或全部为空字符串（cleanNumeric 归一为 0）。",
+"impact": "`Math.max(...list.map(t=>t.eng))` = 0，`t.eng/max*100` = NaN，输出 `style=\"width:NaN%\"`；浏览器丢弃该声明，所有进度条退化成 0 宽或铺满，且控制台无提示。",
+"evidence": "node 复现：TAG_DATA=[{eng:0},{eng:0}] → 输出包含 width:NaN%（run2.js T2）。",
+"fix": "`const max = Math.max(1, ...list.map(t=>num(t.eng)))`，并用 `Math.min(100, Math.round(num(t.eng)/max*100))` 兜底。",
+"repro": "已复现。"
+},
+{
+"id": "UI-04",
+"sev": "P2",
+"cat": "前端交互",
+"title": "导入模式「替换」选项缺 class=\"mode-radio\"，两个选项会同时高亮",
+"loc": "analytics-platform.html:1838（替换）、1841（追加）",
+"trigger": "点「替换（清除旧数据）」再点「追加」，或反向操作。",
+"impact": "两段 onclick 都靠 querySelectorAll(\".mode-radio\") 清边框，但「替换」那个 label 没有这个 class → 清别人时清不掉自己，最终两个选项都是青色描边，用户无法确认当前选的是哪种模式。选择结果仍然正确（radio name 一致），属于纯视觉误导，但出现在「会不会清空数据」这种高危选择上。",
+"evidence": "第一处 label 只有 style 与 onclick，没有 class=\"mode-radio\"；第二处有。",
+"fix": "给第一个 label 补上 class=\"mode-radio\"，并把高亮逻辑换成 CSS `:has(input:checked)` 或统一在 change 事件里重算，避免依赖手写 class。",
+"repro": "点两次不同选项，两个框都是高亮态。"
+},
+{
+"id": "UI-05",
+"sev": "P2",
+"cat": "数据安全",
+"title": "单条/批量删除内容没有快照，与项目「破坏性操作先留档」的约定不一致",
+"loc": "analytics-platform.html:3496-3514（deleteContent / deleteSelectedContents）",
+"trigger": "内容页删除任意内容。",
+"impact": "确认框写着「此操作不可撤销」，确实没有快照也不可撤销。与删账号/替换导入/清除全部的处理标准不一致：误删一条高价值内容无法找回。批量删除一次可以删掉几十条。",
+"evidence": "两个函数只做 splice + refreshAllData，没有 pushSnapshot。",
+"fix": "删除前 pushSnapshot(\"删除内容前\")；或在删除后提供一次 undo（保留 10 秒 toast 撤销）。批量删除前必须留档。",
+"repro": "删一条内容 → 「快照与备份」里没有新增快照。"
+},
+{
+"id": "UI-06",
+"sev": "P2",
+"cat": "前端交互",
+"title": "表头全选框不会随行勾选状态回退，出现「全选已勾但实际只选了一条」",
+"loc": "analytics-platform.html:1356（contentCheckAll）",
+"trigger": "勾选全选 → 取消其中一条 → 表头仍显示勾选状态。",
+"impact": "再点一次表头是「全不选」，用户预期是「全选」，于是删除选中时删错范围；批量删除是破坏性操作，这个偏差有实际代价。",
+"evidence": "onclick 只做 forEach(c=>c.checked=this.checked) 的单向传播，行级 change 没有回写表头。",
+"fix": "监听 tbody 的 change 事件，按 `已选数 === 总数`、`已选数 === 0` 维护表头的 checked 与 indeterminate。",
+"repro": "如上操作即可看到。"
+},
+{
+"id": "UI-07",
+"sev": "P2",
+"cat": "前端交互",
+"title": "内容表空态 colspan=10，实际有 11 列，空态文案只铺到倒数第二列",
+"loc": "analytics-platform.html:3467-3468（空态）、1355-1366（表头 11 列）",
+"trigger": "筛选结果为空（搜索无匹配 / 切到「视频内容」但只有图文）。",
+"impact": "空态行右侧留一条空白边框，表格出现缺角；在窄屏下更明显。属于廉价可修的观感缺陷。",
+"evidence": "表头 11 个 th，空态 `colspan=\"10\"`。",
+"fix": "改 colspan=\"11\"，或让空态行 `colSpan` 由表头数量动态计算。",
+"repro": "搜索一个不存在的关键词即可。"
+},
+{
+"id": "UI-08",
+"sev": "P2",
+"cat": "口径不一致",
+"title": "「热门内容 TOP5」角标写「最近7天」，实际跟随顶部时间筛选（默认 30 天）",
+"loc": "analytics-platform.html:1162（chip）、4167-4175（renderTop5Content）",
+"trigger": "默认 30D 打开总览页。",
+"impact": "面板自称 7 天，取数却是 30 天窗口，选 90D 时更是 90 天。同一页面里「7天」与顶部「30D」两个口径同时出现，用户无从判断这份榜单到底是哪个区间。",
+"evidence": "chip 是静态文本；renderTop5Content 用 getFilteredContentList()，完全跟随 currentTimeRange。",
+"fix": "角标改为动态（`近${currentTimeRange}天`），或该面板固定按 7 天取数并在标题说明。同理检查左图「播放曝光趋势 · 含7日预测」——预测线已删除，标题仍写 FORECAST。",
+"repro": "切到 90D，TOP5 角标仍是「最近7天」。"
+},
+{
+"id": "SEC-01",
+"sev": "P2",
+"cat": "安全",
+"title": "任意 localhost 端口的页面都能调用 /api/ai 与 /api/ai-key，无鉴权、无 CSRF 防护",
+"loc": "_proxy_server.ps1:114-122（CORS 正则）、726-832（Handle-AI）、915-951（ai-key 写接口）",
+"trigger": "本机运行任何其他 Web 服务（前端 dev server、npm 包的预览页、被投毒的本地页面）时，该页面 fetch 到 localhost:8765。",
+"impact": "CORS 白名单是 `^https?://(localhost|127.0.0.1)(:\\d+)?$`，加上接口无 token：恶意页面可以 ① 用你已配置的 DeepSeek/豆包 Key 无限调用（消耗你的额度，且 Key 不出现在请求里，日志也看不出是谁用的）；② POST /api/ai-key 覆盖或清空你的密钥；③ 读 /api/hot-cache、/api/schedule-config。DPAPI 只保护了「落盘」，没保护「使用」。",
+"evidence": "Set-Cors 对任意 localhost Origin 回显；所有 /api/* 路由只校验 Host 头（Test-HostAllowed），没有任何 token / 随机握手 / Referer 校验。",
+"fix": "① 启动时生成一次性 token（写入页面同源注入或 /api/health 换取），所有 POST 与 /api/ai 校验 `X-Local-Token`；② 或把 CORS 收紧为「与请求 Host 完全同源」而不是任意端口；③ 给 /api/ai 增加简单的每分钟调用上限，异常时写日志。",
+"repro": "在 localhost:5500 起任意页面，fetch(\"http://localhost:8765/api/ai\",{method:\"POST\",body:...}) 可正常拿到 AI 回复。"
+},
+{
+"id": "AI-01",
+"sev": "P2",
+"cat": "功能失效",
+"title": "buildState 的 aiSettings 恒为空壳，豆包模型 ID 在「仅本次会话」模式下刷新即丢",
+"loc": "analytics-platform.html:2398-2400（buildState）、2525-2527（loadState 恢复分支）",
+"trigger": "设置页勾选「仅本次会话使用」，填入豆包 Endpoint ID（ep-xxx），保存后刷新页面。",
+"impact": "loadState 里那段「只带回非敏感的豆包模型 ID」的分支是死代码——buildState 写进去的 dbModel 永远是空串。会话模式下后端也不存 model（saveAISettings 走 session 分支直接 return），于是刷新后 aiModel 输入框为空、发送时报「豆包需填写 Endpoint ID」。注：非会话模式下 model 由后端 /api/ai-key 保存，不受影响。",
+"evidence": "`aiSettings: { dsKey:\"\", dbKey:\"\", dbModel:\"\" }` 硬编码；loadState 却判断 `state.aiSettings.dbModel`。",
+"fix": "buildState 改为 `{ dsKey:\"\", dbKey:\"\", dbModel: AI_SETTINGS.dbModel || \"\" }`（dbModel 不敏感）；或统一由后端存 model，前端不再往 localStorage 写。",
+"repro": "会话模式填 ep-xxx → 保存 → 刷新 → 模型输入框空。"
+},
+{
+"id": "BE-02",
+"sev": "P2",
+"cat": "后端服务",
+"title": "/api/schedule-config 不做结构校验，收到非预期 JSON 会把定时任务静默清空",
+"loc": "_proxy_server.ps1:954-969",
+"trigger": "任何向该接口 POST `{}`、`{\"tasks\":null}` 或字段名写错的调用（包括第三方脚本、未来前端改版）。",
+"impact": "Save-JsonAtomic 会原样写盘；下次 Load-ScheduleConfig 返回的对象没有 tasks 属性，`@($config.tasks)` 得到空数组，调度器认为「没有任务」。界面上的任务还在（localStorage），后端却永不执行，两边状态分叉且没有任何报错。",
+"evidence": "POST 分支直接 `$body | ConvertFrom-Json` 后落盘，没有校验 tasks 是否为数组、id/type/schedule 是否存在。",
+"fix": "① 校验 `$config.tasks -is [array]`，不合法返回 400 且不落盘；② 对每条任务做最小 schema 校验（id/name/type/enabled/schedule.freq）；③ 保存前把旧配置备份为 .bak。",
+"repro": "curl -X POST -d \"{}\" http://localhost:8765/api/schedule-config → 调度器不再执行任何任务。"
+},
+{
+"id": "UI-09",
+"sev": "P2",
+"cat": "前端交互",
+"title": "定时任务「接收人」是必填项，但系统没有任何推送通道，字段纯装饰",
+"loc": "analytics-platform.html:2241-2244（输入框与说明）、4924-4925（必填校验）",
+"trigger": "新建「定时导出数据」任务时不填接收人。",
+"impact": "用户被强制填写一个不会生效的字段（说明里也写了「当前未接入」），不填就不能保存任务；填了又会产生「到点会发给这个人」的错误预期。这是「假控件」的典型形态：有 UI、有校验、无功能。",
+"fix": "接入推送前：把字段改为可选并标注「（预留，暂不生效）」；或直接移除必填校验，保留为备注。接入飞书/邮件后再恢复必填。",
+"repro": "不填接收人点保存 → 提示「接收人不能为空」。"
+},
+{
+"id": "EXP-02",
+"sev": "P2",
+"cat": "前端交互",
+"title": "执行「定时导出」任务会改写导出页表单，污染用户下一次手动导出的配置",
+"loc": "analytics-platform.html:5012-5041（runScheduleNow 的 export 分支）",
+"trigger": "在定时任务表里点某个历史导出任务的「执行」。",
+"impact": "函数把任务的 exportConfig（scope/format/日期/维度）写回导出页的控件，执行完不还原（只还原了 exportSchedule 下拉）。用户之后去导出页手动导出，用的是那个任务的配置而不是自己的选择，容易导错范围。",
+"fix": "改为把 config 直接传给 createExportTask(cfg)，而不是先写控件再读控件；若必须复用，执行后恢复原值。",
+"repro": "执行一个「仅小红书 / CSV」的任务 → 导出页范围变成仅小红书。"
+},
+{
+"id": "TEST-01",
+"sev": "P2",
+"cat": "工程可维护",
+"title": "6 个回归测试脚本硬编码 node 绝对路径（C:/Users/Administrator/...），换机后全部无法运行",
+"loc": ".workbuddy/tests/logic_test.py:11、dead_control_test.py:24、hot_logic_test.py、hot_cache_test.py、insight_test.py、insight_render_test.py、ai_key_test.py",
+"trigger": "在非 Administrator 用户 / 非原机器上运行测试（本次审查环境即为 16597）。",
+"impact": "8 个脚本里 7 个直接 FileNotFoundError，只有 insight_wiring_test（纯静态）能跑。于是「330 条断言全过」这个结论在新机器上无法复现，回归保护实质失效——本次审查发现的 3 个必现 bug 也就没被拦住。",
+"evidence": "在本机直接运行：6 个脚本 FileNotFoundError: [WinError 2]；把路径替换为实际 node 后，6 个脚本全绿（32/26/38/36/66/65），说明代码没问题、是路径问题。",
+"fix": "统一 `NODE_BIN = os.environ.get(\"NODE_BIN\") or shutil.which(\"node\")`，找不到时 skip 并打印原因（logic_test 已这样写，照抄即可）。",
+"repro": "已复现。"
+},
+{
+"id": "TEST-02",
+"sev": "P2",
+"cat": "工程可维护",
+"title": "测试盲区：只覆盖纯函数与静态接线，不覆盖破坏性流程与「字段缺失」的渲染路径",
+"loc": ".workbuddy/tests/*.py（共约 297 条断言）",
+"trigger": "——",
+"impact": "本次发现的 deleteAccount ReferenceError、updateAccountPicker TypeError、画像面板被覆盖、备份导入丢数据，全部能通过现有测试。原因是：测试用 DOM 桩做「有没有绑定」，用纯函数做「算得对不对」，但没有一条用例走「真实数据结构 → 渲染 / 删除 / 导入」的完整链路。",
+"evidence": "dead_control_test 检查 onclick 引用的函数是否存在（静态），insight_render_test 用桩容器渲染，均未构造「账号缺 followers」「备份 JSON」这类输入。",
+"fix": "补三类用例：① 数据形态矩阵（账号缺 followers/health、内容缺 platform/time、标签 eng=0）逐个跑 refreshAllData 断言不抛错；② 破坏性流程（删账号、替换导入、恢复快照）断言 toast 与快照数变化；③ 导入导出 round-trip（四种 status、多节 CSV、备份 JSON）。",
+"repro": "——"
+},
+{
+"id": "AI-02",
+"sev": "P2",
+"cat": "异常与边界",
+"title": "AI 对话失败时用户消息不落盘，刷新后「我问过的问题」消失",
+"loc": "analytics-platform.html:5447-5489",
+"trigger": "发一条消息，上游报错（Key 失效、超时、限流）。",
+"impact": "appendChatMsg 只写 DOM，AI_CHAT.push 只在成功分支执行。刷新后界面上只有历史成功的对话，失败那轮的问题不见了，用户会重复提问，也会误以为「没发出去」。",
+"evidence": "成功分支才 push user + assistant；失败与超时分支只 appendChatMsg。",
+"fix": "进入 try 之前就把 user 消息 push 进 AI_CHAT 并 saveState，失败时只补一条系统提示（不写入上下文发送）。",
+"repro": "配一个错误 Key 发消息 → 刷新页面 → 该问题消失。"
+},
+{
+"id": "UI-10",
+"sev": "P3",
+"cat": "前端交互",
+"title": "自动刷新没有重入锁，手动「刷新全部」可与定时 tick 并发抓取",
+"loc": "analytics-platform.html:5711-5730、5769-5785",
+"trigger": "开启自动刷新（5 分钟）后手动点「刷新全部」，或倒计时到点时正好在手动刷新。",
+"impact": "两轮抓取并行，ingestHotItems 交叉执行，出现重复 toast、统计条数翻倍；后端也被两次串行抓取占满（叠加 BE-01 的阻塞问题）。",
+"evidence": "window._scrapingAll 只用于抑制错误渲染，不阻止再次进入。",
+"fix": "用一个 $script:scraping 标志做互斥，进入前 return，或在 startAutoRefresh 的 tick 里判断 `if(window._scrapingAll) return;`。",
+"repro": "——"
+},
+{
+"id": "UI-11",
+"sev": "P3",
+"cat": "前端交互",
+"title": "AI 导航徽章（NEW）永远不会显示，属于死元素",
+"loc": "analytics-platform.html:942、5378-5379",
+"trigger": "——",
+"impact": "HTML 里写死 `display:none`，JS 里唯一的操作也是把它设为 none，从未显示。占着 DOM 与样式维护成本，让人误以为有「新功能提示」逻辑。",
+"evidence": "内联 style 与 checkProxyStatus 都只写 display:none。",
+"fix": "删除该元素及引用，或补上「首次使用未配置 Key 时显示」的真实逻辑。",
+"repro": "——"
+},
+{
+"id": "UI-12",
+"sev": "P3",
+"cat": "前端交互",
+"title": "设置按钮的 title 写「设置（AI / 数据管理）」，实际只打开 AI 设置",
+"loc": "analytics-platform.html:1023、7838",
+"trigger": "点击右上角齿轮。",
+"impact": "用户按提示找「数据管理」入口，弹出的只有 API Key 设置。真正的数据管理在「数据导入」页。文案与实际能力不符，属于误导性提示。",
+"evidence": "`settingsBtn.addEventListener(\"click\", openAISettings)`。",
+"fix": "title 改为「AI 设置（API Key）」，或在弹窗里增加「数据管理」入口链接到 import 页。",
+"repro": "——"
+},
+{
+"id": "UI-13",
+"sev": "P3",
+"cat": "文档",
+"title": "AI 页帮助文案硬编码了别人机器的路径 C:\\Users\\Administrator\\Desktop\\数据分析平台",
+"loc": "analytics-platform.html:1721",
+"trigger": "代理服务未启动，用户展开「点此查看启动方式」。",
+"impact": "路径在本机不存在，照着做的用户会找不到目录。旁边还有一条命令示例是相对路径，两个说法互相矛盾。",
+"evidence": "——",
+"fix": "删除硬编码路径，改为「本文件所在目录」；或由后端 /api/health 返回 root 路径动态填充。",
+"repro": "——"
+},
+{
+"id": "SEC-02",
+"sev": "P3",
+"cat": "安全",
+"title": "静态文件路径校验用 StartsWith 前缀比较、未拦截 .dat，加固不完整",
+"loc": "_proxy_server.ps1:1040-1058",
+"trigger": "构造 `..` 段使解析结果落在 root 同级的兄弟目录（如 D:\\proj-evil），或直接请求 /_ai_key.dat。",
+"impact": "① `$fileFull.StartsWith($rootFull)` 没有尾部分隔符，`D:\\proj-evil` 会被判为在 `D:\\proj` 内（HttpListener 通常会先规范化 ..，所以利用门槛较高，但这是标准的目录穿越防护写法错误）；② 黑名单含 .ps1/.log/.py 等，却漏了 .dat，`_ai_key.dat`（DPAPI 密文）可被同源页面 GET 到。",
+"evidence": "——",
+"fix": "改为 `$fileFull.StartsWith($rootFull + [IO.Path]::DirectorySeparatorChar)`；黑名单加 \".dat\" 或直接按 `^_` 前缀拦所有内部文件。",
+"repro": "curl http://localhost:8765/_ai_key.dat 返回 200 与二进制内容。"
+},
+{
+"id": "SEC-03",
+"sev": "P3",
+"cat": "安全",
+"title": "请求体大小上限用 ContentLength64 判断，chunked 请求可绕过",
+"loc": "_proxy_server.ps1:197-202",
+"trigger": "发送 `Transfer-Encoding: chunked` 且不带 Content-Length 的 POST。",
+"impact": "ContentLength64 此时为 -1，`-1 -gt 1MB` 为假 → 直接 ReadToEnd 无限读，内存可被打满（本机场景，影响有限，但保护形同虚设）。",
+"evidence": "——",
+"fix": "改为按块读并累计字节数，超过上限即中断并返回 413。",
+"repro": "——"
+},
+{
+"id": "BE-03",
+"sev": "P3",
+"cat": "后端服务",
+"title": "密钥库写入是「先删后移」，并非注释所说的原子写",
+"loc": "_proxy_server.ps1:238-260",
+"trigger": "写入过程中断电/崩溃，或 Move-Item 失败（文件被占用）。",
+"impact": "旧文件已删除、新文件未就位 → 密钥全丢，用户需要重新填写。注释写的是「原子写：先写临时文件再替换」，实际是 Remove + Move。",
+"evidence": "`Remove-Item $script:aiKeyPath; Move-Item $tmp $script:aiKeyPath`。",
+"fix": "用 `[System.IO.File]::Replace($tmp, $aiKeyPath, $backupPath)`，文件不存在时再 Move（Save-JsonAtomic 里已有正确写法，照抄）。",
+"repro": "——"
+},
+{
+"id": "BE-04",
+"sev": "P3",
+"cat": "后端服务",
+"title": "任务 lastRun 格式非法时，每 30 秒写一条 WARN，日志被刷满并触发轮转",
+"loc": "_proxy_server.ps1:373-377、508-515",
+"trigger": "手动编辑 _schedule_config.json 把 lastRun 写成 ISO 格式（带 T 或毫秒）。",
+"impact": "ParseExact 抛异常 → catch 记 warn → continue，任务永不执行；30 秒一轮，一天 2880 条日志，1MB 轮转很快把历史日志冲掉，真正有价值的错误被覆盖。",
+"evidence": "catch 里无条件 Add-ScheduleLog \"warn\"。",
+"fix": "解析失败时把 lastRun 置空（当作从未执行）而不是每轮告警；告警按 task.id 去重（参考 unschedWarned 的写法）。",
+"repro": "——"
+},
+{
+"id": "BE-05",
+"sev": "P3",
+"cat": "口径不一致",
+"title": "后端默认抓取源不含 cls，与前端「刷新全部」的 4 源不一致",
+"loc": "_proxy_server.ps1:419；analytics-platform.html:5712",
+"trigger": "新建热点任务时取消勾选「新浪快讯」，或任务未配置 sources。",
+"impact": "前端默认全部 4 个源，后端兜底只有 3 个（eastmoney/sina/kr36）。同一份配置在两边语义不同，页面上的「全部源」统计与实际抓取源不一致。",
+"evidence": "——",
+"fix": "统一默认源列表为一个常量，前后端共用（后端兜底补 cls）。",
+"repro": "——"
+},
+{
+"id": "LOGIC-01",
+"sev": "P3",
+"cat": "异常与边界",
+"title": "advanceExportTask 从任务 id 反推频率，id 不是 exp-* 时静默退化成「每月」",
+"loc": "analytics-platform.html:3786-3793、3728-3747",
+"trigger": "编辑过重复导出任务的 id（导入备份、手工改档），或 id 被 saveSchedule 写成 task-xxx。",
+"impact": "`(t.id||\"\").replace(/^exp-/,\"\")` 得到 \"task-1759...\"，exportNextRunAt 的 daily/weekly 分支都不匹配 → 落到最后的 monthly 分支：下一次执行被推到下月 1 号，用户以为每天都导，实际一个月一次。",
+"evidence": "exportNextRunAt 的末尾没有对未知 freq 的兜底返回。",
+"fix": "把 freq 存成显式字段（t.freqKey），不要从 id 反推；exportNextRunAt 对未知输入返回 null 并提示，而不是落到 monthly。",
+"repro": "——"
+},
+{
+"id": "LOGIC-02",
+"sev": "P3",
+"cat": "异常与边界",
+"title": "「每月 31 号」在 2 月会显示成 3 月 3 日",
+"loc": "analytics-platform.html:4878-4886（_calcNextRun）、3743-3746（exportNextRunAt）",
+"trigger": "把月度任务的日期填 29/30/31，且下个月天数不足。",
+"impact": "`new Date(y, mo, 31)` 自动溢出，界面显示一个用户没选过的日期（如 2026-03-03 09:00），配置与实际不符。",
+"evidence": "——",
+"fix": "创建时限制 1-28，或计算后与预期月份比较，溢出则取该月最后一天并标注「（按月末执行）」。",
+"repro": "——"
+},
+{
+"id": "LOGIC-03",
+"sev": "P3",
+"cat": "前端交互",
+"title": "自定义时间范围用 prompt 收集，取消后可能高亮到错误的按钮",
+"loc": "analytics-platform.html:7807-7826",
+"trigger": "当前已是「自定义」再次点击，然后在 prompt 里取消。",
+"impact": "回退逻辑 `querySelector(\".time-btn[data-range=\"+currentTimeRange+\"]\")` 在 currentTimeRange===\"custom\" 时命中的是自定义按钮本身，而顶部时间筛选实际未变——高亮与生效范围不一致。",
+"evidence": "——",
+"fix": "记住上一次的非 custom 范围，取消时回退到那个按钮；或用两个 date input 替换 prompt（更可控、可校验）。",
+"repro": "——"
+},
+{
+"id": "DEAD-01",
+"sev": "P3",
+"cat": "工程可维护",
+"title": "死代码：savedAlertsHTML、chartFormatOption 的 [0,0,0,0] 分支、quickPrompt 的空值校验缺失",
+"loc": "analytics-platform.html:2371/7861-7862、4313-4314、5350-5353",
+"trigger": "——",
+"impact": "savedAlertsHTML 保存了初始告警 HTML 但无任何读取处（告警已改为动态计算）；chartFormatOption 的 `data:engData.length>0?engData:[0,0,0,0]` 永远走 true 分支，且 4 个 0 与类别数不匹配；quickPrompt 直接发空字符串时 sendChatMessage 内部会静默 return，用户点了按钮却毫无反应（按钮文案却像已发出）。",
+"evidence": "——",
+"fix": "删除死变量与死分支；quickPrompt 里 `if(!text.trim()) return;` 并给出提示。",
+"repro": "——"
+},
+{
+"id": "PKG-01",
+"sev": "P3",
+"cat": "工程可维护",
+"title": "打包 README 提到 data/ 目录，但打包脚本从不创建它",
+"loc": "_package.py:108",
+"trigger": "用户按说明检查目录结构。",
+"impact": "说明与实际不一致，用户以为数据在 data/ 里（实际在浏览器 localStorage），影响「数据能不能拷走」的判断——而这恰好是本项目最容易误解的一点。",
+"evidence": "README 的目录清单列了 `data/  预留数据目录`，collect() 里没有。",
+"fix": "删除该行，或在打包时真的创建空目录并写明「预留，当前未使用」。",
+"repro": "——"
+},
+{
+"id": "BE-06",
+"sev": "P3",
+"cat": "后端服务",
+"title": "非 ASCII 文件名经 8765 访问返回 404（已知限制，未修）",
+"loc": "_proxy_server.ps1:1036-1049",
+"trigger": "请求 /代码审查报告_架构与缺陷_2026-10-23.html 这类中文文件名。",
+"impact": "项目根目录下的中文名 HTML 报告无法通过 http://localhost:8765/ 打开，只能 file:// 直接打开；用户容易误判为文件丢失。",
+"evidence": "静态路由未对 $path 做 UrlDecode，中文被当作字面量拼路径。",
+"fix": "`$filePath = Join-Path $root ([Uri]::UnescapeDataString($path.TrimStart(\"/\")))`，并注意编码一致性（UTF-8 解码）。",
+"repro": "浏览器访问中文名文件 → 404。"
+}
+];
+const SEV = {"P0": {"label": "P0 · 阻断", "desc": "数据丢失 / 静默错误 / 主要功能不可用", "color": "#dc2626", "bg": "#fef2f2"}, "P1": {"label": "P1 · 严重", "desc": "功能明显失效，有绕行路径", "color": "#ea580c", "bg": "#fff7ed"}, "P2": {"label": "P2 · 一般", "desc": "局部错误 / 口径不一致 / 安全加固", "color": "#ca8a04", "bg": "#fefce8"}, "P3": {"label": "P3 · 轻微", "desc": "观感、文档、死代码、纵深防御", "color": "#0284c7", "bg": "#f0f9ff"}};
+
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function renderItem(f){
+  const m = SEV[f.sev];
+  return `<details class="item" data-sev="${f.sev}">
+    <summary>
+      <span class="pill" style="background:${m.bg};color:${m.color};border:1px solid ${m.color}33">${m.label}</span>
+      <span class="iid">${esc(f.id)}</span>
+      <span class="ititle">${esc(f.title)}</span>
+    </summary>
+    <div class="ibody">
+      <dl class="kv">
+        <dt>位置</dt><dd><code>${esc(f.loc)}</code></dd>
+        <dt>触发条件</dt><dd>${esc(f.trigger)}</dd>
+        <dt>影响</dt><dd>${esc(f.impact)}</dd>
+        <dt>证据 / 判定</dt><dd>${esc(f.evidence)}</dd>
+        <dt>复现</dt><dd>${esc(f.repro)}</dd>
+      </dl>
+      <div class="fix"><b>修复建议：</b>${esc(f.fix)}</div>
+    </div>
+  </details>`;
+}
+
+function renderInto(host, sev){
+  if(!host) return;
+  const list = sev ? FINDINGS.filter(f=>f.sev===sev) : FINDINGS;
+  host.innerHTML = list.map(renderItem).join('');
+}
+
+renderInto(document.getElementById('list'), null);
+['p0','p1','p2','p3'].forEach(s=>renderInto(document.getElementById('list-'+s), s.toUpperCase()));
+
+document.getElementById('filters').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  document.querySelectorAll('#filters button').forEach(x=>x.classList.toggle('on', x===b));
+  const f = b.dataset.f;
+  const list = f==='all' ? FINDINGS : FINDINGS.filter(x=>x.sev===f);
+  document.getElementById('list').innerHTML = list.map(renderItem).join('');
+});
+</script>
+</body>
+</html>

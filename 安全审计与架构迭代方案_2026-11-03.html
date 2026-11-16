@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>安全审计与架构迭代方案 · 数据分析平台</title>
+<style>
+  :root{
+    --bg:#f5f2ea; --surface:#fffdf6; --ink:#3e3929; --muted:#7a7360;
+    --line:#e6e0d0; --critical:#b3261e; --high:#d97706; --medium:#b8860b; --low:#2563eb; --ok:#2f7d4f;
+    --accent:#4e4732;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;line-height:1.7}
+  .wrap{max-width:960px;margin:0 auto;padding:32px 20px 80px}
+  header{border-bottom:3px solid var(--accent);padding-bottom:20px;margin-bottom:28px}
+  h1{font-size:26px;margin:0 0 6px}
+  .meta{color:var(--muted);font-size:13px}
+  h2{font-size:20px;margin:36px 0 14px;padding-left:12px;border-left:4px solid var(--accent)}
+  h3{font-size:16px;margin:22px 0 10px}
+  p{margin:8px 0}
+  .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0}
+  .sum-card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center}
+  .sum-card .n{font-size:28px;font-weight:700}
+  .sum-card .l{font-size:12px;color:var(--muted)}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:14px 0}
+  .sev{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:700;color:#fff}
+  .sev.critical{background:var(--critical)} .sev.high{background:var(--high)}
+  .sev.medium{background:var(--medium)} .sev.low{background:var(--low)} .sev.ok{background:var(--ok)}
+  table{width:100%;border-collapse:collapse;margin:14px 0;background:var(--surface);font-size:13.5px}
+  th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+  th{background:#ede8da;font-weight:600}
+  code,pre{font-family:"SF Mono","Consolas",monospace;background:#f0ecdf;border-radius:4px}
+  code{padding:1px 6px;font-size:12.5px}
+  pre{padding:12px 14px;overflow-x:auto;font-size:12.5px;line-height:1.6}
+  .tag{font-size:11px;color:var(--muted);font-family:monospace}
+  .prio{display:inline-block;min-width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;margin-right:6px}
+  .risk-note{background:#fbf3e4;border-left:4px solid var(--medium);padding:10px 14px;border-radius:0 6px 6px 0;font-size:13px;margin:12px 0}
+  ul{margin:8px 0;padding-left:22px}
+  li{margin:5px 0}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:720px){.summary{grid-template-columns:1fr 1fr}.cols{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>数据分析平台 · 安全审计与架构迭代方案</h1>
+  <div class="meta">审计对象：<code>analytics-platform.html</code> + <code>_proxy_server.ps1</code> &nbsp;·&nbsp; 审计日期：2026-11-03 &nbsp;·&nbsp; 覆盖：OWASP Top 10 / 认证授权 / 输入校验 / 敏感数据 / 依赖组件</div>
+</header>
+
+<div class="summary">
+  <div class="sum-card"><div class="n" style="color:var(--high)">2</div><div class="l">高危漏洞</div></div>
+  <div class="sum-card"><div class="n" style="color:var(--medium)">3</div><div class="l">中危漏洞</div></div>
+  <div class="sum-card"><div class="n" style="color:var(--low)">1</div><div class="l">低危项</div></div>
+  <div class="sum-card"><div class="n" style="color:var(--ok)">7</div><div class="l">已加固项</div></div>
+</div>
+
+<h2>一、架构与技术栈梳理</h2>
+<div class="card">
+  <h3>当前形态</h3>
+  <table>
+    <tr><th style="width:140px">层次</th><th>技术选型</th><th>规模</th></tr>
+    <tr><td>前端</td><td>单文件 <code>analytics-platform.html</code>，原生 JS + ECharts + SheetJS，无构建工具</td><td>≈ 8700 行</td></tr>
+    <tr><td>后端</td><td><code>_proxy_server.ps1</code>，PowerShell 5.1 + HttpListener（端口 8765）</td><td>≈ 1600 行</td></tr>
+    <tr><td>数据</td><td>浏览器 localStorage（业务数据）+ 本地文件（<code>_ai_key.dat</code> DPAPI 加密、<code>_hot_cache.json</code>、<code>_schedule_config.json</code>）</td><td>—</td></tr>
+    <tr><td>启动</td><td><code>启动数据分析平台.bat</code> → <code>_launcher.ps1</code> → <code>_proxy_server.ps1</code></td><td>—</td></tr>
+    <tr><td>新增（v1.9）</td><td>PWA（manifest + service worker）、GitHub 数据同步（Contents API）</td><td>—</td></tr>
+  </table>
+
+  <h3>关键架构特征</h3>
+  <ul>
+    <li><b>本地单机优先</b>：后端只监听 <code>localhost</code>/<code>127.0.0.1</code>，这是当前最大的安全边界——服务不出网，攻击面天然受限。</li>
+    <li><b>无 cookie 会话</b>：接口鉴权用启动时生成的内存令牌（<code>X-API-Token</code> header），配合 CORS 白名单。</li>
+    <li><b>双存储</b>：业务数据在 localStorage（按 origin 隔离），密钥类数据（AI Key）在后端 DPAPI 加密落盘。</li>
+    <li><b>数据流</b>：手动导入（CSV/XLSX/JSON）→ localStorage → 看板渲染；新增 GitHub 同步作为跨端中转。</li>
+  </ul>
+</div>
+
+<h2>二、安全漏洞清单（按严重程度分级）</h2>
+
+<table>
+  <tr><th style="width:70px">等级</th><th style="width:200px">漏洞</th><th>类别 / 触发条件</th><th>修复方向</th></tr>
+  <tr>
+    <td><span class="sev high">高危</span></td>
+    <td>SheetJS 0.18.5 两处已知 CVE</td>
+    <td>依赖组件。CVE-2023-30533（原型污染，CVSS 7.8）、CVE-2024-22363（ReDoS，CVSS 7.5）。导入功能用 <code>XLSX.read</code> 解析用户上传的 xlsx，恶意文件即可触发</td>
+    <td>升级到 SheetJS CE 0.20.3（官方 CDN 版）</td>
+  </tr>
+  <tr>
+    <td><span class="sev high">高危</span></td>
+    <td>GitHub Token 明文存储</td>
+    <td>敏感数据存储。<code>ap_gh_sync</code> 把 fine-grained PAT 明文写入 localStorage，XSS 或浏览器扩展可窃取</td>
+    <td>Token 改由后端 DPAPI 加密托管，前端只存引用</td>
+  </tr>
+  <tr>
+    <td><span class="sev medium">中危</span></td>
+    <td>XSS → 全量数据泄露链</td>
+    <td>注入。77 处 <code>innerHTML</code>，虽有 <code>esc()</code> 转义，但任意一处遗漏即可注入脚本，读走 localStorage 里的 token、GitHub token、全部业务数据</td>
+    <td>加 CSP；系统审计 77 处 innerHTML 确保全转义</td>
+  </tr>
+  <tr>
+    <td><span class="sev medium">中危</span></td>
+    <td>数据明文上传 GitHub</td>
+    <td>敏感数据传输。同步功能把账号/内容数据明文推到仓库，若 repo 误设 public 或 token 泄露则全量暴露</td>
+    <td>默认强制 private + 上传前本地加密（可选）</td>
+  </tr>
+  <tr>
+    <td><span class="sev medium">中危</span></td>
+    <td>isCloudMode 可绕过</td>
+    <td>认证授权。云端/本机模式仅按 <code>hostname</code> 判断，逻辑上可被伪造（实际影响有限）</td>
+    <td>能力开关改为显式配置，不依赖 hostname</td>
+  </tr>
+  <tr>
+    <td><span class="sev low">低危</span></td>
+    <td>ECharts 5.4.3 版本较旧</td>
+    <td>依赖组件。无已知高危 CVE，建议跟进升级</td>
+    <td>升级到 ECharts 5.x 最新版</td>
+  </tr>
+</table>
+
+<div class="risk-note"><b>CSRF 专项说明：</b>本平台<b>不存在传统 CSRF 风险</b>——接口鉴权依赖 <code>X-API-Token</code> 请求头（非 cookie），跨站请求无法自动携带该头，且令牌仅同源发放。真正需要盯的是 <b>XSS</b>：一旦 XSS 得逞，攻击者能直接读 token 以受害者身份调用全部接口，CSRF 的"跨站伪造"限制就形同虚设。</div>
+
+<h2>三、漏洞详情与修复建议</h2>
+
+<div class="card">
+  <h3><span class="sev high">高危</span> 1. SheetJS 0.18.5 已知 CVE（依赖组件）</h3>
+  <p><b>现状</b>：<code>vendor/xlsx.full.min.js</code> 为 0.18.5，平台「数据导入」用 <code>XLSX.read</code> 读取用户上传的 Excel，属"读不可信文件"路径。</p>
+  <p><b>影响</b>：上传恶意构造的 .xlsx 可触发原型污染（可能导致数据篡改/拒绝服务）或 ReDoS（正则回溯拖死主线程）。</p>
+  <p><b>修复</b>：替换为 SheetJS CE 0.20.3（两个 CVE 均已修复）。注意 npm registry 的 <code>xlsx</code> 最新仍是 0.18.5，必须从官方 CDN 取 tarball：</p>
+  <pre># 下载官方修复版（0.20.3）替换 vendor/xlsx.full.min.js
+curl -L https://cdn.sheetjs.com/xlsx-0.20.3/xlsx.full.min.js -o vendor/xlsx.full.min.js</pre>
+  <p><b>临时缓解</b>（升级前）：导入时对 xlsx 文件做更严格的格式/大小预检；解析放入 Web Worker 隔离，避免主线程被 ReDoS 拖死。</p>
+</div>
+
+<div class="card">
+  <h3><span class="sev high">高危</span> 2. GitHub Token 明文存储（敏感数据）</h3>
+  <p><b>现状</b>：GitHub 同步的 fine-grained PAT 经 <code>saveGhConfig()</code> 明文写入 <code>localStorage['ap_gh_sync']</code>。</p>
+  <p><b>影响</b>：与 AI Key「后端 DPAPI 加密托管、前端不存明文」的安全设计不一致。任何 XSS / 浏览器扩展 / 共享电脑场景都能直接读到 token 并操作你的 GitHub 仓库。</p>
+  <p><b>修复</b>：对齐 AI Key 的既有方案——token 交给本机服务 DPAPI 加密落盘，前端只保留「是否已配置」状态，请求时由后端代发（或前端经后端换取一次性短令牌）。</p>
+  <p><b>最低限度</b>：即使暂不改架构，也应在生成 token 时强调「只授权这一个仓库 + Contents 只读」（手机端仅拉取，不推送），把泄露后的破坏面降到最小。</p>
+</div>
+
+<div class="card">
+  <h3><span class="sev medium">中危</span> 3. XSS 面（注入）</h3>
+  <p><b>现状</b>：77 处 <code>innerHTML</code>，多数经 <code>esc()</code> 转义，且 <code>safeUrl()</code>（只放行 http/https）、<code>safeId()</code>（净化 onclick 注入）配套齐全——整体防御意识较好。</p>
+  <p><b>风险</b>：77 处分散渲染，靠人肉保证"每处都转义"脆弱。任何一处把用户数据（账号名/标题/标签/文件名）未转义拼入，即构成存储型 XSS。</p>
+  <p><b>修复</b>：
+    <ul>
+      <li>加 <b>CSP</b> 响应头/元标签：<code>default-src 'self'; script-src 'self' 'unsafe-inline'; object-src 'none'</code>，让注入的脚本无法外联，损失可控。</li>
+      <li>用 <code>textContent</code> 替代纯文本场景的 innerHTML（标题、名称、数字等大量场景适用）。</li>
+      <li>建立回归测试：断言所有进入 innerHTML 的动态数据都经过 <code>esc()</code>（可静态扫描）。</li>
+    </ul>
+  </p>
+</div>
+
+<div class="card">
+  <h3><span class="sev medium">中危</span> 4. 数据明文上传 GitHub（敏感数据传输）</h3>
+  <p><b>现状</b>：<code>pushToGitHub()</code> 把完整 <code>buildState</code>（账号、内容、标签、告警）明文 base64 后上传到仓库 <code>data/backup.json</code>。</p>
+  <p><b>影响</b>：数据本身含运营核心数据（粉丝、内容表现）。若仓库被误设为 public，或 token 泄露，数据即公开。</p>
+  <p><b>修复</b>：同步逻辑里<b>强制校验仓库为 private</b>（推送前查 <code>GET /repos/{owner}/{repo}</code> 的 <code>private:true</code>，否则拒绝）；如数据敏感，上传前用 Web Crypto 对称加密后再存。</p>
+</div>
+
+<div class="card">
+  <h3><span class="sev medium">中危</span> 5. isCloudMode 判定可绕过（认证授权）</h3>
+  <p><b>现状</b>：<code>isCloudMode()</code> 仅按 <code>location.hostname</code> 判断本机/云端，决定功能降级。逻辑上可被伪造 hostname 绕过降级提示。</p>
+  <p><b>影响</b>：实际影响有限（降级只是 UI 提示，后端本身仍只监听 localhost），但属于"依赖不可信输入做能力判定"的坏味道。</p>
+  <p><b>修复</b>：能力开关改为显式配置项（如 localStorage 标志），而非从 hostname 推断；或后端在响应中下发能力清单。</p>
+</div>
+
+<h2>四、已加固项（审计确认，值得保留）</h2>
+<table>
+  <tr><th>机制</th><th>实现位置</th><th>评价</th></tr>
+  <tr><td>SSRF 防护</td><td><code>Test-UrlAllowed</code>（含 DNS 解析二次校验防 rebinding）</td><td>✅ 较完善，覆盖环回/私网/链路本地地址</td></tr>
+  <tr><td>路径遍历防护</td><td><code>GetFullPath</code> 规范化 + 前缀校验（SEC-02）</td><td>✅ 修复过兄弟目录误判问题</td></tr>
+  <tr><td>敏感文件保护</td><td>扩展名黑名单 + <code>_</code> 前缀一律 404</td><td>✅ 覆盖密钥库/配置/日志</td></tr>
+  <tr><td>接口令牌鉴权</td><td><code>Test-ApiToken</code>（内存 GUID + 定长 Ordinal 比较防时序）</td><td>✅ 设计合理</td></tr>
+  <tr><td>同源令牌发放</td><td><code>Test-SameOrigin</code>（/api/token 仅同源）</td><td>✅ 配合 CORS 拦截跨源读取</td></tr>
+  <tr><td>请求体大小限制</td><td><code>Read-RequestBody(maxBytes)</code>（含 chunked 边读边计数）</td><td>✅ 防内存耗尽</td></tr>
+  <tr><td>XSS 转义</td><td><code>esc()</code> + <code>safeUrl()</code> + <code>safeId()</code></td><td>✅ 意识好，需防遗漏</td></tr>
+</table>
+
+<h2>五、迭代升级方案（优先级排序）</h2>
+
+<div class="card">
+  <h3>P0 · 安全修复（本周内）</h3>
+  <ul>
+    <li><span class="prio">1</span><b>升级 SheetJS 0.18.5 → 0.20.3</b>（堵住两个可被上传文件触发的 CVE，最高性价比）。</li>
+    <li><span class="prio">2</span><b>GitHub Token 改后端 DPAPI 托管</b>（对齐 AI Key 的安全设计，消除明文 token）。</li>
+    <li><span class="prio">3</span><b>加 CSP</b>（限制注入脚本的外联能力，XSS 即便发生也难造成数据外泄）。</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>P1 · 可维护性（近期）</h3>
+  <ul>
+    <li><span class="prio">4</span><b>前端拆模块</b>：8700 行单文件 → 按域拆分（数据层 / 渲染 / 图表 / 导入导出 / GitHub 同步），降低改动风险。可引入轻量构建（esbuild）但保留"无构建也可运行"的兜底。</li>
+    <li><span class="prio">5</span><b>后端拆模块</b>：1600 行单 PS1 → 按路由分函数文件，dot-source 加载，便于测试与复用。</li>
+    <li><span class="prio">6</span><b>为 XSS 转义建静态回归测试</b>（扫描 innerHTML 是否全经 esc）。</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>P2 · 功能扩展（结合运营场景）</h3>
+  <ul>
+    <li><span class="prio">7</span><b>数据新鲜度提醒已上线</b>，接着做「曝光→观看转化率」指标（已有 exposure 字段，价值高、成本低）。</li>
+    <li><span class="prio">8</span><b>评论/舆情分析</b>：扩展数据模型加评论文本，AI 助手做情感总结、差评预警。</li>
+    <li><span class="prio">9</span><b>变现/ROI 分析</b>：带货、广告、商单收入维度，是内容运营的终极指标。</li>
+    <li><span class="prio">10</span><b>竞品/对标监控</b>：管理"别人的账号"做同框对比。</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>P3 · 性能与体验（按需）</h3>
+  <ul>
+    <li><span class="prio">11</span><b>大数据量渲染优化</b>：内容表格虚拟滚动；图表数据降采样。</li>
+    <li><span class="prio">12</span><b>SheetJS 解析入 Web Worker</b>：大 Excel 导入不阻塞主线程（顺带缓解 ReDoS 影响）。</li>
+    <li><span class="prio">13</span><b>移动端 PWA 完善</b>：离线缓存策略、iOS 支持补齐。</li>
+  </ul>
+</div>
+
+<h2>六、实施步骤（可直接执行）</h2>
+<pre>
+# Step 1：升级 SheetJS（P0-1）
+curl -L https://cdn.sheetjs.com/xlsx-0.20.3/xlsx.full.min.js -o vendor/xlsx.full.min.js
+# 验证版本
+grep -oE "version:\"[0-9.]+\"" vendor/xlsx.full.min.js | head -1   # 期望 0.20.3
+
+# Step 2：跑全量回归（升级依赖后必须验证导入功能）
+cd .workbuddy/tests && python fix_regression_test.py && python hot_logic_test.py
+
+# Step 3：CSP 元标签（P0-3，加在 index.html &lt;head&gt;）
+# &lt;meta http-equiv="Content-Security-Policy"
+#       content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com"&gt;
+
+# Step 4：GitHub Token DPAPI 托管（P0-2，后端新增 /api/gh-token 读写，前端不再存明文）
+</pre>
+
+<div class="risk-note"><b>风险与限制声明：</b>① SheetJS 0.20.3 从官方 CDN 获取，若该 CDN 在本机不可达需提前镜像到 vendor；② CSP 的 <code>script-src 'unsafe-inline'</code> 是当前单文件 HTML 内联脚本的妥协，若要收紧需先完成前端拆模块；③ 移动端上云后（GitHub Pages）攻击面扩大，本报告的高危项在"服务不出网"的本地形态下风险略降，但一旦 Pages 上线、数据上 GitHub，P0 三项必须先行。</div>
+
+</div>
+</body>
+</html>

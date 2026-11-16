@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>缺陷修复记录 · 数据分析平台 v1.7</title>
+<style>
+  :root{
+    --bg:#f6f7fb; --panel:#ffffff; --border:#e3e6ef; --text:#1a1f2e; --text-2:#4b5468; --muted:#7b8398;
+    --p0:#dc2626; --p1:#ea580c; --p2:#ca8a04; --p3:#2563eb; --ok:#16a34a;
+    --mono:'JetBrains Mono',Consolas,'Courier New',monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;line-height:1.7;font-size:14px}
+  .wrap{max-width:1080px;margin:0 auto;padding:36px 24px 80px}
+  header{margin-bottom:28px}
+  h1{font-size:26px;margin:0 0 8px;letter-spacing:-.3px}
+  .sub{color:var(--muted);font-size:13px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:22px 0 30px}
+  .stat{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+  .stat b{display:block;font-size:22px;line-height:1.3}
+  .stat span{font-size:12px;color:var(--muted)}
+  h2{font-size:18px;margin:34px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+  h3{font-size:14px;margin:20px 0 8px;color:var(--text-2)}
+  p{margin:8px 0}
+  code{font-family:var(--mono);font-size:12px;background:#eef1f8;padding:1px 5px;border-radius:4px}
+  table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--border);
+    border-radius:10px;overflow:hidden;font-size:13px;margin:10px 0 4px}
+  th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}
+  th{background:#f0f2f9;font-weight:600;font-size:12px;color:var(--text-2);white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  td.id{font-family:var(--mono);font-size:12px;white-space:nowrap}
+  .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;font-weight:600;white-space:nowrap}
+  .p0{background:#fee2e2;color:var(--p0)} .p1{background:#ffedd5;color:var(--p1)}
+  .p2{background:#fef3c7;color:var(--p2)} .p3{background:#dbeafe;color:var(--p3)}
+  .done{background:#dcfce7;color:var(--ok)}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin:12px 0}
+  .card h4{margin:0 0 6px;font-size:14px}
+  .card p{margin:4px 0;color:var(--text-2);font-size:13px}
+  .warn{background:#fff7ed;border-color:#fed7aa}
+  .warn h4{color:#c2410c}
+  ul{margin:8px 0;padding-left:22px} li{margin:4px 0}
+  .ok{color:var(--ok);font-weight:600}
+  footer{margin-top:44px;padding-top:16px;border-top:1px solid var(--border);color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>缺陷修复记录 · 数据分析平台 v1.7</h1>
+  <div class="sub">依据《代码审查报告_架构与缺陷_2026-10-23》逐项修复 · 只改 <code>analytics-platform.html</code> 与 <code>_proxy_server.ps1</code>（另含 <code>_package.py</code>、测试脚本）</div>
+</header>
+
+<div class="stats">
+  <div class="stat"><b>41 / 41</b><span>审查问题全部处理</span></div>
+  <div class="stat"><b>3 / 9 / 14 / 15</b><span>P0 / P1 / P2 / P3 分布</span></div>
+  <div class="stat"><b>347</b><span>自动化断言（9 个测试文件）</span></div>
+  <div class="stat"><b>0</b><span>失败断言</span></div>
+</div>
+
+<h2>一、结论先说</h2>
+<p>报告里的 41 项全部落地：<b>40 项改了代码</b>，<b>1 项（TEST-01）先修好了测试基建</b>——否则本机 8 个测试文件里有 6 个根本跑不起来，"改完有没有坏"就无从验证。</p>
+<p>三个 P0 现在都有可复现的验证：备份文件走「数据导入」能完整带回内容与标签；快照写失败会明确报错并<b>中止</b>破坏性操作；画像页的兴趣标签池、TOP5、活跃时段图三者互不覆盖。</p>
+
+<div class="card warn">
+  <h4>部署注意（很重要）</h4>
+  <p>v1.7 引入了<b>本机接口令牌</b>：页面必须和新的 <code>_proxy_server.ps1</code> 一起更新。只换 HTML 不换服务，会看到「本机服务版本过旧（缺少 /api/token）」的提示，AI 与热点都会调不通。</p>
+  <p>正确做法：整包替换后双击 <code>启动数据分析平台.bat</code>。启动器会对比"运行中版本 vs 磁盘版本"，检测到旧进程会主动问你要不要重启。</p>
+</div>
+
+<h2>二、P0 · 三项数据级故障</h2>
+<table>
+  <tr><th>ID</th><th>问题</th><th>修法</th><th>验证</th></tr>
+  <tr>
+    <td class="id">IMP-01</td>
+    <td>全量备份 JSON 走「数据导入」只捞到账号，内容与标签静默消失</td>
+    <td>① <code>normalizeImportData</code> 的识别键补上 <code>contentList/tagData/hotTopics</code>；② 识别 <code>kind=full-backup</code> 时直接走统一恢复入口 <code>restoreFullBackup()</code>（含 schema 校验 + 快照 + 确认框），不再走"逐表合并"；③ 递归钻取改成"缺什么补什么"，捞到账号就停止下钻的 bug 一并修掉</td>
+    <td class="ok">复现脚本从 content 0 / tags 0 → content 2 / tags 1</td>
+  </tr>
+  <tr>
+    <td class="id">SNAP-01</td>
+    <td>快照写失败只 <code>console.warn</code>，6 个调用点全当成功，"可撤销"是假的</td>
+    <td>新增 <code>snapshotGate(reason)</code>：写失败即弹 error 提示并返回 false；6 处破坏性操作（删账号、清空、替换导入、恢复快照、恢复备份、恢复示例）改为 <code>if(!snapshotGate(...)) return;</code></td>
+    <td class="ok">模拟 QuotaExceeded：闸门返回 false，操作被拦，toast 为 error</td>
+  </tr>
+  <tr>
+    <td class="id">UI-01</td>
+    <td>画像页 <code>innerHTML</code> 覆盖把标签云 + 活跃时段图整块抹掉，ECharts 实例一起丢，切页也回不来</td>
+    <td>拆容器：<code>data-clearable="audience-tags"</code> 只包标签云；TOP5 排行改为独立容器 <code>#tagRankingList</code>；<code>#chartActive</code> 移出可清除区。空态时只清标签云与排行，图表保持</td>
+    <td class="ok">静态断言：可清除区所在行只包含 audienceTagCloud</td>
+  </tr>
+</table>
+
+<h2>三、P1 · 九项</h2>
+<table>
+  <tr><th>ID</th><th>改动</th><th>验证方式</th></tr>
+  <tr><td class="id">ACC-01</td><td>粉丝数渲染改用 <code>Number(a.followers)</code> + <code>isFinite</code> 兜底，缺字段不再抛 TypeError 打断整轮刷新</td><td>静态断言 + 原复现脚本</td></tr>
+  <tr><td class="id">ACC-02</td><td><code>removedAlerts</code> 改为由告警历史前后差值真实计算，"删完报错、没有成功提示"消失</td><td>静态断言"先定义后使用"</td></tr>
+  <tr><td class="id">ACC-03</td><td>handle 只在"为空或仍是上一条自动生成值"时才跟着改名走；平台同步来的真实 handle 不再被覆盖，历史内容不变孤儿</td><td>静态断言条件分支存在</td></tr>
+  <tr><td class="id">EXP-01</td><td>导出页日期默认值由 <code>initExportDates()</code> 动态给（近 30 天 ~ 今天），HTML 里不再写死 2026-09-09</td><td>断言 input 无 value 且函数存在</td></tr>
+  <tr><td class="id">IMP-02</td><td><code>normPlatform</code> 未知值返回 <code>other</code>；内容侧优先用所属账号的平台推断，仍判不出就留空并在导入报告里计数提示；新增 <code>platMeta()</code> 统一渐变/配色/角标，替掉 6 处 <code>=== 'xhs' ? A : B</code></td><td>node 直跑：<code>''/bilibili → other</code>，<code>小红书/dy/抖音</code> 仍正确</td></tr>
+  <tr><td class="id">IMP-03</td><td>导出多写一列 <code>状态码</code>（内部枚举原值），导入优先读它；<code>normStatus</code> 显式识别 unknown/未授权，不再落到 online</td><td>node 直跑四值往返：<code>online/warn/unknown/offline</code> 完全一致</td></tr>
+  <tr><td class="id">UI-02</td><td>热点导入改写 <code>format:'热点'</code>、带上 <code>hotKey</code> 去重、平台取自所选账号，并<b>要求先选账号</b>（不再强挂 ACCOUNTS[0]）</td><td>断言 format 字段 + 不再引用 ACCOUNTS[0]</td></tr>
+  <tr><td class="id">SNAP-02</td><td><code>restoreSnapshot</code> 与 <code>buildState</code> 对齐：告警历史、已忽略告警、热点、AI 对话一并恢复，并刷新热点新鲜度与备份面板</td><td>断言四类键都在恢复逻辑里</td></tr>
+  <tr><td class="id">BE-01</td><td>定时抓取移入独立 runspace（注入本文件全部函数定义 + 脚本级变量，不复制业务逻辑），主循环继续服务请求；同一时刻只跑一个抓取，失败自动退回同步执行</td><td class="ok">实机：抓取 60 条期间 /api/health 连打 86 次，最慢 72ms，0 次阻塞</td></tr>
+</table>
+
+<h2>四、P2 / P3 · 二十九项</h2>
+<table>
+  <tr><th>ID</th><th>改动</th></tr>
+  <tr><td class="id">UI-03</td><td>标签互动率 <code>max</code> 加 0 兜底，全 0 时不再算出 <code>width:NaN%</code></td></tr>
+  <tr><td class="id">UI-04</td><td>「替换（清除旧数据）」补上 <code>class="mode-radio"</code>，两个选项不再同时高亮</td></tr>
+  <tr><td class="id">UI-05</td><td>单条/批量删除内容也走 <code>snapshotGate</code>，并改文案为"删除前会自动生成快照，可撤销"</td></tr>
+  <tr><td class="id">UI-06</td><td>新增 <code>syncContentCheckAll()</code>：行勾选 <code>onchange</code> 回写表头，支持半选 <code>indeterminate</code></td></tr>
+  <tr><td class="id">UI-07</td><td>内容表空态 <code>colspan</code> 10 → 11（实际 11 列）</td></tr>
+  <tr><td class="id">UI-08</td><td>TOP5 角标改为 <code>updateRangeChips()</code> 动态跟随筛选（默认显示"近 30 天"，自定义时显示区间）</td></tr>
+  <tr><td class="id">UI-09</td><td>定时任务「接收人」不再是必填：空值写入"（未配置，仅本地记录）"，配合已有的"未接入推送"说明</td></tr>
+  <tr><td class="id">UI-10</td><td><code>scrapeAllSources</code> 加重入锁，自动 tick 与手动刷新不再并发写同一份热点</td></tr>
+  <tr><td class="id">UI-11</td><td>删掉永不显示的 <code>aiBadge</code>（NEW 徽章）及其 JS 引用</td></tr>
+  <tr><td class="id">UI-12</td><td>设置按钮 title 改为「AI 设置（API Key / 模型）」，与实际行为一致</td></tr>
+  <tr><td class="id">UI-13</td><td>AI 帮助文案去掉别人机器的 <code>C:\Users\Administrator\...</code> 路径</td></tr>
+  <tr><td class="id">AI-01</td><td><code>buildState.aiSettings</code> 存下非敏感的 <code>dbModel</code>（豆包 Endpoint ID），刷新不再丢；dsKey/dbKey 仍恒空</td></tr>
+  <tr><td class="id">AI-02</td><td>用户消息在发请求<b>之前</b>就落盘，超时/失败/没配 Key 也不会"我没问过"</td></tr>
+  <tr><td class="id">EXP-02</td><td><code>buildExportPayload(cfg)</code> / <code>createExportTask(cfg)</code> 接受显式配置；定时任务执行不再改写导出页表单，也不重复登记自己</td></tr>
+  <tr><td class="id">TEST-01</td><td>新增 <code>_node.py</code> 统一探测 node（env → 托管运行时 → PATH → 常见位置），7 个测试文件去掉硬编码用户名路径</td></tr>
+  <tr><td class="id">TEST-02</td><td>新增 <code>fix_regression_test.py</code>（50 条）与 <code>syntax_check.py</code>（内联脚本语法 + 悬空 id + 事件函数定义）</td></tr>
+  <tr><td class="id">BE-02</td><td><code>/api/schedule-config</code> 增加结构校验：必须是 <code>{tasks:[...]}</code>，否则 400 拒绝，<code>{}</code> 不再静默清空任务</td></tr>
+  <tr><td class="id">SEC-01</td><td>本机接口令牌：启动生成随机 token，<code>GET /api/token</code> 只发同源页面，其余 <code>/api/*</code> 校验 <code>X-API-Token</code>（<code>/api/health</code> 例外）；前端统一走 <code>apiFetch()</code></td></tr>
+  <tr><td class="id">SEC-02</td><td>静态路径校验加尾分隔符；黑名单补 <code>.dat</code>，且 <code>_</code> 开头一律 404</td></tr>
+  <tr><td class="id">SEC-03</td><td>请求体上限改为边读边累计计数，chunked（ContentLength=-1）无法绕过</td></tr>
+  <tr><td class="id">BE-03</td><td>密钥库写入改用 <code>File.Replace</code>，不再"先删旧文件再移入"</td></tr>
+  <tr><td class="id">BE-04</td><td><code>lastRun</code> 用 <code>TryParseExact</code>，脏数据按"未执行"处理且只告警一次，不再每 30 秒刷日志</td></tr>
+  <tr><td class="id">BE-05</td><td>后端默认抓取源补 <code>cls</code>，与前端 4 源一致</td></tr>
+  <tr><td class="id">BE-06</td><td>静态路由先 <code>UnescapeDataString</code>，中文文件名不再 404</td></tr>
+  <tr><td class="id">LOGIC-01</td><td>导出任务登记时写入 <code>freqKey</code>，推进时不再从 id 反推；频率无法识别时明确提示而不是静默变"每月"</td></tr>
+  <tr><td class="id">LOGIC-02</td><td>每月 N 号按目标月实际天数收敛：31 号在 2 月算成 2-28/29，不再溢出成 3-03</td></tr>
+  <tr><td class="id">LOGIC-03</td><td>时间范围回退高亮改走 <code>setTimeRangeActive()</code>，不再因反查不到按钮而抛错/高亮错位</td></tr>
+  <tr><td class="id">DEAD-01</td><td>删掉只写不读的 <code>savedAlertsHTML</code>、<code>chartFormatOption</code> 里永远走不到的 <code>[0,0,0,0]</code> 分支</td></tr>
+  <tr><td class="id">PKG-01</td><td>打包脚本创建 <code>data/</code> 并放一份说明（空目录进不了 zip），兑现使用说明里的承诺</td></tr>
+</table>
+
+<h2>五、验证数据</h2>
+<h3>1. 自动化断言（9 个文件，347 条）</h3>
+<table>
+  <tr><th>文件</th><th>条数</th><th>结果</th></tr>
+  <tr><td class="id">fix_regression_test.py</td><td>50</td><td class="ok">通过（本轮新增）</td></tr>
+  <tr><td class="id">syntax_check.py</td><td>语法 2 块 + 130 处 id + 68 个事件函数</td><td class="ok">通过（本轮新增）</td></tr>
+  <tr><td class="id">ai_key_test.py</td><td>65</td><td class="ok">通过</td></tr>
+  <tr><td class="id">dead_control_test.py</td><td>66</td><td class="ok">通过</td></tr>
+  <tr><td class="id">hot_cache_test.py / hot_logic_test.py</td><td>26 / 32</td><td class="ok">通过</td></tr>
+  <tr><td class="id">insight_test.py / insight_render_test.py / insight_wiring_test.py</td><td>38 / 36 / 54 项接线</td><td class="ok">通过</td></tr>
+  <tr><td class="id">logic_test.py</td><td>34</td><td class="ok">通过</td></tr>
+</table>
+<p class="sub">基线：修复前本机只有 2 个文件能跑（其余 6 个因硬编码 <code>C:/Users/Administrator/...</code> 直接 FileNotFoundError）。</p>
+
+<h3>2. 实机接口验证（临时 8770 端口，未影响 8765 上的现有实例）</h3>
+<table>
+  <tr><th>用例</th><th>期望</th><th>实测</th></tr>
+  <tr><td>/api/health 不带令牌</td><td>200</td><td class="ok">200 v1.7</td></tr>
+  <tr><td>/api/ai-key 不带令牌</td><td>401</td><td class="ok">401</td></tr>
+  <tr><td>/api/ai-key 带错令牌</td><td>401</td><td class="ok">401</td></tr>
+  <tr><td>/api/ai-key 带正确令牌</td><td>200 + 仅布尔状态</td><td class="ok">200（storage=dpapi-current-user）</td></tr>
+  <tr><td>GET /_ai_key.dat</td><td>404（不再泄露密钥库）</td><td class="ok">404</td></tr>
+  <tr><td>GET /../_proxy_server.ps1</td><td>404</td><td class="ok">404</td></tr>
+  <tr><td>POST /api/schedule-config 传 <code>{}</code></td><td>400</td><td class="ok">400</td></tr>
+  <tr><td>GET 中文文件名 HTML</td><td>200 + 正确字节数</td><td class="ok">200 / 87,590 B</td></tr>
+  <tr><td>后台抓取期间连打 /api/health</td><td>不阻塞</td><td class="ok">86 次采样，最慢 72ms，0 次 &gt;1.5s</td></tr>
+  <tr><td>后台任务结果</td><td>success + 条目落盘</td><td class="ok">Scraped 60 items from 2 sources；_hot_cache.json 已更新</td></tr>
+</table>
+
+<h3>3. 打包</h3>
+<p><code>dist/数据分析平台_便携版_20261023.zip</code> 782.3 KB，SHA256 <code>9c121b27ba975d1c…2240d15f</code>，包内 9 个文件，含 <code>data/</code> 目录。</p>
+
+<h2>六、改动清单</h2>
+<ul>
+  <li><code>analytics-platform.html</code>：381,514 B → 384.7 KB（新增 apiFetch / platMeta / snapshotGate / statusLabel / initExportDates 等）</li>
+  <li><code>_proxy_server.ps1</code>：43,837 B → 55.2 KB（令牌、后台 runspace、结构校验、路径与体积加固），版本号 1.7</li>
+  <li><code>_package.py</code>：创建 <code>data/</code>，README 版本示例同步</li>
+  <li><code>.workbuddy/tests/</code>：新增 <code>_node.py</code>、<code>fix_regression_test.py</code>、<code>syntax_check.py</code>；7 个旧测试去掉硬编码路径</li>
+  <li>基线备份：<code>.workbuddy/backup/20261023_pre_fix/</code>（改前 4 个源文件原样留档）</li>
+</ul>
+
+<div class="card">
+  <h4>还剩什么没做</h4>
+  <p>报告里"用户画像四维度恒为 0"属于<b>无数据源</b>的设计空态，不是缺陷，保持原样（文案已说明来源）。</p>
+  <p>BE-01 的后台执行是"同一时刻一个抓取任务"，多任务会排队到下一轮 tick —— 这是刻意的简化，避免并发写热点缓存互相覆盖。</p>
+</div>
+
+<footer>修复记录生成于 2026-10-23 · 对照《代码审查报告_架构与缺陷_2026-10-23.html》</footer>
+</div>
+</body>
+</html>

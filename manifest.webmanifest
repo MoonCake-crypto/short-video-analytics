@@ -1,0 +1,17 @@
+{
+  "name": "数据分析平台",
+  "short_name": "数据平台",
+  "description": "内容运营数据分析平台 · 小红书/抖音账号与内容分析",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f1ede1",
+  "theme_color": "#4e4732",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

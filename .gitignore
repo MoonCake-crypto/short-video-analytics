@@ -1,0 +1,46 @@
+# === 敏感文件：密钥与凭据（本地 DPAPI 加密，绝不入库）===
+_ai_key.dat
+_gh_token.dat
+
+# === 日志 ===
+*.log
+
+# === 运行时数据 / 缓存 / 本地备份（含个人业务数据，不入库）===
+_hot_cache.json
+_competitor_snapshots.json
+_schedule_config.json
+_schedule_results.json
+_local_backup/
+
+# === 开发工作区：临时文件 / 备份 / 归档 ===
+.workbuddy/tmp/
+.workbuddy/backup/
+.workbuddy/archive/
+
+# === UI 设计过程大图（仅开发参考，非运行必需，体积大）===
+UI三版对比.png
+UI改造对比.png
+UI最终对比.png
+UI毛玻璃对比.png
+
+# === UI 设计草稿（中间版本，非运行必需）===
+fusion.html
+glass.html
+glass_test.html
+preview.html
+tech.html
+预览-毛玻璃版.html
+预览-科技风.html
+预览-苹果风.html
+预览-融合版.html
+
+# === 旧版本副本与便携版解压目录（保留 zip 分发物）===
+数据分析平台/
+dist/*/
+
+# === 常见垃圾文件 ===
+.DS_Store
+Thumbs.db
+*.lnk
+__pycache__/
+*.pyc

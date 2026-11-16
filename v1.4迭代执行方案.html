@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>v1.4 迭代执行方案 · 数据分析平台</title>
+<style>
+  :root{
+    --bg:#0b0f1a; --bg-card:#121826; --bg-input:#0f1420;
+    --border:#1f2735; --border-strong:#2b3648;
+    --text-primary:#e7ecf6; --text-secondary:#b6c0d2; --text-muted:#8593a8; --text-dim:#5b6679;
+    --green:#2fbf71; --green-l:#63d795; --red:#ff5f5f; --amber:#ffab2e; --blue:#4f8cff; --purple:#a78bfa;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:var(--bg);color:var(--text-primary);
+    font:14px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{display:grid;grid-template-columns:212px 1fr;max-width:1180px;margin:0 auto;gap:0}
+  nav{position:sticky;top:0;align-self:start;height:100vh;padding:28px 14px 28px 20px;border-right:1px solid var(--border);overflow-y:auto}
+  nav .brand{font-size:12px;letter-spacing:.12em;color:var(--text-dim);text-transform:uppercase;margin-bottom:16px}
+  nav .brand b{display:block;font-size:16px;letter-spacing:0;color:var(--text-primary);text-transform:none;margin-top:4px}
+  nav a{display:block;padding:6px 9px;border-radius:6px;color:var(--text-muted);text-decoration:none;font-size:12.5px;border-left:2px solid transparent}
+  nav a:hover{color:var(--text-primary);background:rgba(255,255,255,.03)}
+  nav a.on{color:var(--green-l);border-left-color:var(--green);background:rgba(47,191,113,.07)}
+  nav .sep{height:1px;background:var(--border);margin:12px 0}
+  main{padding:36px 34px 90px;min-width:0}
+  h1{font-size:25px;margin:0 0 6px;letter-spacing:-.3px}
+  .sub{color:var(--text-muted);font-size:12.5px;margin-bottom:26px}
+  h2{font-size:17.5px;margin:44px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+  h2 .num{color:var(--text-dim);font:11px/1 var(--mono);margin-right:9px;vertical-align:2px}
+  h3{font-size:13.5px;margin:24px 0 8px;color:var(--text-secondary)}
+  p{margin:9px 0;color:var(--text-secondary)}
+  ul,ol{margin:9px 0;padding-left:22px;color:var(--text-secondary)}
+  li{margin:4px 0}
+  code{font-family:var(--mono);font-size:12px;background:rgba(255,255,255,.055);padding:1px 5px;border-radius:4px;color:#cfd8e8}
+  b,strong{color:var(--text-primary)}
+  .card{background:var(--bg-card);border:1px solid var(--border);border-radius:9px;padding:14px 16px;margin:12px 0}
+  .card.warn{border-color:rgba(255,171,46,.26);background:rgba(255,171,46,.05)}
+  .card.ok{border-color:rgba(47,191,113,.26);background:rgba(47,191,113,.05)}
+  .card.bad{border-color:rgba(255,95,95,.24);background:rgba(255,95,95,.045)}
+  .card h4{margin:0 0 6px;font-size:12.5px;color:var(--text-primary)}
+  .card p{margin:4px 0;font-size:12.5px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;margin:10px 0}
+  th{text-align:left;font-weight:600;color:var(--text-muted);font-size:11px;letter-spacing:.05em;
+     text-transform:uppercase;padding:8px 9px;border-bottom:1px solid var(--border-strong);white-space:nowrap}
+  td{padding:8px 9px;border-bottom:1px solid var(--border);vertical-align:top;color:var(--text-secondary)}
+  tr:last-child td{border-bottom:none}
+  td.id{font-family:var(--mono);font-size:11.5px;color:var(--text-muted);white-space:nowrap}
+  .tag{display:inline-block;font-size:10.5px;line-height:1.6;padding:1px 7px;border-radius:5px;white-space:nowrap;
+       border:1px solid transparent;font-family:var(--mono)}
+  .t-done{background:rgba(47,191,113,.13);border-color:rgba(47,191,113,.3);color:var(--green-l)}
+  .t-part{background:rgba(79,140,255,.13);border-color:rgba(79,140,255,.3);color:#8ab0ff}
+  .t-open{background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.1);color:var(--text-muted)}
+  .t-p0{background:rgba(255,95,95,.12);border-color:rgba(255,95,95,.28);color:#ff8a8a}
+  .t-p1{background:rgba(255,171,46,.11);border-color:rgba(255,171,46,.26);color:#ffbf7a}
+  .kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+  .kpi div{background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:11px 13px}
+  .kpi .l{font-size:11px;color:var(--text-muted)}
+  .kpi .v{font-size:20px;font-weight:600;letter-spacing:-.4px;margin-top:2px}
+  .kpi .n{font-size:10.5px;color:var(--text-dim)}
+  .bar{height:8px;background:rgba(255,255,255,.06);border-radius:5px;overflow:hidden;position:relative;margin:8px 0 4px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#2fbf71,#63d795);border-radius:5px}
+  .bar u{position:absolute;top:0;width:1px;height:100%;background:rgba(255,255,255,.5)}
+  .note{font-size:11.5px;color:var(--text-muted)}
+  .mono{font-family:var(--mono)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:900px){.wrap{grid-template-columns:1fr}nav{display:none}.two,.kpi{grid-template-columns:1fr 1fr}main{padding:24px 18px 70px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <div class="brand">数据分析平台<b>v1.4 执行方案</b></div>
+  <a href="#s0" class="on">00 基线快照</a>
+  <a href="#s1">01 评估结论回顾</a>
+  <a href="#s2">02 路线图与进度</a>
+  <a href="#s3">03 本次目标与范围</a>
+  <a href="#s4">04 需补齐的能力</a>
+  <a href="#s5">05 步骤与优先级</a>
+  <a href="#s6">06 验收标准</a>
+  <a href="#s7">07 交付成果</a>
+  <a href="#s8">08 风险与依赖</a>
+  <a href="#s9">09 待确认前置</a>
+</nav>
+
+<main>
+  <h1>v1.4「可信止血」迭代执行方案</h1>
+  <div class="sub">基线文档：<span class="mono">平台能力评估与迭代路线图.html</span>（2026-10-23 12:29）　·　本方案生成：2026-10-23　·　执行人：单人自用场景</div>
+
+<!-- ================= 00 ================= -->
+<section id="s0">
+  <h2><span class="num">00</span>基线快照</h2>
+  <p>本次迭代不另起炉灶，直接承接已有评估结论。先把「文档说的」和「代码实际的」对齐，再决定做什么——否则很容易把已经修好的东西重做一遍，或者把没修的东西当成已修。</p>
+
+  <div class="kpi">
+    <div><div class="l">缺陷总数</div><div class="v">41</div><div class="n">P0 19 / P1 10 / P2 7 / P3 5</div></div>
+    <div><div class="l">基线评分</div><div class="v">49<span style="font-size:12px;color:var(--text-dim)">/100</span></div><div class="n">加权：A30 B25 C20 D15 E10</div></div>
+    <div><div class="l">已关闭</div><div class="v" style="color:var(--green-l)">25</div><div class="n">另有 2 项部分修复</div></div>
+    <div><div class="l">P0 完成度</div><div class="v" style="color:#8ab0ff">17<span style="font-size:12px;color:var(--text-dim)">/19</span></div><div class="n">仅剩 A2、A3</div></div>
+  </div>
+  <div class="bar"><i style="width:61%"></i><u style="left:89%"></u></div>
+  <div class="note">绿色 = 41 项关闭率 61%；竖线 = P0 完成度 89%。</div>
+
+  <div class="card ok">
+    <h4>一句话结论</h4>
+    <p>「算错的数字」和「会丢的数据」这两件事已经止血——<b>账面上的假 KPI 清零、导入前必留快照、导出的文件能原样回导、后端崩了有日志</b>。剩下的 P0 只剩两块静态展示页（优化建议、告警列表），它们需要规则引擎而不是改几个数字，因此单独成批。</p>
+  </div>
+</section>
+
+<!-- ================= 01 ================= -->
+<section id="s1">
+  <h2><span class="num">01</span>评估结论回顾（文档已明确的判断）</h2>
+  <p>以下五条是整个路线图的论证基础，本轮没有推翻任何一条：</p>
+
+  <table>
+    <thead><tr><th style="width:24%">结论</th><th>内容</th><th style="width:22%">本轮验证</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>定性判定</b></td>
+        <td>「演示级原型被当作生产工具」——界面完整度远高于数据可信度。</td>
+        <td class="note">成立。假 KPI、静态建议、假闭环率均已实测复现。</td>
+      </tr>
+      <tr>
+        <td><b>核心病灶</b></td>
+        <td><code>data-clearable</code> 假数据回填机制（原 2596-2640）：导入真实数据后把硬编码示例原样吐回，用户看到的是「看起来像真的」的假数。</td>
+        <td class="note">机制仍在，但已切断主要出口：画像 KPI、饼图「关注」扇区、闭环率不再由它供给。</td>
+      </tr>
+      <tr>
+        <td><b>两大失效方向</b></td>
+        <td>① 算出来的数不可信（画像 KPI 硬编码、关注=点赞×0.12、growth 百分比相加、均值无 N）；② 录进来的数据会丢（replace 无快照、<code>v!==1</code> 静默丢弃、无全量导出）。</td>
+        <td class="note">方向①修复 4 项、方向②修复 5 项，均已关闭。</td>
+      </tr>
+      <tr>
+        <td><b>架构判断</b></td>
+        <td>单机单人场景下「单 HTML + PowerShell 代理」不是问题，问题在实现质量；<b>重构的触发条件是定位变化，不是代码看起来旧</b>。</td>
+        <td class="note">沿用。本轮零架构改动。</td>
+      </tr>
+      <tr>
+        <td><b>反需求清单</b></td>
+        <td>多租户、移动端、亮色主题、真实 OAuth、推送通道等 10 项明确不做。</td>
+        <td class="note">沿用。本轮未触碰。</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="card warn">
+    <h4>三个不能调换的依赖（路线图 6.2，本轮已解除其中一个）</h4>
+    <p><b>① 没有 schema v2，就没有同环比</b> —— 快照表仍未建，v1.7 仍被阻塞。<br>
+       <b>② 没有日志与异常隔离，后面每个阶段都不可维护</b> —— <span style="color:var(--green-l)">已解除</span>，主循环 catch、请求级隔离、日志文件、原子写全部落地。<br>
+       <b>③ 口径修复必须先于任何更聪明的分析</b> —— 指标字典（A9）未做，v1.4.5 前必须补。</p>
+  </div>
+</section>
+
+<!-- ================= 02 ================= -->
+<section id="s2">
+  <h2><span class="num">02</span>路线图六阶段与当前进度</h2>
+  <table>
+    <thead><tr><th style="width:88px">阶段</th><th style="width:100px">主题</th><th>核心目标</th><th style="width:64px">人日</th><th style="width:150px">状态</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="id">v1.4</td><td>可信止血</td>
+        <td>假数字清零、闭环三断点修复、危险操作加保护、后端可诊断、死按钮清除</td>
+        <td class="mono">10</td>
+        <td><span class="tag t-part">进行中 · 61%</span><div class="note" style="margin-top:4px">批次 A 完成；B（静态页）待做</div></td>
+      </tr>
+      <tr>
+        <td class="id">v1.4.5</td><td>地基</td>
+        <td>schema v2（<code>contents</code> + <code>metrics_snapshots</code>）、指标字典、口径可见、时间统一</td>
+        <td class="mono">6</td>
+        <td><span class="tag t-open">未开始</span><div class="note" style="margin-top:4px">时间统一已在 A8 提前完成</div></td>
+      </tr>
+      <tr>
+        <td class="id">v1.5</td><td>数据入口</td>
+        <td>字段映射器、增量 upsert、导入预览、数据体检</td>
+        <td class="mono">8</td>
+        <td><span class="tag t-open">未开始</span><div class="note" style="margin-top:4px">列名映射与体检提示已提前落一半</div></td>
+      </tr>
+      <tr>
+        <td class="id">v1.6</td><td>分析可用</td>
+        <td>表格排序/固定表头/横向滚动、AI 历史与上下文、AI 超时</td>
+        <td class="mono">6</td>
+        <td><span class="tag t-open">未开始</span><div class="note" style="margin-top:4px">AI 历史与超时已在 E2/E4 提前完成</div></td>
+      </tr>
+      <tr>
+        <td class="id">v1.7</td><td>分析力</td>
+        <td>同环比、趋势视图、动态告警规则引擎、建议附依据</td>
+        <td class="mono">8</td>
+        <td><span class="tag t-open">阻塞</span><div class="note" style="margin-top:4px">依赖 v1.4.5 快照表</div></td>
+      </tr>
+      <tr>
+        <td class="id">v2.0</td><td>智能</td>
+        <td>AI 工具调用、自动周报、归因提示</td>
+        <td class="mono">12</td>
+        <td><span class="tag t-open">未开始</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>2.1 已完成的实际缺口（代码核对结论）</h3>
+  <p>路线图写完后代码被改动过两次（安全加固、AI/热点修复），因此不能直接照文档判断进度。核对结果是：<b>安全与性能类 9 项已提前完成</b>（XSS 转义、SSRF、CORS、请求体上限、AbortController 探活等），<b>A 域可信性几乎全部未动</b>，<b>D 域只做了抓取链路、没做异常与日志</b>。这也解释了为什么「模块能用了」但「数字还是假的」。</p>
+</section>
+
+<!-- ================= 03 ================= -->
+<section id="s3">
+  <h2><span class="num">03</span>本次迭代目标与范围</h2>
+
+  <h3>3.1 目标（可判定，不是口号）</h3>
+  <table>
+    <thead><tr><th style="width:52px">编号</th><th>目标</th><th style="width:38%">判定方式</th><th style="width:72px">状态</th></tr></thead>
+    <tbody>
+      <tr><td class="id">G1</td><td>页面上不再出现任何「无数据源却给出具体数值」的 KPI</td><td>全站 grep 假数字常量 + 逐页对照数据源</td><td><span class="tag t-done">已达成</span></td></tr>
+      <tr><td class="id">G2</td><td>任何可能导致数据丢失的操作，都先留快照并可一键撤销</td><td>手动点 5 个破坏性入口，检查快照列表</td><td><span class="tag t-done">已达成</span></td></tr>
+      <tr><td class="id">G3</td><td>平台导出的文件能被平台自己 100% 无损回导</td><td>导出→导入→字段比对，一致率 100%</td><td><span class="tag t-done">已达成</span></td></tr>
+      <tr><td class="id">G4</td><td>服务异常后可诊断：有日志、有原因、进程不退出</td><td>制造异常后检查日志与存活</td><td><span class="tag t-done">已达成</span></td></tr>
+      <tr><td class="id">G5</td><td>静态展示页（优化建议、告警列表）不再是「假成功」</td><td>点「重新生成」看内容是否变化</td><td><span class="tag t-open">未做 · 批次 B</span></td></tr>
+    </tbody>
+  </table>
+
+  <h3>3.2 范围内 / 范围外</h3>
+  <div class="two">
+    <div class="card ok">
+      <h4>✔ 范围内（v1.4 全量）</h4>
+      <ul style="margin:6px 0 0">
+        <li>假数据清零：画像 KPI、互动饼图扇区、growth 相加、均值无样本量</li>
+        <li>闭环修复：CSV 对称、字段补全、导出过滤</li>
+        <li>资产保护：快照、全量备份/恢复、二次确认、payload 持久化</li>
+        <li>主键修复：账号 id 字符串化 + 内容关联改稳定键</li>
+        <li>后端可诊断：catch、隔离、日志、原子写、失败原因</li>
+        <li>假成功反馈：优化建议、告警列表、死按钮</li>
+      </ul>
+    </div>
+    <div class="card bad">
+      <h4>✘ 明确不做（留给后续）</h4>
+      <ul style="margin:6px 0 0">
+        <li>schema v2 快照表与指标字典 → <b>v1.4.5</b></li>
+        <li>字段映射器 / 增量 upsert / 导入预览 → <b>v1.5</b></li>
+        <li>表格排序分页、AI 上下文预算 → <b>v1.6</b></li>
+        <li>同环比、动态告警规则引擎 → <b>v1.7</b></li>
+        <li>多标签页并发写（B7）：单人自用，成本 4 人日收益极低</li>
+        <li>角色权限（E8）、无障碍（E7）：不产生错误结论</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 04 ================= -->
+<section id="s4">
+  <h2><span class="num">04</span>需要补齐的平台能力</h2>
+  <p>把 41 项缺陷归并成 8 项能力，按「缺了它会导致什么」排序。已完成的能力不是「改了几行代码」，而是「现在这个承诺能被验证」。</p>
+
+  <table>
+    <thead><tr><th style="width:34px">#</th><th style="width:132px">能力</th><th>当前状态与实现要点</th><th style="width:120px">对应缺陷</th><th style="width:74px">状态</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="id">1</td><td><b>状态版本化与迁移</b></td>
+        <td>存档带 <code>SCHEMA_VERSION=2</code>；<code>migrateState()</code> 做无损转换（浮点 id 字符串化、内容补 accountId、currentAccount 同步），迁移后立即回写；解析失败或版本过高时<b>保留 recovery 副本并明确告知</b>，不再静默回落示例数据。</td>
+        <td class="mono">B4</td>
+        <td><span class="tag t-done">已补</span></td>
+      </tr>
+      <tr>
+        <td class="id">2</td><td><b>快照与撤销</b></td>
+        <td>5 个破坏性入口（替换导入、清除、恢复示例、删账号、恢复备份）执行前自动 <code>pushSnapshot()</code>；最多保留 3 份，写满时淘汰最旧；导入页新增「快照与备份」面板可一键恢复。</td>
+        <td class="mono">B1 B2</td>
+        <td><span class="tag t-done">已补</span></td>
+      </tr>
+      <tr>
+        <td class="id">3</td><td><b>数据出口</b></td>
+        <td>全量备份 JSON（<code>kind:full-backup</code> + schema 校验，<b>剔除 API Key</b>）；导出历史 <code>_payload</code> 落盘保留（上限 60 条）；配额不足时先降级释放 payload 再报错，而不是静默丢失。</td>
+        <td class="mono">B3</td>
+        <td><span class="tag t-done">已补</span></td>
+      </tr>
+      <tr>
+        <td class="id">4</td><td><b>导入解析与规范化</b></td>
+        <td>RFC4180 解析（引号、<code>""</code> 转义、字段内换行、BOM）；识别导出侧的 <code>## 账号数据</code> 分节；中文列名映射含 <code>完播率pct</code> 后缀；平台/状态归一化（「小红书」→xhs、「在线」→online）；保留 <code>collects/format</code>；10MB 上限校验；导入后输出数据体检提示。</td>
+        <td class="mono">C1 C2 C4 C5</td>
+        <td><span class="tag t-done">已补</span><span class="tag t-part" style="margin-left:4px">C4 部分</span></td>
+      </tr>
+      <tr>
+        <td class="id">5</td><td><b>稳定主键与关联</b></td>
+        <td>账号 id 由 <code>uid()</code> 生成字符串；内容与账号的判定统一收口到 <code>contentBelongs()</code>：<b>accountId &gt; handle &gt; @名称</b>，8 处过滤全部改用它；编辑账号去掉 <code>parseInt</code> 截断。</td>
+        <td class="mono">B5 B6</td>
+        <td><span class="tag t-done">已补</span></td>
+      </tr>
+      <tr>
+        <td class="id">6</td><td><b>口径诚实</b></td>
+        <td>画像 KPI 改为「—」+ 明确说明未接入数据源；互动饼图删除 <code>点赞×0.12</code> 的「关注」扇区；KPI 环比改为<b>按粉丝加权</b>而非百分比相加；完播率/互动率均值标注样本 N；闭环率与「7 日已处理」由告警台账派生。</td>
+        <td class="mono">A1 A3 A4 A5 A6</td>
+        <td><span class="tag t-done">已补</span><span class="tag t-open" style="margin-left:4px">A2/A3 列表待做</span></td>
+      </tr>
+      <tr>
+        <td class="id">7</td><td><b>后端可诊断</b></td>
+        <td>主循环 <code>catch</code> + <code>EndGetContext</code> 单独保护 + 请求级异常隔离；<code>_proxy_server.log</code>（1MB 轮转）；配置与结果文件改<b>原子写</b>（.tmp → Replace）；抓取失败记录真实原因；hot-refresh 全 0 条判 failed；未知频率明确标为不可调度；静态路由不再吐出 <code>.ps1/.bat/.log/_*.json</code>。</td>
+        <td class="mono">D1 D2 D3 D4 D5 D6</td>
+        <td><span class="tag t-done">已补</span></td>
+      </tr>
+      <tr>
+        <td class="id">8</td><td><b>AI 会话完整性</b></td>
+        <td>补 <code>renderAIChat()</code>，刷新后对话不再是空白；AI 请求加 <code>AbortController</code>（60s）并给出可读的超时提示。</td>
+        <td class="mono">E2 E4</td>
+        <td><span class="tag t-done">已补</span></td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ================= 05 ================= -->
+<section id="s5">
+  <h2><span class="num">05</span>实施步骤与优先级排序</h2>
+  <p>排序只用一个公式：<b>先修「会让结论错」和「会让数据丢」的，再修「让操作慢」的</b>；同影响下优先做成本低的。批次内按依赖串联，不按页面模块切——按页面切会反复回改同一段代码。</p>
+
+  <h3>5.1 批次划分</h3>
+  <table>
+    <thead><tr><th style="width:64px">批次</th><th style="width:132px">主题</th><th>步骤</th><th style="width:52px">人日</th><th style="width:78px">状态</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="id"><b>A</b></td><td>数据资产与闭环</td>
+        <td>
+          A1 存储层 v2 + 迁移 → A2 快照机制 → A3 全量备份/恢复 → A4 CSV 解析器重写 → A5 导入规范化与确认 → A6 导出口径修复 → A7 主键与关联收口 → A8 危险操作二次确认 → A9 时间统一
+        </td>
+        <td class="mono">4.5</td>
+        <td><span class="tag t-done">已完成</span></td>
+      </tr>
+      <tr>
+        <td class="id"><b>B</b></td><td>后端可诊断</td>
+        <td>
+          B1 主循环 catch → B2 EndGetContext 隔离 → B3 请求级隔离 → B4 日志与轮转 → B5 原子写 → B6 抓取失败原因 → B7 任务状态诚实化 → B8 静态路由白名单
+        </td>
+        <td class="mono">1.5</td>
+        <td><span class="tag t-done">已完成</span></td>
+      </tr>
+      <tr>
+        <td class="id"><b>C</b></td><td>口径诚实（展示层）</td>
+        <td>
+          C1 画像 KPI 清零 → C2 饼图扇区 → C3 growth 加权 → C4 均值样本量 → C5 闭环率派生 → <b>C6 优化建议改规则输出</b> → <b>C7 告警列表改规则触发</b>
+        </td>
+        <td class="mono">2.0</td>
+        <td><span class="tag t-part">C1–C5 完成</span><div class="note" style="margin-top:3px">C6/C7 待做</div></td>
+      </tr>
+      <tr>
+        <td class="id"><b>D</b></td><td>界面诚实性</td>
+        <td>
+          D1 死按钮盘点与处理（导出 CSV / 对比图导出 / 类型下拉 / 查看详情 / 应用全部…） → D2 <code>.grid-4</code> 补样式 → D3 徽章选择器修正 → <b>D4 导航 9 项 → 5 项，删团队页与定时任务页</b>
+        </td>
+        <td class="mono">1.5</td>
+        <td><span class="tag t-part">D2/D3 完成</span><div class="note" style="margin-top:3px">D1/D4 待做</div></td>
+      </tr>
+      <tr>
+        <td class="id"><b>E</b></td><td>收尾验收</td>
+        <td>
+          回归 checklist 走一遍（导入/导出/快照/删除/AI/热点/图表）、台账标记回填、变更说明
+        </td>
+        <td class="mono">0.5</td>
+        <td><span class="tag t-part">进行中</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>5.2 下一批（v1.4 收尾）的具体步骤</h3>
+  <p>按执行顺序排列，前一步不完成不做下一步：</p>
+  <table>
+    <thead><tr><th style="width:44px">序</th><th style="width:150px">动作</th><th>做法</th><th style="width:88px">对应缺陷</th><th style="width:56px">人日</th></tr></thead>
+    <tbody>
+      <tr><td class="id">1</td><td>定规则清单</td><td>先写死 6 条可判定的告警规则（粉丝日跌 &gt;1%、连续 3 天断更、互动率跌破账号 30 日均值 50%、单条播放量环比 &gt;5 倍、健康度 &lt;60、Token 剩余 &lt;7 天），每条写清楚「分子/分母/窗口」。<b>规则先于代码</b>，否则又会变成另一套假设。</td><td class="mono">A3</td><td class="mono">0.5</td></tr>
+      <tr><td class="id">2</td><td>规则引擎</td><td>新增 <code>evaluateAlerts()</code>，输入当前 <code>CONTENT_LIST/ACCOUNTS</code> 与时间窗口，输出告警对象数组（含 <code>evidence</code> 字段记录触发数据）。替换静态 DOM。</td><td class="mono">A3</td><td class="mono">1.0</td></tr>
+      <tr><td class="id">3</td><td>建议生成器</td><td><code>generateSuggestions()</code> 基于规则输出：每条建议 = 结论 + 依据指标 + 建议动作，附「依据数据」链接可点开看原始条目。「重新生成」按钮真正调用它。</td><td class="mono">A2</td><td class="mono">1.0</td></tr>
+      <tr><td class="id">4</td><td>死按钮处理</td><td>逐个判定：能实现的接上（导出 CSV、类型下拉筛选），不能实现的删除或改 <code>disabled + title</code> 说明原因。不允许「点了没反应」。</td><td class="mono">E1</td><td class="mono">1.0</td></tr>
+      <tr><td class="id">5</td><td>信息架构</td><td>导航 9 → 5：总览 / 内容 / 账号 / 异常 / 设置。团队页、定时任务页移出主导航（保留代码与入口，只降权）。</td><td class="mono">E1</td><td class="mono">0.5</td></tr>
+      <tr><td class="id">6</td><td>台账回填</td><td>路线图 <code>DEFECTS</code> 里给关闭项加 <code>dn:1</code>，进度条自动更新；写一条变更记录。</td><td class="mono">—</td><td class="mono">0.2</td></tr>
+    </tbody>
+  </table>
+
+  <div class="card">
+    <h4>为什么 A2/A3 排在数据资产之后而不是之前</h4>
+    <p>因为「优化建议」和「告警列表」的输入是数据。<b>如果导入还会丢字段、账号还会串号，那么基于它生成的建议和告警只是把错误往前挪了一层</b>——从「写死的假建议」变成「算出来的假建议」，更难被发现。先保证输入干净，再让输出有意义。</p>
+  </div>
+</section>
+
+<!-- ================= 06 ================= -->
+<section id="s6">
+  <h2><span class="num">06</span>可量化验收标准</h2>
+  <p>每条都给了判定方法和阈值，能直接当回归 checklist 用。当前状态列即本轮实测结果。</p>
+
+  <table>
+    <thead><tr><th style="width:52px">编号</th><th style="width:26%">验收项</th><th>判定方法</th><th style="width:96px">阈值</th><th style="width:66px">当前</th></tr></thead>
+    <tbody>
+      <tr><td class="id">AC-1</td><td>导出→回导字段一致率</td><td>导出 CSV（三节）→ 用导入功能读回 → 逐字段比对标题/账号/观看量/完播率/互动率/收藏</td><td class="mono">= 100%</td><td><span class="tag t-done">34/34 断言通过</span></td></tr>
+      <tr><td class="id">AC-2</td><td>破坏性操作留档率</td><td>依次触发：替换导入 / 清除全部 / 恢复示例 / 删除账号 / 恢复备份，检查快照列表是否各增一条</td><td class="mono">5 / 5</td><td><span class="tag t-done">已实现</span></td></tr>
+      <tr><td class="id">AC-3</td><td>存档迁移零丢失</td><td>构造 v1 存档（浮点 id + 数字 id + 告警历史）→ 迁移 → 比对 accounts / contentList / alertHistory 条数</td><td class="mono">条数不变</td><td><span class="tag t-done">通过</span></td></tr>
+      <tr><td class="id">AC-4</td><td>高版本存档不丢数据</td><td>写入 <code>v:9</code> 存档 → 启动 → 检查是否保留 recovery 副本并拒绝覆盖</td><td class="mono">抛出并留副本</td><td><span class="tag t-done">通过</span></td></tr>
+      <tr><td class="id">AC-5</td><td>后端异常可诊断</td><td>制造异常请求后检查 <code>_proxy_server.log</code> 是否有 ERROR 行 + 原因</td><td class="mono">有记录且不退出</td><td><span class="tag t-done">实测有日志</span></td></tr>
+      <tr><td class="id">AC-6</td><td>请求级隔离</td><td>连续 3 次异常请求（假 Key / 超大体 / 错误方法）后请求 <code>/api/health</code></td><td class="mono">3/3 后仍 200</td><td><span class="tag t-done">通过</span></td></tr>
+      <tr><td class="id">AC-7</td><td>源码不通过 HTTP 暴露</td><td>请求 <code>/_proxy_server.ps1</code>、<code>/_schedule_config.json</code></td><td class="mono">均 404</td><td><span class="tag t-done">通过</span></td></tr>
+      <tr><td class="id">AC-8</td><td>假数字残留</td><td>全站 grep <code>43.2 / 68.5 / 23.7 / ×0.12 / 闭环率 87</code>，并人工核对每张 KPI 卡的数据来源</td><td class="mono">0 处</td><td><span class="tag t-part">A1/A4/A5/A6 已清；A3 列表待清</span></td></tr>
+      <tr><td class="id">AC-9</td><td>无效按钮占比</td><td>逐页点击所有 <code>button</code>，统计「无反应且无提示」的比例</td><td class="mono">= 0%</td><td><span class="tag t-open">约 10 处待处理</span></td></tr>
+      <tr><td class="id">AC-10</td><td>缺陷台账</td><td>路线图第 3 章进度条与状态列</td><td class="mono">≥ 25 项关闭</td><td><span class="tag t-done">25 + 2 部分</span></td></tr>
+      <tr><td class="id">AC-11</td><td>语法与结构</td><td>两段内联脚本 <code>node --check</code>；HTML 标签闭合平衡检查</td><td class="mono">0 错误</td><td><span class="tag t-done">通过</span></td></tr>
+      <tr><td class="id">AC-12</td><td>AI 链路可用性</td><td>填入有效 Key 后提问「我上周哪条内容互动率最高」</td><td class="mono">返回具体条目标题</td><td><span class="tag t-open">阻塞：待填 Key</span></td></tr>
+    </tbody>
+  </table>
+
+  <div class="card warn">
+    <h4>AC-12 是唯一无法由本轮验证的验收项</h4>
+    <p>链路本身已验证到底：假 Key 能返回上游可读错误（<code>Authentication Fails, Your api key: ****1234 is invalid</code>），说明前端 → 代理 → DeepSeek 全通、UTF-8 正常、错误透出正确。<b>唯一缺的是有效 Key</b>，而 Key 只能由你填。</p>
+  </div>
+</section>
+
+<!-- ================= 07 ================= -->
+<section id="s7">
+  <h2><span class="num">07</span>预期交付成果</h2>
+  <div class="two">
+    <div>
+      <h3>7.1 文件变更</h3>
+      <table>
+        <thead><tr><th style="width:44%">文件</th><th>变更</th></tr></thead>
+        <tbody>
+          <tr><td class="mono" style="font-size:11.5px">analytics-platform.html</td><td>存储层 v2 / 迁移 / 快照 / 全量备份 / CSV 解析重写 / 导入规范化 / 15 处渲染与口径修复；新增 2 个面板、8 个函数</td></tr>
+          <tr><td class="mono" style="font-size:11.5px">_proxy_server.ps1</td><td>升 v1.4：日志、原子写、双层异常隔离、失败原因透出、静态白名单、任务状态诚实化</td></tr>
+          <tr><td class="mono" style="font-size:11.5px">平台能力评估与迭代路线图.html</td><td>升级为活台账：<code>dn/pt</code> 标记 + 进度条 + 状态列 + 筛选「已修复/待修复」</td></tr>
+          <tr><td class="mono" style="font-size:11.5px">v1.4迭代执行方案.html</td><td><b>本文件</b>：目标、范围、步骤、验收、风险</td></tr>
+          <tr><td class="mono" style="font-size:11.5px">.workbuddy/tests/logic_test.py</td><td>34 条断言的逻辑回归脚本，改代码后可重跑</td></tr>
+          <tr><td class="mono" style="font-size:11.5px">_proxy_server.log</td><td>新增运行日志（1MB 轮转，保留 .1 备份）</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h3>7.2 回归证据</h3>
+      <div class="card ok" style="margin-top:6px">
+        <p><b>语法</b>：两段内联脚本 <code>node --check</code> 通过；PS 脚本 <code>Parser::ParseFile</code> 通过，UTF-8 BOM 保留。</p>
+        <p><b>逻辑</b>：34 条断言全通过——涵盖分节 CSV 回导、引号内逗号、<code>""</code> 转义、<code>pct</code> 后缀映射、平台/状态归一化、v1→v2 迁移、高版本拒绝、主键关联（同名跨平台不串）、5000 次 uid 无碰撞。</p>
+        <p><b>服务</b>：8792 端口实测 health 200 / 首页 200 / <code>.ps1</code> 与 <code>_config.json</code> 404 / 假 Key 返回可读错误 / 异常后仍 200 / 日志落盘 / 无 <code>.tmp</code> 残留。</p>
+        <p><b>结构</b>：HTML 标签闭合检查 0 处不匹配；41 行缺陷表 + 矩阵 45 个圆点 + 甘特 12 个矩形，无 <code>NaN/undefined</code>。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 08 ================= -->
+<section id="s8">
+  <h2><span class="num">08</span>风险、依赖与缓解</h2>
+  <table>
+    <thead><tr><th style="width:22%">风险</th><th style="width:26%">触发条件</th><th>缓解措施 / 现状</th></tr></thead>
+    <tbody>
+      <tr><td><b>迁移不可逆</b></td><td>v2 存档写回后，用旧版页面打开</td><td>旧版会拒绝读取并保留原存档，不会二次破坏；建议升级前先「导出全量备份」。跨版本回退不在支持范围。</td></tr>
+      <tr><td><b>快照挤占配额</b></td><td>数据量大 + 3 份快照</td><td>只存业务数组不存对话/热点；写入失败先淘汰最旧快照；仍失败则不阻断主流程只警告。</td></tr>
+      <tr><td><b>分节标记被破坏</b></td><td>用户手工编辑导出的 CSV，删掉 <code>## 内容明细</code></td><td>退化为「按表头猜测」单表导入并 toast 提示识别结果，不会静默丢数据。</td></tr>
+      <tr><td><b>关联仍靠名称兜底</b></td><td>内容没有 accountId，且账号改过名</td><td>新建/导入/迁移路径都会写 accountId；仅历史遗留数据可能失联，孤儿内容会在「数据体检」中被列出。</td></tr>
+      <tr><td><b>规则阈值主观</b></td><td>告警规则拍脑袋定阈值</td><td>批次 C 第 1 步先定清单再写代码，阈值全部显式可改；每条告警必须带「依据数据」，避免变成新的黑箱。</td></tr>
+      <tr><td><b>服务非常驻</b></td><td>会话结束进程被回收</td><td>需双击 <code>启动数据分析平台.bat</code>。本环境安全策略禁止助手拉起常驻进程。</td></tr>
+      <tr><td><b>localStorage 5MB</b></td><td>单日内容 &gt; 5000 条</td><td>已做容量降级与提示；彻底解决需 IndexedDB，与 schema v2 一起做（v1.4.5）。</td></tr>
+    </tbody>
+  </table>
+
+  <h3>8.1 依赖关系</h3>
+  <div class="card bad">
+    <p><b>硬依赖（不满足则整条链路白做）</b><br>
+      ① <code>schema v2 快照表</code> → v1.7 同环比（<b>未满足</b>）<br>
+      ② <code>后端 catch + 日志</code> → 后续所有阶段的故障定位（<span style="color:var(--green-l)">已满足</span>）<br>
+      ③ <code>指标字典</code> → 任何「更聪明的分析」（<b>未满足</b>）</p>
+    <p><b>软依赖</b><br>
+      ④ 规则引擎（C6/C7）依赖批次 A 的数据干净度 —— 已满足，可开始<br>
+      ⑤ AI 工具调用（v2.0）依赖 v1.6 的上下文管理与 v1.4.5 的指标字典<br>
+      ⑥ 动态告警（v1.7）与 C7 是同一套规则引擎，<b>不要做两遍</b>：C7 先做「触发+展示」，v1.7 再加「阈值可配置+历史对比」</p>
+  </div>
+</section>
+
+<!-- ================= 09 ================= -->
+<section id="s9">
+  <h2><span class="num">09</span>需要确认的前置条件</h2>
+  <p>以下 5 条会影响后续实现方向，需要你拍板。默认值已经写出来了，不回复就按默认推进。</p>
+
+  <table>
+    <thead><tr><th style="width:34px">#</th><th style="width:32%">待确认</th><th>为什么必须先定</th><th style="width:120px">默认假设</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="id">Q1</td><td>告警规则的阈值口径</td>
+        <td>6 条规则里「粉丝日跌 &gt;1%」「互动率跌破 30 日均值 50%」这类阈值，取决于你的账号量级和更新频率。定错了要么天天报警要么永不报警——而两者都会让人开始忽略告警。</td>
+        <td class="mono">先用文中所列 6 条默认值，界面可改</td>
+      </tr>
+      <tr>
+        <td class="id">Q2</td><td>是否保留「恢复示例数据」入口</td>
+        <td>示例数据本身就是假数据最方便的入口：一键点下去，刚导入的真实数据被 6 个虚构账号覆盖。单人自用时它是演示工具，但也可能是误操作来源。</td>
+        <td class="mono">保留，但移入「危险操作」区并标注影响</td>
+      </tr>
+      <tr>
+        <td class="id">Q3</td><td>团队页 / 定时任务页的去留</td>
+        <td>导航 9 → 5 需要删掉两个入口。团队页的多账号对比在单人场景下仍有价值，定时任务页与「导出」页功能重叠。删错要重做。</td>
+        <td class="mono">移出主导航，代码保留可直达</td>
+      </tr>
+      <tr>
+        <td class="id">Q4</td><td>AI Key 由谁提供、用哪个模型</td>
+        <td>DeepSeek / 豆包都可接，但提示词与上下文预算不同。AC-12 与 v1.6 的 AI 上下文改造都卡在这里。</td>
+        <td class="mono">DeepSeek，Key 由你自填</td>
+      </tr>
+      <tr>
+        <td class="id">Q5</td><td>是否接受「快照最多 3 份」</td>
+        <td>这是 localStorage 5MB 下的折中：份数越多越安全，但越容易挤爆配额导致主数据存不进去。彻底解决要等 IndexedDB。</td>
+        <td class="mono">3 份 + 全量备份兜底</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="card">
+    <h4>下一步动作（不需要等你回复即可开始）</h4>
+    <p>批次 C 第 1 步「定规则清单」不依赖任何确认——先把 6 条规则写成可判定的表达式并接上现有字段，跑出真实告警；阈值后面再调。这样即使 Q1 迟迟不定，进度也不会停。</p>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+const links = [...document.querySelectorAll('nav a')];
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(en => {
+    if(en.isIntersecting){
+      links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id));
+    }
+  });
+}, {rootMargin:'-12% 0px -72% 0px', threshold:0});
+document.querySelectorAll('section').forEach(s => obs.observe(s));
+</script>
+</body>
+</html>

@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数据分析平台 · 前端 UI 设计方案</title>
+<style>
+  :root{
+    --bg:#f6f5f2; --surface:#ffffff; --elevated:#fbfaf7; --hover:#efede7; --input:#f2f1ec;
+    --border:#e6e3db; --border-strong:#cfcbc0; --border-light:#ece9e2;
+    --text:#1b1a17; --text2:#525047; --text3:#716c60; --text4:#a09b90;
+    --accent:#1b1a17;
+    --xhs:#d63a68; --xhs-soft:rgba(214,58,104,.08);
+    --dy:#0a8f8a; --dy-soft:rgba(10,143,138,.08);
+    --success:#0e9c6b; --warning:#a8750a; --danger:#d23b3b; --info:#2f6fd0; --purple:#7a58d0;
+    --mono:"Cascadia Code","JetBrains Mono","SFMono-Regular",Consolas,ui-monospace,monospace;
+    --sans:"HarmonyOS Sans SC","MiSans","Source Han Sans SC","PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+    --radius:10px; --radius-lg:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--sans);background:var(--bg);color:var(--text);line-height:1.75;font-size:14px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:64px 40px 120px}
+
+  /* 封面 */
+  .cover{padding:72px 0 48px;border-bottom:2px solid var(--text)}
+  .cover .tag{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--text3)}
+  h1{font-size:56px;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:20px 0 16px}
+  .cover p.lead{font-size:17px;color:var(--text2);max-width:640px}
+  .cover .meta{display:flex;gap:32px;margin-top:28px;font-family:var(--mono);font-size:12px;color:var(--text3)}
+  .cover .meta b{display:block;color:var(--text);font-weight:700;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+
+  /* 章节 */
+  section{margin-top:64px}
+  .sec-label{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--text4);margin-bottom:8px}
+  h2{font-size:30px;font-weight:800;letter-spacing:-.01em;line-height:1.2;margin-bottom:8px}
+  .sec-desc{font-size:14px;color:var(--text2);max-width:720px;margin-bottom:32px}
+  h3{font-size:15px;font-weight:700;margin:32px 0 12px}
+  p{color:var(--text2)}
+  strong{color:var(--text)}
+
+  /* 定调块 */
+  .direction{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:28px 32px;margin-top:8px}
+  .direction .row{display:grid;grid-template-columns:120px 1fr;gap:20px;padding:10px 0;border-bottom:1px solid var(--border-light)}
+  .direction .row:last-child{border-bottom:none}
+  .direction .k{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--text4);text-transform:uppercase;padding-top:2px}
+  .direction .v{font-size:14px}
+
+  /* 色板 */
+  .swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+  .sw{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+  .sw .chip{height:64px}
+  .sw .info{padding:10px 12px}
+  .sw .name{font-size:12px;font-weight:600}
+  .sw .hex{font-family:var(--mono);font-size:11px;color:var(--text3);margin-top:2px}
+  .sw .use{font-size:10px;color:var(--text4);margin-top:4px;line-height:1.4}
+
+  /* 表格 */
+  table{width:100%;border-collapse:collapse;font-size:12.5px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+  th{text-align:left;padding:10px 14px;background:var(--input);color:var(--text3);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.08em;font-family:var(--mono);border-bottom:1px solid var(--border)}
+  td{padding:11px 14px;border-bottom:1px solid var(--border-light);color:var(--text2);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  td .mono{font-family:var(--mono);color:var(--text);font-variant-numeric:tabular-nums}
+  td code{font-family:var(--mono);font-size:11.5px;background:var(--input);padding:1px 6px;border-radius:4px;color:var(--text)}
+
+  /* 组件演示区 */
+  .demo{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:24px;margin-top:8px}
+  .demo-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:20px}
+  .demo-row:last-child{margin-bottom:0}
+  .demo-label{width:100%;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text4);margin-bottom:2px}
+
+  /* 按钮 */
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;font-size:12px;font-weight:600;border-radius:var(--radius);border:1px solid var(--border-strong);background:var(--surface);color:var(--text);cursor:pointer;font-family:var(--sans)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.ghost{background:transparent;border-color:var(--border)}
+  .btn.danger{color:var(--danger);border-color:rgba(210,59,59,.35)}
+  .btn.sm{padding:5px 10px;font-size:11px}
+
+  /* 卡片 */
+  .kpi{flex:1;min-width:200px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px 20px;position:relative;overflow:hidden}
+  .kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--xhs)}
+  .kpi .lbl{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+  .kpi .val{font-size:30px;font-weight:800;font-family:var(--mono);letter-spacing:-.03em;line-height:1.1;margin-bottom:8px;font-variant-numeric:tabular-nums}
+  .kpi .ft{font-size:11px;color:var(--text3);display:flex;justify-content:space-between}
+
+  /* 胶囊 */
+  .chip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:600;font-family:var(--mono);background:var(--elevated);border:1px solid var(--border);color:var(--text2)}
+  .chip.xhs{background:var(--xhs-soft);color:var(--xhs);border-color:transparent}
+  .chip.dy{background:var(--dy-soft);color:var(--dy);border-color:transparent}
+  .chip.ok{background:rgba(14,156,107,.1);color:var(--success);border-color:transparent}
+  .chip.warn{background:rgba(168,117,10,.1);color:var(--warning);border-color:transparent}
+  .chip.bad{background:rgba(210,59,59,.1);color:var(--danger);border-color:transparent}
+
+  /* 状态点 */
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
+  .dot.online{background:var(--success)} .dot.warn{background:var(--warning)} .dot.off{background:var(--text4)}
+
+  /* 输入 */
+  .inp{padding:9px 12px;background:var(--input);border:1px solid var(--border);border-radius:var(--radius);font-size:13px;font-family:var(--sans);color:var(--text);min-width:260px}
+  .inp:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(27,26,23,.08)}
+
+  /* 类型层级 */
+  .type-row{display:flex;align-items:baseline;gap:24px;padding:16px 0;border-bottom:1px solid var(--border-light)}
+  .type-row .sample{flex:1}
+  .type-row .spec{font-family:var(--mono);font-size:11px;color:var(--text4);white-space:nowrap;text-align:right}
+  .t-display{font-size:56px;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+  .t-h1{font-size:30px;font-weight:800;letter-spacing:-.01em}
+  .t-title{font-size:22px;font-weight:800}
+  .t-body{font-size:14px}
+  .t-meta{font-size:12px;color:var(--text3)}
+  .t-num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:20px;font-weight:700}
+
+  /* 原则 */
+  .principle{display:flex;gap:16px;padding:14px 0;border-bottom:1px solid var(--border-light)}
+  .principle:last-child{border-bottom:none}
+  .principle .idx{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--text4);min-width:32px}
+  .principle .t b{display:block;font-size:14px;margin-bottom:2px}
+  .principle .t span{font-size:13px;color:var(--text2)}
+
+  .note{background:var(--elevated);border:1px solid var(--border);border-left:3px solid var(--info);border-radius:var(--radius);padding:14px 18px;font-size:13px;color:var(--text2);margin-top:24px}
+
+  @media (max-width:768px){
+    .wrap{padding:40px 20px 80px}
+    h1{font-size:40px}
+    .swatches{grid-template-columns:repeat(3,1fr)}
+    .direction .row{grid-template-columns:1fr;gap:4px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 封面 -->
+  <div class="cover">
+    <div class="tag">Frontend UI Design Proposal · 前端界面设计方案</div>
+    <h1>多账号内容数据分析平台<br>视觉与交互设计规范</h1>
+    <p class="lead">面向小红书 × 抖音内容运营者的数据指挥台——把高密度、多源头的运营数据，收敛成一套可扫读、可信、可长期维护的界面语言。</p>
+    <div class="meta">
+      <div><b>方向</b>极致极简 · 浅色</div>
+      <div><b>版本</b>v1.0</div>
+      <div><b>日期</b>2026-10-24</div>
+      <div><b>范围</b>单文件 SPA · 原生 JS + ECharts</div>
+    </div>
+  </div>
+
+  <!-- 一、定调 -->
+  <section>
+    <div class="sec-label">01 · Direction</div>
+    <h2>设计定调</h2>
+    <p class="sec-desc">先锁定一句话方向，再谈细节。所有后续决策都从这四行出发，不偏离。</p>
+    <div class="direction">
+      <div class="row"><div class="k">目的</div><div class="v">给运营者一个<strong>「数据指挥室」</strong>：一眼看懂多账号、多平台、多内容的表现与异常，快速定位问题并导出结论。</div></div>
+      <div class="row"><div class="k">调性</div><div class="v"><strong>极致极简</strong>——暖白纸面 + 近黑墨字 + 唯一强调色，大量留白、发丝边框、精确间距。安静、克制、不抢数据的戏。</div></div>
+      <div class="row"><div class="k">约束</div><div class="v">离线优先（不引网络字体/外链资源）；单文件无构建；数据密度高、需表格与图表并重；可访问性 ≥ WCAG AA。</div></div>
+      <div class="row"><div class="k">记忆点</div><div class="v">「<strong>几乎单色，颜色只属于数据</strong>」——整页黑白灰，唯有小红书玫红、抖音青与状态色在<strong>有语义时</strong>才出现。</div></div>
+    </div>
+    <div class="note"><strong>为什么不选花哨方向：</strong>数据后台的首要任务是「可扫读」与「可信」。强装饰（辉光、渐变、噪点）会稀释数字的权威感。因此主方向定为极致极简，仅保留一档可选的暗色「工业实用」作为深夜/投屏模式（见附录）。</div>
+  </section>
+
+  <!-- 二、原则 -->
+  <section>
+    <div class="sec-label">02 · Principles</div>
+    <h2>设计原则</h2>
+    <p class="sec-desc">六条铁律，评审与开发都按这个对齐。</p>
+    <div>
+      <div class="principle"><div class="idx">01</div><div class="t"><b>颜色只属于语义</b><span>黑白灰承载界面骨架；玫红/青/状态色只在「有含义」时出现，绝不做装饰性点缀。</span></div></div>
+      <div class="principle"><div class="idx">02</div><div class="t"><b>数字即信息</b><span>所有数值用等宽字体 + tabular-nums 对齐，一眼可扫读、可比较，绝不把数字混进比例字体。</span></div></div>
+      <div class="principle"><div class="idx">03</div><div class="t"><b>密度服从可扫读</b><span>表格、图表可以密，但层级必须清晰：标题/正文/辅助三级，间距用固定梯度，不「什么都中等」。</span></div></div>
+      <div class="principle"><div class="idx">04</div><div class="t"><b>空态也是界面</b><span>没有数据时给出明确空态与引导（「暂无数据，请导入」），绝不把示例值伪装成真实数据。</span></div></div>
+      <div class="principle"><div class="idx">05</div><div class="t"><b>动效是编排不是堆砌</b><span>一次编排好的入场序列；切页重放；悬停只做微反馈；一律尊重 prefers-reduced-motion。</span></div></div>
+      <div class="principle"><div class="idx">06</div><div class="t"><b>可访问性不妥协</b><span>正文对比度 ≥ 4.5:1、焦点环可见、点击目标 ≥ 44×44px、键盘可达。</span></div></div>
+    </div>
+  </section>
+
+  <!-- 三、色彩 -->
+  <section>
+    <div class="sec-label">03 · Color</div>
+    <h2>色彩系统</h2>
+    <p class="sec-desc">暖白 + 近黑为骨架（60/30/10），语义色只给「平台」和「状态」两类含义。</p>
+
+    <h3>骨架色（中性，占比约 90%）</h3>
+    <div class="swatches">
+      <div class="sw"><div class="chip" style="background:#f6f5f2;border-bottom:1px solid #e6e3db"></div><div class="info"><div class="name">页面底 bg-base</div><div class="hex">#f6f5f2</div><div class="use">应用底色 · 暖白</div></div></div>
+      <div class="sw"><div class="chip" style="background:#ffffff;border-bottom:1px solid #e6e3db"></div><div class="info"><div class="name">表面 surface</div><div class="hex">#ffffff</div><div class="use">卡片 / 面板 / 弹窗</div></div></div>
+      <div class="sw"><div class="chip" style="background:#fbfaf7;border-bottom:1px solid #e6e3db"></div><div class="info"><div class="name">浮起 elevated</div><div class="hex">#fbfaf7</div><div class="use">下拉 / 悬浮层</div></div></div>
+      <div class="sw"><div class="chip" style="background:#f2f1ec;border-bottom:1px solid #e6e3db"></div><div class="info"><div class="name">输入底 input</div><div class="hex">#f2f1ec</div><div class="use">输入框 / 表头</div></div></div>
+      <div class="sw"><div class="chip" style="background:#1b1a17"></div><div class="info"><div class="name">墨色 accent</div><div class="hex">#1b1a17</div><div class="use">唯一 UI 强调 · 主按钮/激活/焦点</div></div></div>
+      <div class="sw"><div class="chip" style="background:#e6e3db"></div><div class="info"><div class="name">边框 border</div><div class="hex">#e6e3db</div><div class="use">发丝分隔线</div></div></div>
+    </div>
+
+    <h3>文本色（四级，全部满足对比度）</h3>
+    <table>
+      <tr><th>令牌</th><th>色值</th><th>用途</th><th>对比度(白底)</th></tr>
+      <tr><td class="mono">--text-primary</td><td class="mono">#1b1a17</td><td>正文、标题</td><td class="mono">≈ 16.6:1</td></tr>
+      <tr><td class="mono">--text-secondary</td><td class="mono">#525047</td><td>次要说明、副标题</td><td class="mono">≈ 8.1:1</td></tr>
+      <tr><td class="mono">--text-muted</td><td class="mono">#716c60</td><td>元信息、表格辅助</td><td class="mono">≈ 4.9:1</td></tr>
+      <tr><td class="mono">--text-dim</td><td class="mono">#a09b90</td><td>仅装饰（占位符、眉标）</td><td class="mono">≈ 2.9:1</td></tr>
+    </table>
+
+    <h3>语义色（颜色只属于数据）</h3>
+    <div class="swatches">
+      <div class="sw"><div class="chip" style="background:#d63a68"></div><div class="info"><div class="name">小红书 xhs</div><div class="hex">#d63a68</div><div class="use">平台标签 / 图表系列</div></div></div>
+      <div class="sw"><div class="chip" style="background:#0a8f8a"></div><div class="info"><div class="name">抖音 dy</div><div class="hex">#0a8f8a</div><div class="use">平台标签 / 图表系列</div></div></div>
+      <div class="sw"><div class="chip" style="background:#0e9c6b"></div><div class="info"><div class="name">成功 success</div><div class="hex">#0e9c6b</div><div class="use">正向 / 在线</div></div></div>
+      <div class="sw"><div class="chip" style="background:#a8750a"></div><div class="info"><div class="name">警告 warning</div><div class="hex">#a8750a</div><div class="use">风险 / 需关注</div></div></div>
+      <div class="sw"><div class="chip" style="background:#d23b3b"></div><div class="info"><div class="name">危险 danger</div><div class="hex">#d23b3b</div><div class="use">异常 / 删除</div></div></div>
+      <div class="sw"><div class="chip" style="background:#2f6fd0"></div><div class="info"><div class="name">信息 info</div><div class="hex">#2f6fd0</div><div class="use">提示 / 链接</div></div></div>
+    </div>
+    <div class="note"><strong>关键决策：</strong>暗色主题下的品牌青 <code>#2ee6d6</code> 在浅底上对比度仅 1.6:1，读不了，故浅色主题统一改用 <code>#0a8f8a</code>；玫红同理由 <code>#ff2e63</code> 调深为 <code>#d63a68</code>。语义色是「平台/状态的编码」，不是「UI 的强调色」——UI 强调色只有墨色一个。</div>
+  </section>
+
+  <!-- 四、字体 -->
+  <section>
+    <div class="sec-label">04 · Typography</div>
+    <h2>字体系统</h2>
+    <p class="sec-desc">离线优先，不引 webfont。差异化靠「中文粗黑标题 + 等宽数字」两套字体的分工，而非换字体。</p>
+    <div class="demo">
+      <div class="type-row"><div class="sample t-display">数据指挥室</div><div class="spec">展示 / 56px / 800 / -0.02em</div></div>
+      <div class="type-row"><div class="sample t-h1">总览仪表盘</div><div class="spec">页面标题 / 30px / 800</div></div>
+      <div class="type-row"><div class="sample t-title">播放曝光趋势 · 含7日预测</div><div class="spec">面板标题 / 22px / 800</div></div>
+      <div class="type-row"><div class="sample t-body">正文使用系统中文黑体，行高 1.75，行长 28–40 字</div><div class="spec">正文 / 14px / 1.75</div></div>
+      <div class="type-row"><div class="sample t-meta">@晚秋聊财商 · XHS · 2026-10-06</div><div class="spec">元信息 / 12px / 等宽</div></div>
+      <div class="type-row"><div class="sample t-num">2,184,572　847,326　11.24%</div><div class="spec">数字 / 等宽 + tabular-nums</div></div>
+    </div>
+    <h3>字体配对</h3>
+    <table>
+      <tr><th>角色</th><th>字体栈</th><th>说明</th></tr>
+      <tr><td>中文/正文</td><td class="mono">HarmonyOS Sans SC → MiSans → Source Han Sans SC → PingFang SC → Microsoft YaHei</td><td>中文粗黑，标题加粗 + 收紧字距</td></tr>
+      <tr><td>数字/代码</td><td class="mono">Cascadia Code → JetBrains Mono → SF Mono → Consolas → Roboto Mono</td><td>所有数值、眉标、Token 一律等宽 + tabular-nums</td></tr>
+    </table>
+    <div class="note"><strong>为什么不用 Inter/Roboto：</strong>它们是「通用输出」的默认答案，缺乏辨识度；且本平台离线优先、禁止外链字体。数字用等宽字体对齐，是数据后台最有效的「品质感」来源。</div>
+  </section>
+
+  <!-- 五、布局 -->
+  <section>
+    <div class="sec-label">05 · Layout</div>
+    <h2>布局与构成</h2>
+    <p class="sec-desc">经典「侧栏 + 顶栏 + 内容」三段式，适合工具型后台的高密度操作。</p>
+    <table>
+      <tr><th>区域</th><th>规格</th><th>说明</th></tr>
+      <tr><td>侧栏 sidebar</td><td class="mono">244px</td><td>品牌区 + 分组导航 + 用户区；激活项墨色左条指示</td></tr>
+      <tr><td>顶栏 topbar</td><td class="mono">64px</td><td>面包屑 + 账号选择器 + 时间筛选 + 角色切换 + 通知/设置</td></tr>
+      <tr><td>内容区 content</td><td class="mono">padding 24px</td><td>垂直滚动，页面切换淡入上浮</td></tr>
+      <tr><td>网格</td><td class="mono">grid-2 / grid-3 / grid-4 / grid-2-1 / grid-1-2</td><td>KPI 四联卡、2:1 图表区、1:2 图文区</td></tr>
+    </table>
+    <h3>间距梯度（8px 基）</h3>
+    <table>
+      <tr><th>Token</th><th>值</th><th>用途</th></tr>
+      <tr><td class="mono">--space-1</td><td class="mono">4px</td><td>图标与文字间隙</td></tr>
+      <tr><td class="mono">--space-2</td><td class="mono">8px</td><td>紧密分组</td></tr>
+      <tr><td class="mono">--space-3</td><td class="mono">16px</td><td>卡片间距 / 网格 gap</td></tr>
+      <tr><td class="mono">--space-4</td><td class="mono">24px</td><td>区块间距 / 内容留白</td></tr>
+      <tr><td class="mono">--space-5</td><td class="mono">40px</td><td>大区块分隔</td></tr>
+      <tr><td class="mono">--space-6</td><td class="mono">64px</td><td>页面级节奏</td></tr>
+    </table>
+    <h3>圆角与阴影</h3>
+    <table>
+      <tr><th>Token</th><th>值</th><th>用途</th></tr>
+      <tr><td class="mono">--radius-sm / --radius / --radius-lg</td><td class="mono">6 / 10 / 14px</td><td>小组件 / 卡片 / 大面板</td></tr>
+      <tr><td class="mono">--shadow-sm</td><td class="mono">0 1px 2px rgba(28,27,23,.05)</td><td>浮起控件</td></tr>
+      <tr><td class="mono">--shadow-md</td><td class="mono">0 6px 20px rgba(28,27,23,.08)</td><td>卡片悬停</td></tr>
+      <tr><td class="mono">--shadow-lg</td><td class="mono">0 20px 48px rgba(28,27,23,.14)</td><td>下拉 / 弹窗</td></tr>
+    </table>
+  </section>
+
+  <!-- 六、组件 -->
+  <section>
+    <div class="sec-label">06 · Components</div>
+    <h2>组件规范</h2>
+    <p class="sec-desc">核心组件的行为与状态。示例即规格，颜色一律走令牌。</p>
+
+    <h3>按钮</h3>
+    <div class="demo">
+      <div class="demo-row">
+        <div class="demo-label">主 / 次 / 幽灵 / 危险 / 小尺寸</div>
+        <button class="btn primary">生成日报</button>
+        <button class="btn">刷新视图</button>
+        <button class="btn ghost">导出</button>
+        <button class="btn danger">删除</button>
+        <button class="btn sm">小按钮</button>
+      </div>
+      <div class="demo-row"><div class="demo-label">状态：默认 → 悬停微提亮 → 按压下沉 1px → 焦点墨色描边（44×44 触达）</div></div>
+    </div>
+
+    <h3>KPI 卡片</h3>
+    <div class="demo">
+      <div class="demo-row" style="gap:16px">
+        <div class="kpi"><div class="lbl">总粉丝数 · XHS</div><div class="val">847,326</div><div class="ft"><span style="color:var(--success)">▲ 2.34%</span><span>2 个账号</span></div></div>
+        <div class="kpi" style="--xhs:var(--dy)"><div class="lbl">总粉丝数 · DOUYIN</div><div class="val">2,184,572</div><div class="ft"><span style="color:var(--success)">▲ 5.81%</span><span>3 个账号</span></div></div>
+      </div>
+      <div class="demo-row"><div class="demo-label">顶部 2px 色条 = 平台语义色；数字等宽；悬停上浮 2px + 阴影</div></div>
+    </div>
+
+    <h3>标签 / 状态</h3>
+    <div class="demo">
+      <div class="demo-row">
+        <span class="chip xhs">小红书</span>
+        <span class="chip dy">抖音</span>
+        <span class="chip ok">已导入</span>
+        <span class="chip warn">无数据</span>
+        <span class="chip bad">异常</span>
+      </div>
+      <div class="demo-row">
+        <div class="demo-label">状态点：</div>
+        <span><span class="dot online"></span>正常</span>
+        <span><span class="dot warn"></span>警告</span>
+        <span><span class="dot off"></span>离线</span>
+      </div>
+    </div>
+
+    <h3>表单</h3>
+    <div class="demo">
+      <div class="demo-row">
+        <input class="inp" placeholder="账号名称（如：晚秋聊财商）" />
+        <input class="inp" style="border-color:var(--accent);box-shadow:0 0 0 3px rgba(27,26,23,.08)" value="聚焦态 · 墨色描边 + 8% 光圈" />
+      </div>
+      <div class="demo-row"><div class="demo-label">聚焦 = 墨色边框 + 柔和光圈；禁用态降透明度；占位符用 muted</div></div>
+    </div>
+
+    <h3>空态</h3>
+    <div class="demo">
+      <div style="padding:28px;text-align:center;color:var(--text3);font-size:13px">暂无数据，请导入数据</div>
+      <div class="demo-row"><div class="demo-label">空态是完整界面，不是「没做完」：给出明确状态 + 下一步引导</div></div>
+    </div>
+  </section>
+
+  <!-- 七、动效 -->
+  <section>
+    <div class="sec-label">07 · Motion</div>
+    <h2>动效规范</h2>
+    <p class="sec-desc">一次编排好的入场序列，胜过一堆零散微交互。</p>
+    <table>
+      <tr><th>类型</th><th>时长</th><th>缓动</th><th>示例</th></tr>
+      <tr><td>微交互（悬停/按压）</td><td class="mono">150–200ms</td><td class="mono">ease-out</td><td>按钮、标签、导航项</td></tr>
+      <tr><td>常规过渡</td><td class="mono">300–400ms</td><td class="mono">cubic-bezier(0.16,1,0.3,1)</td><td>下拉、面板、弹窗</td></tr>
+      <tr><td>场景过渡</td><td class="mono">600–800ms</td><td class="mono">cubic-bezier(0.16,1,0.3,1)</td><td>页面切入</td></tr>
+    </table>
+    <h3>入场序列（页面加载 / 切页重放）</h3>
+    <table>
+      <tr><th>组</th><th>动效</th><th>错峰</th></tr>
+      <tr><td>侧栏</td><td>左滑 12px + 淡入</td><td class="mono">0ms</td></tr>
+      <tr><td>顶栏</td><td>下滑 8px + 淡入</td><td class="mono">同步</td></tr>
+      <tr><td>页头</td><td>上浮 10px + 淡入</td><td class="mono">同步</td></tr>
+      <tr><td>KPI 卡 ×4</td><td>上浮 10px + 淡入</td><td class="mono">40 / 90 / 140 / 190ms</td></tr>
+      <tr><td>面板</td><td>上浮 10px + 淡入</td><td class="mono">100ms</td></tr>
+    </table>
+    <div class="note"><strong>降级：</strong>全部动效包在 <code>@media (prefers-reduced-motion: no-preference)</code>，<code>reduce</code> 下动画时长归零、过渡归零。只动 <code>transform</code> 与 <code>opacity</code>，不触发布局属性。</div>
+  </section>
+
+  <!-- 八、可访问性 -->
+  <section>
+    <div class="sec-label">08 · Accessibility</div>
+    <h2>可访问性</h2>
+    <p class="sec-desc">不可妥协的底线。</p>
+    <table>
+      <tr><th>项</th><th>标准</th></tr>
+      <tr><td>对比度</td><td>正文 ≥ 4.5:1，大字号 ≥ 3:1，控件 ≥ 3:1（已按白底实测）</td></tr>
+      <tr><td>焦点环</td><td><code>:focus-visible</code> 墨色 2px 描边 + 2px 偏移，永不消除</td></tr>
+      <tr><td>点击目标</td><td>≥ 44×44px；小按钮视觉小但可点区域不缩</td></tr>
+      <tr><td>键盘</td><td>导航、下拉、弹窗全部可 Tab 到达、可 Esc 关闭</td></tr>
+      <tr><td>颜色不唯一</td><td>状态不只靠颜色表达，辅以文字/图标（如「离线」点 + 文字）</td></tr>
+      <tr><td>降级动效</td><td>prefers-reduced-motion 下关闭全部动效</td></tr>
+    </table>
+  </section>
+
+  <!-- 九、响应式 -->
+  <section>
+    <div class="sec-label">09 · Responsive</div>
+    <h2>响应式策略</h2>
+    <p class="sec-desc">桌面优先（工具后台主场景），但移动端有明确答案，不「自动堆叠」。</p>
+    <table>
+      <tr><th>断点</th><th>策略</th></tr>
+      <tr><td class="mono">≥ 1200px</td><td>完整三段式；KPI 四联；图表 2:1</td></tr>
+      <tr><td class="mono">768–1199px</td><td>侧栏收窄；KPI 二联；图表堆叠</td></tr>
+      <tr><td class="mono">&lt; 768px</td><td>侧栏抽屉化；KPI 单列；表格横向滚动；顶栏折叠为汉堡</td></tr>
+    </table>
+  </section>
+
+  <!-- 十、反 AI 味 -->
+  <section>
+    <div class="sec-label">10 · Anti-slop QA</div>
+    <h2>反「AI 味」自检</h2>
+    <p class="sec-desc">交付前逐项核对，命中即修。</p>
+    <table>
+      <tr><th>#</th><th>检查项</th><th>本方案</th></tr>
+      <tr><td>1</td><td>展示字体不是 Inter/Roboto/system-ui</td><td class="mono">✓ 中文粗黑 + 等宽数字</td></tr>
+      <tr><td>2</td><td>无白底紫/蓝渐变、无平均分配粉彩</td><td class="mono">✓ 黑白灰 + 单一墨色</td></tr>
+      <tr><td>3</td><td>首屏不是「居中标题+两按钮+三卡片」</td><td class="mono">✓ 工具后台三段式</td></tr>
+      <tr><td>4</td><td>卡片不是千篇一律圆角+阴影</td><td class="mono">✓ 发丝边框为主，阴影仅悬停</td></tr>
+      <tr><td>5</td><td>图标有信息含义、非纯装饰</td><td class="mono">✓ 导航图标语义化</td></tr>
+      <tr><td>6</td><td>文案无「赋能/新一代/释放潜力」</td><td class="mono">✓ 直接、克制</td></tr>
+      <tr><td>7</td><td>动效不是全 300ms 淡入</td><td class="mono">✓ 错峰编排序列</td></tr>
+      <tr><td>8</td><td>有氛围层/纹理，非纯色平铺</td><td class="mono">✓ 极淡暖灰晕影 + 纸面颗粒</td></tr>
+      <tr><td>9</td><td>换 Logo 不变成别家</td><td class="mono">✓ 「单色+数据色」有强人格</td></tr>
+      <tr><td>10</td><td>状态覆盖（悬停/聚焦/禁用/空/错）</td><td class="mono">✓ 见组件规范</td></tr>
+      <tr><td>11</td><td>有明确记忆点</td><td class="mono">✓ 「颜色只属于数据」</td></tr>
+      <tr><td>12</td><td>可访问性达标</td><td class="mono">✓ 见第 08 节</td></tr>
+    </table>
+  </section>
+
+  <!-- 附录 -->
+  <section>
+    <div class="sec-label">附录 · Appendix</div>
+    <h2>设计令牌速查 & 暗色备选</h2>
+    <p class="sec-desc">开发落地直接抄这段；暗色「工业实用」作为可选深夜/投屏模式。</p>
+    <h3>CSS 变量（浅色 · 极致极简）</h3>
+    <div class="demo">
+<pre style="font-family:var(--mono);font-size:12px;line-height:1.9;color:var(--text2);white-space:pre-wrap"><code>--bg-base:#f6f5f2; --bg-surface:#ffffff; --bg-elevated:#fbfaf7; --bg-hover:#efede7; --bg-input:#f2f1ec;
+--border:#e6e3db; --border-strong:#cfcbc0; --border-light:#ece9e2;
+--text-primary:#1b1a17; --text-secondary:#525047; --text-muted:#716c60; --text-dim:#a09b90;
+--accent:#1b1a17;  /* 唯一 UI 强调 */
+--xhs:#d63a68; --dy:#0a8f8a;   /* 平台语义 */
+--success:#0e9c6b; --warning:#a8750a; --danger:#d23b3b; --info:#2f6fd0; --purple:#7a58d0;
+--radius:10px; --radius-lg:14px;
+--ease-out:cubic-bezier(0.16,1,0.3,1); --dur-fast:160ms; --dur-base:320ms; --dur-slow:640ms;</code></pre>
+    </div>
+    <h3>暗色备选（工业实用 · 指挥室）核心令牌</h3>
+    <table>
+      <tr><th>令牌</th><th>值</th></tr>
+      <tr><td class="mono">--bg-base / --bg-surface</td><td class="mono">#0b0e17 / #12172a</td></tr>
+      <tr><td class="mono">--text-primary / --accent</td><td class="mono">#eef1f8 / #ff2e63</td></tr>
+      <tr><td class="mono">--xhs / --dy</td><td class="mono">#ff2e63 / #2ee6d6</td></tr>
+      <tr><td>氛围</td><td>低饱和玫红/青辉光 + 4% 胶片噪点</td></tr>
+    </table>
+    <div class="note">两种主题共用同一套语义色语义、同一套字阶、同一套动效与组件结构，差异只在令牌值。切主题 = 翻 <code>:root</code> + 清掉 JS 图表里的裸色值（ECharts 不吃 CSS 变量，需同步替换）。</div>
+  </section>
+
+</div>
+</body>
+</html>
