@@ -96,7 +96,7 @@ $script:rootId = Get-RootId $root
 # 必须保持「$script:version = 'x.y.z'」的写法。**也别在别处（含注释）写
 # 「version 等号 单引号版本号」这种片段** —— 曾因为注释里写了三个点，被宽松
 # 正则抓成版本号 "..."，启动器判定版本不一致，把正在正常运行的服务杀掉了。
-$script:version = '1.9.5'
+$script:version = '1.9.6'
 
 # ============ 日志（v1.5 · D2） ============
 # 故障零痕迹是旧版最致命的问题之一：进程被客户端断开搞崩后完全无据可查。
@@ -1188,6 +1188,43 @@ function Invoke-BiliApi {
   return $null
 }
 
+# v1.9.6：安全数值转换。B站 接口字段类型不稳定（card.attentions 是数组、
+# 某些字段可能是字符串/对象），直接 [long] 强转会抛异常并让整个请求 500。
+# 这两个函数把任何非数值输入安全退化为 0，绝不让脏数据打断整批推送。
+function ConvertTo-SafeLong {
+  param($Value)
+  if ($null -eq $Value) { return [long]0 }
+  # 数组/集合：绝不转换，直接退化为 0（典型：card.attentions）
+  if ($Value -is [System.Array]) { return [long]0 }
+  if ($Value -is [System.Collections.IEnumerable] -and -not ($Value -is [string])) { return [long]0 }
+  $s = ([string]$Value).Trim()
+  if ($s -eq '') { return [long]0 }
+  $n = [long]0
+  if ([long]::TryParse($s, [ref]$n)) { return $n }
+  $dbl = [double]0
+  if ([double]::TryParse($s, [ref]$dbl) -and -not [double]::IsNaN($dbl) -and -not [double]::IsInfinity($dbl)) {
+    try { return [long][Math]::Round($dbl) } catch { return [long]0 }
+  }
+  return [long]0
+}
+
+# 计数类字段（粉丝/获赞/投稿）专用：非法值退化为 0，负数夹紧到 0。
+# 粉丝数不可能是负数，若上游给了负数说明数据有问题，按 0 处理而不是原样存下来。
+function ConvertTo-CountLong {
+  param($Value)
+  $n = ConvertTo-SafeLong $Value
+  if ($n -lt 0) { return [long]0 }
+  return $n
+}
+
+function ConvertTo-SafeInt {
+  param($Value)
+  $l = ConvertTo-SafeLong $Value
+  if ($l -gt [int]::MaxValue) { return [int]::MaxValue }
+  if ($l -lt [int]::MinValue) { return [int]::MinValue }
+  return [int]$l
+}
+
 function Get-IntParam($ctx, [string]$name, [int]$default, [int]$min, [int]$max) {
   $raw = (Get-QueryParamUtf8 $ctx $name).Trim()
   if ($raw -eq '') { return $default }
@@ -2063,6 +2100,9 @@ try {
       # fetch 同源接口拿到自己的投稿数据后 POST 到这里。这样绕开 SESSDATA 的
       # HttpOnly 限制（浏览器自己发请求，天然带 Cookie），也不暴露 Cookie 明文。
       if ($path -eq '/api/bili/import' -and $method -eq 'POST') {
+        # v1.9.6：整个端点包 try/catch —— 任何意外都返回可读错误，
+        # 而不是让外层兜底变成 500「internal server error」（用户无法自查）。
+        try {
         $body = Read-RequestBody $ctx 4194304
         if ($null -eq $body) { Send-Error $ctx 413 'Request body too large (max 4MB)'; continue }
         try { $d = $body | ConvertFrom-Json } catch { Send-Error $ctx 400 'Invalid JSON'; continue }
@@ -2079,17 +2119,26 @@ try {
           videos = @($d.videos)
         }
         # v1.9.5：账号统计（粉丝数 / 总获赞 / 投稿数）—— 浏览器脚本用 card 接口拉取
+        # v1.9.6：**必须逐个字段安全转换**。B站 card 接口里 card.attentions 是数组，
+        # 早期脚本把它当数字塞进 following，直接 [long] 强转会抛
+        # 「无法将 System.Object[] 转换为 System.Int64」→ 整个请求 500。
+        # 这里统一用 ConvertTo-SafeLong，任何非数字/数组/对象都退化为 0，绝不因脏数据崩掉整批推送。
         if ($d.stats) {
-          $st = $d.stats
-          $payload.stats = @{
-            name = [string]$st.name
-            follower = [long]$st.follower
-            following = [long]$st.following
-            likeNum = [long]$st.likeNum
-            archiveCount = [long]$st.archiveCount
-            level = [int]$st.level
-            face = [string]$st.face
-            sign = [string]$st.sign
+          try {
+            $st = $d.stats
+            $payload.stats = @{
+              name = [string]$st.name
+              follower = (ConvertTo-CountLong $st.follower)
+              following = (ConvertTo-CountLong $st.following)
+              likeNum = (ConvertTo-CountLong $st.likeNum)
+              archiveCount = (ConvertTo-CountLong $st.archiveCount)
+              level = (ConvertTo-SafeInt $st.level)
+              face = [string]$st.face
+              sign = [string]$st.sign
+            }
+          } catch {
+            # 统计解析失败不影响视频数据落盘（视频才是主体，统计是加分项）
+            Write-Log 'WARN' "stats 解析失败（已忽略，视频数据照常保存）: $($_.Exception.Message)"
           }
         }
         $saved = Save-JsonAtomic $pendingPath $payload
@@ -2098,6 +2147,13 @@ try {
         $out = @{ ok = $true; saved = $saved; count = @($d.videos).Count; owner = [string]$d.owner; hasStats = [bool]$payload.stats }
         Send-Json $ctx $out
         continue
+        } catch {
+          # 明确告知失败环节，方便用户/开发者定位，不再只回 500
+          $msg = $_.Exception.Message
+          Write-Log 'ERROR' "B站导入失败: $msg"
+          try { Send-Error $ctx 500 ("B站导入失败: " + $msg) } catch { }
+          continue
+        }
       }
       if ($path -eq '/api/bili/pending-import' -and $method -eq 'GET') {
         $pendingPath = Join-Path $root '_bili_pending_import.json'
