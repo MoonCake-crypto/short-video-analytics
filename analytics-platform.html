@@ -1984,6 +1984,45 @@
             <span>B站创作者中心不提供像小红书/抖音那样的明细 Excel 导出，因此这里用<strong>视频链接自动抓取</strong>代替文件导入。只需粘贴你的视频地址，系统会自动拉取播放/点赞/投币/收藏/分享/评论/弹幕等完整数据。</span>
           </div>
 
+          <!-- ===== 方式零：浏览器一键同步（v1.9.2，最推荐） ===== -->
+          <div style="background:linear-gradient(135deg,rgba(224,96,140,0.07),rgba(224,96,140,0.02));border:1px solid var(--bili-soft);border-radius:var(--radius);padding:14px;margin-bottom:16px">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+              <span class="chip chip-bili" style="font-weight:700">最推荐</span>
+              <span style="font-size:13px;font-weight:600">浏览器一键同步（自动拉取全部投稿）</span>
+            </div>
+            <div style="font-size:12px;color:var(--text-secondary);line-height:1.7;margin-bottom:12px">
+              B站 的登录凭据是 <code style="background:var(--bg-input);padding:1px 4px;border-radius:3px">HttpOnly</code>，外部程序读不到（这是 B站 的安全设计）。
+              但可以让<strong>你的浏览器自己</strong>去抓——浏览器发请求时会自动带上登录态。<br>
+              下方生成配对码后，到 B站 页面控制台粘贴一段脚本即可全自动同步，数据直接进本机，不出网。
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <button class="btn btn-primary btn-sm" id="biliPairBtn" onclick="genPairCode()">① 生成配对码</button>
+              <span id="biliPairCodeBox" style="display:none;font-family:var(--font-mono);font-size:20px;font-weight:700;letter-spacing:3px;color:var(--bili);background:var(--bg-input);padding:6px 14px;border-radius:var(--radius)"></span>
+              <span id="biliPairHint" style="font-size:11px;color:var(--text-muted)"></span>
+            </div>
+            <div id="biliPairSteps" style="display:none;margin-top:12px;font-size:12px;color:var(--text-secondary);line-height:1.8">
+              <div style="margin-bottom:8px"><strong>② 复制下面的脚本</strong>（点按钮复制全文）：</div>
+              <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+                <button class="btn btn-sm" onclick="copyBiliConsoleScript()">复制同步脚本</button>
+                <button class="btn btn-sm btn-ghost" onclick="downloadBiliConsoleScript()">下载为 .js 文件</button>
+              </div>
+              <div style="margin-bottom:8px"><strong>③ 在浏览器里执行</strong>：</div>
+              <ol style="margin:0 0 12px 18px;padding:0">
+                <li>打开 <a href="https://www.bilibili.com" target="_blank" rel="noopener noreferrer" style="color:var(--bili)">bilibili.com</a> 并确认已登录</li>
+                <li>按 <kbd style="background:var(--bg-input);padding:1px 5px;border-radius:3px;font-family:var(--font-mono)">F12</kbd> 打开开发者工具 → 切到 <strong>Console（控制台）</strong></li>
+                <li>粘贴脚本，把脚本开头的 <code style="background:var(--bg-input);padding:1px 4px;border-radius:3px">PAIR_CODE</code> 改成上面的配对码，回车</li>
+                <li>等它跑完（会显示进度），然后回到这里点下面的按钮</li>
+              </ol>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn btn-primary btn-sm" id="biliPullBtn" onclick="pullPendingBiliImport()">④ 拉取待导入数据</button>
+                <button class="btn btn-sm btn-ghost" onclick="clearPendingBiliImport()">清除待导入</button>
+              </div>
+              <div style="margin-top:8px;font-size:11px;color:var(--text-dim)">配对码 10 分钟内有效。数据由浏览器直接发到本机 8765 端口，全程不出网。</div>
+            </div>
+          </div>
+
+          <div style="height:1px;background:var(--border);margin:18px 0"></div>
+
           <!-- 方式一：粘贴视频链接 -->
           <div class="field">
             <label class="field-label">方式一：粘贴视频链接或 BV 号（每行一个，最多 50 条）</label>
@@ -9937,6 +9976,147 @@ async function syncBiliByLinks(){
     showToast('抓取失败：' + e.message,'error');
   } finally {
     if(btn){ btn.disabled = false; btn.textContent = '抓取并导入'; }
+  }
+}
+
+/* ============ v1.9.2 浏览器一键同步 ============ */
+let BILI_PAIR_CODE = '';
+
+async function genPairCode(){
+  const btn = document.getElementById('biliPairBtn');
+  if(btn){ btn.disabled = true; btn.textContent = '生成中...'; }
+  try{
+    const r = await apiFetch('/api/bili/pair-code', { method:'POST' });
+    const d = await r.json();
+    if(!d.ok){
+      showToast('生成配对码失败：' + (d.error || '未知错误'),'error');
+      return;
+    }
+    BILI_PAIR_CODE = d.code;
+    const box = document.getElementById('biliPairCodeBox');
+    if(box){ box.style.display = 'inline-block'; box.textContent = d.code; }
+    const hint = document.getElementById('biliPairHint');
+    if(hint){ hint.textContent = '有效期 ' + d.ttlMinutes + ' 分钟 · 到 ' + d.expiresAt; }
+    const steps = document.getElementById('biliPairSteps');
+    if(steps){ steps.style.display = 'block'; }
+    showToast('配对码已生成：' + d.code + '（10 分钟内有效）','success');
+  }catch(e){
+    showToast('生成失败：' + e.message + '（请确认本地服务已启动）','error');
+  }finally{
+    if(btn){ btn.disabled = false; btn.textContent = '① 重新生成配对码'; }
+  }
+}
+
+/* 构造带配对码的脚本全文（从根目录 bili-sync.js 动态获取） */
+const BILI_SCRIPT_URL = '/bili-sync.js';
+let __biliScriptCache = '';
+
+async function fetchBiliConsoleScript(){
+  if(__biliScriptCache) return __biliScriptCache;
+  const r = await apiFetch(BILI_SCRIPT_URL, { cache:'no-store' });
+  if(!r.ok) throw new Error('无法加载同步脚本（HTTP ' + r.status + '）');
+  __biliScriptCache = await r.text();
+  return __biliScriptCache;
+}
+
+async function buildBiliConsoleScript(){
+  const tpl = await fetchBiliConsoleScript();
+  const code = BILI_PAIR_CODE || '请改成你的6位配对码';
+  return tpl.replace("const PAIR_CODE = '请改成你的6位配对码';", "const PAIR_CODE = '" + code + "';");
+}
+
+async function copyBiliConsoleScript(){
+  if(!BILI_PAIR_CODE){
+    showToast('请先点「生成配对码」','warn');
+    return;
+  }
+  let text;
+  try{
+    text = await buildBiliConsoleScript();
+  }catch(e){
+    showToast('加载脚本失败：' + e.message,'error');
+    return;
+  }
+  try{
+    await navigator.clipboard.writeText(text);
+    showToast('脚本已复制（配对码已自动填入），到 B站 控制台粘贴即可','success');
+  }catch(e){
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try{ ok = document.execCommand('copy'); }catch(_){ ok = false; }
+    document.body.removeChild(ta);
+    if(ok) showToast('脚本已复制','success');
+    else showToast('复制失败，请用「下载为 .js 文件」','warn');
+  }
+}
+
+async function downloadBiliConsoleScript(){
+  if(!BILI_PAIR_CODE){
+    showToast('请先点「生成配对码」','warn');
+    return;
+  }
+  let text;
+  try{
+    text = await buildBiliConsoleScript();
+  }catch(e){
+    showToast('加载脚本失败：' + e.message,'error');
+    return;
+  }
+  const blob = new Blob([text], {type:'text/javascript;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'bili-sync.js';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('脚本已下载：bili-sync.js','success');
+}
+
+/* 拉取浏览器推送到本机的待导入数据 */
+async function pullPendingBiliImport(){
+  const btn = document.getElementById('biliPullBtn');
+  if(btn){ btn.disabled = true; btn.textContent = '读取中...'; }
+  try{
+    const r = await apiFetch('/api/bili/pending-import', { cache:'no-store' });
+    const d = await r.json();
+    if(!d.ok || !d.exists || !d.data){
+      showToast('没有待导入数据。请先在 B站 控制台跑完同步脚本','warn');
+      return;
+    }
+    const videos = Array.isArray(d.data.videos) ? d.data.videos : [];
+    if(videos.length === 0){
+      showToast('待导入数据为空','warn');
+      return;
+    }
+    const owner = d.data.owner || '';
+    const res = applyBiliVideos(videos, owner, 'append');
+
+    let html = '✅ 已从浏览器导入 <strong>' + res.added + '</strong> 条视频到账号「' + esc(res.account.name) + '」';
+    if(res.skipped > 0) html += '（' + res.skipped + ' 条已存在，已跳过）';
+    html += '<br><span style="font-size:11px">推送时间：' + esc(d.data.receivedAt || '') + '</span>';
+    setBiliSyncResult(html, false);
+    showToast('已导入 ' + res.added + ' 条 B站视频','success');
+
+    // 导入后清掉待导入文件，避免重复导入
+    try{ await apiFetch('/api/bili/pending-import', { method:'DELETE' }); }catch(_){}
+  }catch(e){
+    showToast('读取失败：' + e.message,'error');
+  }finally{
+    if(btn){ btn.disabled = false; btn.textContent = '④ 拉取待导入数据'; }
+  }
+}
+
+async function clearPendingBiliImport(){
+  try{
+    await apiFetch('/api/bili/pending-import', { method:'DELETE' });
+    showToast('已清除待导入数据','success');
+  }catch(e){
+    showToast('清除失败：' + e.message,'error');
   }
 }
 
