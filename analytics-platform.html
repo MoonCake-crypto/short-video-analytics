@@ -1971,6 +1971,60 @@
         </div>
       </div>
 
+      <!-- ============ B站数据同步（v1.9.1） ============ -->
+      <div class="panel" style="margin-bottom:16px;border-left:3px solid var(--bili)">
+        <div class="panel-head">
+          <div class="panel-title">B站数据同步</div>
+          <div class="panel-tools">
+            <span class="chip chip-bili">官方公开接口 · 无需登录</span>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="banner info" style="margin:0 0 14px">
+            <span>B站创作者中心不提供像小红书/抖音那样的明细 Excel 导出，因此这里用<strong>视频链接自动抓取</strong>代替文件导入。只需粘贴你的视频地址，系统会自动拉取播放/点赞/投币/收藏/分享/评论/弹幕等完整数据。</span>
+          </div>
+
+          <!-- 方式一：粘贴视频链接 -->
+          <div class="field">
+            <label class="field-label">方式一：粘贴视频链接或 BV 号（每行一个，最多 50 条）</label>
+            <textarea class="input" id="biliLinksInput" rows="5" style="font-family:var(--font-mono);font-size:12px;resize:vertical" placeholder="支持以下任意格式，每行一条：&#10;BV1GJ411x7h7&#10;https://www.bilibili.com/video/BV1GJ411x7h7&#10;https://www.bilibili.com/video/BV1GJ411x7h7/?spm_id_from=xxx&#10;av80433022"></textarea>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+            <div class="field" style="margin:0">
+              <label class="field-label">归属账号</label>
+              <input class="input" id="biliSyncAccount" placeholder="如：我的B站号 · 留空自动用UP主名">
+            </div>
+            <div class="field" style="margin:0">
+              <label class="field-label">导入模式</label>
+              <select class="select" id="biliSyncMode">
+                <option value="append">追加（保留已有数据）</option>
+                <option value="replace">替换同账号旧数据</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary" style="width:100%;justify-content:center" id="biliSyncBtn" onclick="syncBiliByLinks()">抓取并导入</button>
+
+          <div style="height:1px;background:var(--border);margin:18px 0"></div>
+
+          <!-- 方式二：按 UID 拉全部投稿 -->
+          <div class="field">
+            <label class="field-label">方式二：按 UID 自动拉取全部投稿（需 B站 风控放行，失败时请用方式一）</label>
+            <div style="display:flex;gap:8px">
+              <input class="input" id="biliSyncMid" type="number" placeholder="你的 B站 UID（个人主页 URL 末尾数字）" style="flex:1">
+              <select class="select" id="biliSyncPages" style="width:120px">
+                <option value="1">最近 30 条</option>
+                <option value="2">最近 60 条</option>
+                <option value="3">最近 90 条</option>
+              </select>
+              <button class="btn btn-sm" id="biliUidBtn" onclick="syncBiliByUid()">拉取</button>
+            </div>
+          </div>
+
+          <!-- 结果区 -->
+          <div id="biliSyncResult" style="display:none;margin-top:14px"></div>
+        </div>
+      </div>
+
       <div class="grid-2">
         <!-- 文件导入 -->
         <div class="panel">
@@ -2055,6 +2109,7 @@
                 <select class="select" id="manualPlatform">
                   <option value="XHS">小红书</option>
                   <option value="DY">抖音</option>
+                  <option value="BILI">B站</option>
                 </select>
               </div>
             </div>
@@ -2204,6 +2259,7 @@
           <div style="margin-top:14px">
             <button class="btn btn-sm btn-ghost" onclick="downloadTemplate()">下载 CSV 模板</button>
             <button class="btn btn-sm btn-ghost" onclick="downloadXlsxTemplate()">下载 XLSX 模板</button>
+            <button class="btn btn-sm btn-ghost" onclick="downloadBiliTemplate()" title="含B站独有字段：投币数、弹幕数、BV号">下载 B站 CSV 模板</button>
           </div>
         </div>
       </div>
@@ -8782,7 +8838,11 @@ const COLUMN_MAP = {
   '涨粉':'follows','新增粉丝':'follows',
   '分享':'shares','转发':'shares','分享数':'shares','转发数':'shares','shares':'shares',
   '人均观看时长':'watchtime','观看时长':'watchtime',
-  '弹幕':'danmaku',
+  '弹幕':'danmaku','弹幕数':'danmaku','danmaku':'danmaku',
+  /* B站独有字段（v1.9.1） */
+  'BV号':'bvid','bvid':'bvid','BV':'bvid','视频号':'bvid',
+  '投币':'coins','投币数':'coins','coins':'coins',
+  '时长':'duration','时长秒':'duration','duration':'duration',
   '互动率':'engagement','engagement':'engagement',
   '完播率':'completion','completion':'completion',
   /* 账号字段 */
@@ -9698,6 +9758,285 @@ function addManualContent(){
   if(item.exposure > 0) bits.push('转化率 ' + (item.views / item.exposure * 100).toFixed(1) + '%');
   if(item.format) bits.push(item.format);
   showToast(`已添加内容"${title}"，互动率 ${item.engagement}%` + (bits.length ? '（' + bits.join(' · ') + '）' : ''),'success');
+}
+
+/* ============ B站数据同步（v1.9.1） ============ */
+/* B站没有后台 CSV 导出，改用公开接口抓取。两条路：
+   ① 粘贴视频链接/BV号 → /api/bili/batch-videos 批量抓详情（稳定）
+   ② 填 UID → /api/bili/up-videos 拉投稿列表（依赖 WBI 签名，可能被风控） */
+
+/* 从各种格式里提取 BV 号：纯BV / 完整URL / av号 */
+function extractBvids(text){
+  const out = [];
+  const seen = new Set();
+  const lines = String(text || '').split(/[\r\n,，;；\s]+/);
+  lines.forEach(raw => {
+    const s = String(raw || '').trim();
+    if(!s) return;
+    /* 优先 BV 号（BV + 10 位字母数字） */
+    let m = s.match(/[Bb][Vv]([A-Za-z0-9]{10})/);
+    if(m){
+      const bv = 'BV' + m[1];
+      if(!seen.has(bv)){ seen.add(bv); out.push(bv); }
+      return;
+    }
+    /* av 号：后端会转成 avXXXX 形式再查，但 view 接口支持 aid */
+    m = s.match(/[Aa][Vv](\d+)/);
+    if(m){
+      const av = 'av' + m[1];
+      if(!seen.has(av)){ seen.add(av); out.push(av); }
+    }
+  });
+  return out;
+}
+
+function setBiliSyncResult(html, isError){
+  const box = document.getElementById('biliSyncResult');
+  if(!box) return;
+  box.style.display = 'block';
+  box.innerHTML = '<div class="banner ' + (isError ? 'warn' : 'info') + '" style="margin:0">' + html + '</div>';
+}
+
+/* 把抓到的 B站视频写入内容库 */
+function applyBiliVideos(videos, accountNameOverride, mode){
+  if(!videos || !videos.length) return { added:0, account:null };
+  const modeVal = mode || 'append';
+  let account = null;
+
+  /* 决定归属账号：优先用用户填的，否则用视频的 UP 主名 */
+  const wantName = String(accountNameOverride || '').trim();
+  const ownerName = String(videos[0].owner || '').trim();
+  const useName = wantName || ownerName || 'B站账号';
+
+  /* 找已有账号（bili 平台 + 同名） */
+  account = ACCOUNTS.find(a => {
+    if(normPlatform(a.platform) !== 'bili') return false;
+    const an = String(a.name || '').trim();
+    return an === useName || an === ('@' + useName) || ('@' + an) === useName;
+  });
+
+  if(!account){
+    const newId = uid('acc');
+    account = {
+      id: newId,
+      name: useName,
+      handle: '@' + useName.replace(/\s/g, ''),
+      platform: 'bili',
+      followers: 0,
+      growth: '0%',
+      health: 0,
+      status: 'online',
+      lastSyncDate: localDateStr()
+    };
+    ACCOUNTS.push(account);
+  } else {
+    account.lastSyncDate = localDateStr();
+  }
+
+  /* 替换模式：先清掉该账号下的旧 B站 内容 */
+  if(modeVal === 'replace'){
+    CONTENT_LIST = CONTENT_LIST.filter(c => !contentBelongs(c, account));
+  }
+
+  const existingBv = new Set(
+    CONTENT_LIST.filter(c => c.bvid).map(c => String(c.bvid))
+  );
+
+  let added = 0, skipped = 0;
+  videos.forEach(v => {
+    const bvid = String(v.bvid || '');
+    if(bvid && existingBv.has(bvid)){ skipped++; return; }
+    const views = Number(v.view) || 0;
+    const likes = Number(v.like) || 0;
+    const comments = Number(v.reply) || 0;
+    const shares = Number(v.share) || 0;
+    const collects = Number(v.favorite) || 0;
+    const coins = Number(v.coin) || 0;
+    const danmaku = Number(v.danmaku) || 0;
+    /* B站互动口径：(点赞+投币+收藏+评论+分享) / 播放 × 100，投币计入（B站特有） */
+    const engagement = views > 0
+      ? parseFloat(((likes + coins + collects + comments + shares) / views * 100).toFixed(2))
+      : 0;
+
+    CONTENT_LIST.push({
+      title: String(v.title || '无标题'),
+      account: '@' + account.name,
+      accountId: account.id,
+      platform: 'BILI',
+      time: String(v.pubdate || ''),
+      views: views,
+      exposure: 0,
+      likes: likes,
+      comments: comments,
+      shares: shares,
+      collects: collects,
+      coins: coins,
+      danmaku: danmaku,
+      format: '视频',
+      completion: 0,
+      engagement: engagement,
+      bvid: bvid,
+      duration: Number(v.duration) || 0,
+      owner: String(v.owner || ''),
+      url: bvid ? ('https://www.bilibili.com/video/' + bvid) : ''
+    });
+    if(bvid) existingBv.add(bvid);
+    added++;
+  });
+
+  dataSource = 'imported';
+  refreshAllData();
+  updateImportPageStatus();
+  saveState();
+  return { added: added, skipped: skipped, account: account };
+}
+
+/* 方式一：粘贴链接批量抓取 */
+async function syncBiliByLinks(){
+  const input = document.getElementById('biliLinksInput');
+  const btn = document.getElementById('biliSyncBtn');
+  const bvids = extractBvids(input ? input.value : '');
+  if(bvids.length === 0){
+    showToast('没识别到有效的 BV 号或视频链接，请检查格式','warn');
+    return;
+  }
+  if(btn){ btn.disabled = true; btn.textContent = '抓取中...'; }
+  setBiliSyncResult('正在抓取 ' + bvids.length + ' 条视频，请稍候（每条约 0.4 秒）...', false);
+  try{
+    const r = await apiFetch('/api/bili/batch-videos', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ bvids: bvids })
+    });
+    const data = await r.json();
+    if(!data.ok){
+      setBiliSyncResult('抓取失败：' + esc(data.error || '未知错误'), true);
+      showToast('B站抓取失败','error');
+      return;
+    }
+    const videos = Array.isArray(data.items) ? data.items : [];
+    if(videos.length === 0){
+      setBiliSyncResult('没有抓到任何视频。失败的编号：' + esc((data.errors || []).join(', ') || '无') + '<br>可能原因：视频已删除、BV 号有误，或 B站 临时限流。', true);
+      return;
+    }
+    const acctOverride = (document.getElementById('biliSyncAccount') || {}).value || '';
+    const mode = (document.getElementById('biliSyncMode') || {}).value || 'append';
+    const res = applyBiliVideos(videos, acctOverride, mode);
+
+    let html = '✅ 成功导入 <strong>' + res.added + '</strong> 条视频到账号「' + esc(res.account.name) + '」';
+    if(res.skipped > 0) html += '（' + res.skipped + ' 条已存在，已跳过）';
+    if(data.errors && data.errors.length > 0){
+      html += '<br>⚠ 以下 ' + data.errors.length + ' 条抓取失败：' + esc(data.errors.join(', '));
+    }
+    html += '<br><span style="font-size:11px">提示：可到「内容分析」页查看这些视频的表现，或到「评论舆情」页分析单条视频的评论区。</span>';
+    setBiliSyncResult(html, false);
+    showToast('已导入 ' + res.added + ' 条 B站视频','success');
+    if(input) input.value = '';
+  }catch(e){
+    setBiliSyncResult('抓取失败：' + esc(e.message) + '<br>请确认本地服务已启动（双击「启动数据分析平台.bat」）。', true);
+    showToast('抓取失败：' + e.message,'error');
+  } finally {
+    if(btn){ btn.disabled = false; btn.textContent = '抓取并导入'; }
+  }
+}
+
+/* 方式二：按 UID 拉全部投稿（WBI 签名；可能被风控） */
+async function syncBiliByUid(){
+  const midEl = document.getElementById('biliSyncMid');
+  const pagesEl = document.getElementById('biliSyncPages');
+  const btn = document.getElementById('biliUidBtn');
+  const mid = parseInt((midEl || {}).value, 10);
+  const pages = parseInt((pagesEl || {}).value, 10) || 1;
+  if(!mid || mid <= 0){
+    showToast('请填写你的 B站 UID（个人主页 URL 末尾的数字）','warn');
+    return;
+  }
+  if(btn){ btn.disabled = true; btn.textContent = '拉取中...'; }
+  setBiliSyncResult('正在拉取 UID ' + mid + ' 的投稿列表（' + pages + ' 页）...', false);
+  try{
+    const allVideos = [];
+    let blocked = false, reason = '', total = 0;
+    for(let pn = 1; pn <= pages; pn++){
+      const r = await apiFetch('/api/bili/up-videos?mid=' + mid + '&pn=' + pn + '&ps=30', { cache:'no-store' });
+      const data = await r.json();
+      if(!data.ok){
+        blocked = !!data.blocked;
+        reason = data.reason || data.error || '未知原因';
+        break;
+      }
+      const list = Array.isArray(data.items) ? data.items : [];
+      total = data.total || list.length;
+      if(list.length === 0) break;
+      /* 投稿列表只有 bvid/play/created，没有完整互动数据 → 用 batch-videos 补全 */
+      allVideos.push(...list);
+      if(list.length < 30) break;
+      /* 页间间隔，降低被风控概率 */
+      if(pn < pages) await new Promise(res => setTimeout(res, 600));
+    }
+
+    if(blocked){
+      setBiliSyncResult(
+        '<strong>B站风控拦截了投稿列表接口</strong>（这是 B站 对未登录请求的限制，不是平台 bug）。<br><br>' +
+        '原因：' + esc(reason) + '<br><br>' +
+        '<strong>请改用方式一</strong>：打开你的 B站 个人主页 → 逐条复制视频链接（或用浏览器插件批量复制）→ 粘贴到上方框里。方式一已实测稳定可用。',
+        true);
+      showToast('B站风控拦截，请改用粘贴链接方式','warn');
+      return;
+    }
+
+    if(allVideos.length === 0){
+      setBiliSyncResult('该 UID 下没有拉到视频（UID 是否有误？）', true);
+      return;
+    }
+
+    /* 用 bvids 批量补全完整互动数据 */
+    const bvids = allVideos.map(v => v.bvid).filter(Boolean);
+    setBiliSyncResult('已拉到 ' + bvids.length + ' 条视频，正在补全互动数据...', false);
+    const r2 = await apiFetch('/api/bili/batch-videos', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ bvids: bvids })
+    });
+    const d2 = await r2.json();
+    const videos = (d2.ok && Array.isArray(d2.items)) ? d2.items : [];
+    if(videos.length === 0){
+      setBiliSyncResult('拉到了列表但补全详情失败（可能被限流），请稍后重试或改用方式一。', true);
+      return;
+    }
+
+    const acctOverride = (document.getElementById('biliSyncAccount') || {}).value || '';
+    const mode = (document.getElementById('biliSyncMode') || {}).value || 'append';
+    const res = applyBiliVideos(videos, acctOverride, mode);
+
+    let html = '✅ 从 UID ' + mid + ' 拉取并导入 <strong>' + res.added + '</strong> 条视频，归属账号「' + esc(res.account.name) + '」';
+    if(res.skipped > 0) html += '（' + res.skipped + ' 条已存在，已跳过）';
+    if(total > allVideos.length) html += '<br>该账号共有约 ' + total + ' 条投稿，本次拉取了最近 ' + allVideos.length + ' 条。要更多请重复拉取或调大页数。';
+    setBiliSyncResult(html, false);
+    showToast('已导入 ' + res.added + ' 条 B站视频','success');
+  }catch(e){
+    setBiliSyncResult('拉取失败：' + esc(e.message), true);
+    showToast('拉取失败：' + e.message,'error');
+  } finally {
+    if(btn){ btn.disabled = false; btn.textContent = '拉取'; }
+  }
+}
+
+/* B站专用 CSV 模板（v1.9.1）：B站独有字段——投币、弹幕、BV号 */
+function downloadBiliTemplate(){
+  const header = 'BV号,标题,账号,发布时间,播放量,点赞数,投币数,收藏数,分享数,评论数,弹幕数,时长秒';
+  const rows = [
+    'BV1GJ411x7h7,示例视频标题,@我的B站号,2026-11-01 20:00,10862,29821,12957,15694,5081,2412,1521,213',
+    'BV1xx411c7mD,第二条示例,@我的B站号,2026-11-05 18:30,56250,2788,410,1285,292,897,1290,180'
+  ];
+  const csv = header + '\n' + rows.join('\n') + '\n';
+  const blob = new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'bilibili_template.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('B站 CSV 模板已下载（含投币/弹幕/BV号列）','success');
 }
 
 function clearAllData(){
