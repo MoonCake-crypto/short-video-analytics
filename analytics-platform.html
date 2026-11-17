@@ -1205,28 +1205,9 @@
 
       <!-- KPI 卡片 -->
       <div class="kpi-grid">
-        <div class="kpi-card" style="--accent:var(--xhs)">
-          <div class="kpi-label">
-            <span class="status-dot online"></span>
-            总粉丝数 · XHS
-          </div>
-          <div class="kpi-value num" id="kpiFollowersXHS">—</div>
-          <div class="kpi-foot">
-            <span class="kpi-delta up" id="kpiDeltaXHS">—</span>
-            <span class="num" style="color:var(--text-muted)" id="kpiFollowersXHSFoot">0 个账号</span>
-          </div>
-        </div>
-        <div class="kpi-card" style="--accent:var(--dy)">
-          <div class="kpi-label">
-            <span class="status-dot online"></span>
-            总粉丝数 · DOUYIN
-          </div>
-          <div class="kpi-value num" id="kpiFollowersDY">—</div>
-          <div class="kpi-foot">
-            <span class="kpi-delta up" id="kpiDeltaDY">—</span>
-            <span class="num" style="color:var(--text-muted)" id="kpiFollowersDYFoot">0 个账号</span>
-          </div>
-        </div>
+        <!-- v1.9.4：平台粉丝卡改为动态生成（小红书 / 抖音 / B站 …），
+             原先写死两张卡（XHS/DY），B站 账号的粉丝数在任何地方都看不到。 -->
+        <div id="platformKpiCards" style="display:contents"></div>
         <div class="kpi-card" style="--accent:var(--success)">
           <div class="kpi-label">平均互动率</div>
           <div class="kpi-value num" id="kpiEngagement">—</div>
@@ -1259,6 +1240,7 @@
             <div class="panel-tools">
               <span class="chip chip-xhs">小红书</span>
               <span class="chip chip-dy">抖音</span>
+              <span class="chip chip-bili">B站</span>
             </div>
           </div>
           <div class="panel-body">
@@ -1370,7 +1352,9 @@
           <div class="panel-head">
             <div class="panel-title">内容效果漏斗 · 30天</div>
             <div class="panel-tools">
+              <span class="chip chip-xhs">小红书</span>
               <span class="chip chip-dy">抖音</span>
+              <span class="chip chip-bili">B站</span>
             </div>
           </div>
           <div class="panel-body">
@@ -2323,7 +2307,7 @@
         <div class="panel kpi-card">
           <div class="kpi-label">账号总数</div>
           <div class="kpi-value" id="teamKpiAccounts">0</div>
-          <div class="kpi-sub">小红书 <span id="teamKpiXhsCount">0</span> · 抖音 <span id="teamKpiDyCount">0</span></div>
+          <div class="kpi-sub" id="teamKpiPlatformBreakdown">暂无账号</div>
         </div>
         <div class="panel kpi-card">
           <div class="kpi-label">总粉丝量</div>
@@ -3704,13 +3688,80 @@ function getFilteredContentList(){
   return filterByTimeRange(base);
 }
 
+/* v1.9.4：平台粉丝卡动态渲染。
+   原来写死 XHS / DY 两张卡并只统计这两个平台，B站 账号的粉丝数无处显示。
+   现在按「账号里实际出现的平台」生成卡片，新增平台自动出现。 */
+const PLATFORM_KPI_META = {
+  xhs:  { accent:'var(--xhs)',  label:'小红书',  tag:'XHS'  },
+  dy:   { accent:'var(--dy)',   label:'抖音',    tag:'DOUYIN' },
+  bili: { accent:'var(--bili)', label:'B站',     tag:'BILI' }
+};
+let __platformKpiCache = [];
+
+function renderPlatformKpiCards(accs){
+  const host = document.getElementById('platformKpiCards');
+  if(!host) return;
+  /* 统计每个平台的账号（只统计存在的平台，顺序固定 xhs→dy→bili→其他） */
+  const order = ['xhs','dy','bili'];
+  const extra = [];
+  accs.forEach(a => {
+    const k = normPlatform(a.platform);
+    if(!order.includes(k) && k !== 'other' && !extra.includes(k)) extra.push(k);
+  });
+  const keys = order.concat(extra).filter(k => accs.some(a => normPlatform(a.platform) === k));
+  /* 没有任何账号时，也要显示小红书/抖音两张空卡（保持界面一致） */
+  if(keys.length === 0){ keys.push('xhs','dy'); }
+
+  const sig = keys.join(',');
+  if(sig !== __platformKpiCache.join(',')){
+    __platformKpiCache = keys.slice();
+    host.innerHTML = keys.map((k, i) => {
+      const meta = PLATFORM_KPI_META[k] || { accent:'var(--accent)', label: platformLabel(k), tag: String(k).toUpperCase() };
+      const fid = 'kpiFollowers_' + k;
+      const did = 'kpiDelta_' + k;
+      const nid = 'kpiFoot_' + k;
+      return '<div class="kpi-card" style="--accent:' + meta.accent + '">' +
+        '<div class="kpi-label"><span class="status-dot online"></span>总粉丝数 · ' + esc(meta.tag) + '</div>' +
+        '<div class="kpi-value num" id="' + fid + '">—</div>' +
+        '<div class="kpi-foot">' +
+          '<span class="kpi-delta up" id="' + did + '">—</span>' +
+          '<span class="num" style="color:var(--text-muted)" id="' + nid + '">0 个账号</span>' +
+        '</div></div>';
+    }).join('');
+  }
+
+  const el = id => document.getElementById(id);
+  keys.forEach(k => {
+    const list = accs.filter(a => normPlatform(a.platform) === k);
+    const followers = list.reduce((s,a)=>s+(Number(a.followers)||0),0);
+    const growth = weightedGrowthOf(list);
+    const fEl = el('kpiFollowers_' + k);
+    if(fEl) fEl.textContent = followers.toLocaleString();
+    const dEl = el('kpiDelta_' + k);
+    if(dEl) dEl.textContent = growth === null ? '—'
+      : (growth >= 0 ? '▲ ' : '▼ ') + Math.abs(growth).toFixed(1) + '%';
+    const nEl = el('kpiFoot_' + k);
+    if(nEl) nEl.textContent = list.length + ' 个账号';
+  });
+}
+
+/* 按粉丝数加权算整体增长率（百分比不可直接相加） */
+function weightedGrowthOf(list){
+  const withF = (list || []).filter(a => (Number(a.followers)||0) > 0);
+  const base = withF.reduce((s,a)=>s+(Number(a.followers)||0),0);
+  if(!base) return null;
+  const acc = withF.reduce((s,a)=>{
+    const g = parseFloat(String(a.growth||'0').replace(/[^-\d.]/g,''));
+    return s + (isNaN(g) ? 0 : g) * (Number(a.followers)||0);
+  },0);
+  return acc / base;
+}
+
 function updateAllKPIs(){
   const accs = getFilteredAccounts();
   const contents = getFilteredContentList();
 
   /* 总览页 KPI */
-  const xhsFollowers = accs.filter(a=>a.platform==='xhs').reduce((s,a)=>s+(a.followers||0),0);
-  const dyFollowers = accs.filter(a=>a.platform==='dy').reduce((s,a)=>s+(a.followers||0),0);
   const totalEng = contents.length > 0
     ? (contents.reduce((s,c)=>s+(c.engagement||0),0)/contents.length).toFixed(2)
     : '0.00';
@@ -3719,32 +3770,15 @@ function updateAllKPIs(){
     ? (completions.reduce((s,c)=>s+c.completion,0)/completions.length).toFixed(1)
     : '0.0';
 
+  /* 平台粉丝卡：动态按平台渲染（含 B站） */
+  renderPlatformKpiCards(accs);
+
   const el = id => document.getElementById(id);
-  if(el('kpiFollowersXHS')) el('kpiFollowersXHS').textContent = xhsFollowers.toLocaleString();
-  if(el('kpiFollowersDY')) el('kpiFollowersDY').textContent = dyFollowers.toLocaleString();
   if(el('kpiEngagement')) el('kpiEngagement').textContent = contents.length ? totalEng + '%' : '—';
   if(el('kpiCompletion')) el('kpiCompletion').textContent = completions.length ? avgComp + '%' : '—';
   /* A6：均值必须带样本量，否则「完播率 42.6%」代表几条内容无从判断 */
   if(el('kpiEngN')) el('kpiEngN').textContent = '样本 ' + contents.length + ' 条';
   if(el('kpiCompN')) el('kpiCompN').textContent = '样本 ' + completions.length + ' 条（仅有完播率的）';
-  if(el('kpiFollowersXHSFoot')) el('kpiFollowersXHSFoot').textContent = accs.filter(a=>a.platform==='xhs').length + ' 个账号';
-  if(el('kpiFollowersDYFoot')) el('kpiFollowersDYFoot').textContent = accs.filter(a=>a.platform==='dy').length + ' 个账号';
-  /* 变化率：百分比不可相加。改为按粉丝数加权，几何上等价于「整体粉丝增长率」 */
-  /* M1: KPI delta 从账号 growth 加权计算，无数据时显示"—" */
-  const weightedGrowth = list => {
-    const withF = list.filter(a => (a.followers||0) > 0);
-    const base = withF.reduce((s,a)=>s+(a.followers||0),0);
-    if(!base) return null;
-    const acc = withF.reduce((s,a)=>{
-      const g = parseFloat(String(a.growth||'0').replace(/[^-\d.]/g,''));
-      return s + (isNaN(g) ? 0 : g) * (a.followers||0);
-    },0);
-    return acc / base;
-  };
-  const xhsGrowth = weightedGrowth(accs.filter(a=>a.platform==='xhs'));
-  const dyGrowth = weightedGrowth(accs.filter(a=>a.platform==='dy'));
-  if(el('kpiDeltaXHS')) el('kpiDeltaXHS').textContent = xhsGrowth === null ? '—' : (xhsGrowth >= 0 ? '▲ ' : '▼ ') + Math.abs(xhsGrowth).toFixed(1) + '%';
-  if(el('kpiDeltaDY')) el('kpiDeltaDY').textContent = dyGrowth === null ? '—' : (dyGrowth >= 0 ? '▲ ' : '▼ ') + Math.abs(dyGrowth).toFixed(1) + '%';
   /* 互动率/完播率 delta：无真实行业基线数据时显示"—"，避免伪造对比 */
   if(el('kpiDeltaEng')) el('kpiDeltaEng').textContent = '—';
   if(el('kpiDeltaComp')) el('kpiDeltaComp').textContent = '—';
@@ -3884,12 +3918,18 @@ function renderAccountDetailPanel(){
 
   /* 填充基本信息 */
   panel.style.display = 'block';
-  const isXHS = acct.platform === 'xhs';
+  /* v1.9.4：此前是 `isXHS ? 小红书 : 抖音` 二选一，导致 B站 账号被显示成「抖音」。
+     统一走 platMeta/platformLabel，新增平台自动正确。 */
+  const pm = platMeta(acct.platform);
   document.getElementById('adpAvatar').textContent = acct.name?.[0] || '?';
-  document.getElementById('adpAvatar').style.background = isXHS ? 'var(--grad-xhs)' : 'var(--grad-dy)';
-  document.getElementById('adpAvatar').style.color = isXHS ? '#fff' : '#fff';
+  document.getElementById('adpAvatar').style.background = pm.grad;
+  document.getElementById('adpAvatar').style.color = pm.color || '#fff';
   document.getElementById('adpName').textContent = '@' + acct.name;
-  document.getElementById('adpMeta').textContent = `${isXHS?'小红书':'抖音'} · ${acct.status==='online'?'正常':'异常'} · ${acct.handle||''}`;
+  const statusZh = acct.status==='online' ? '正常'
+                 : acct.status==='warn' ? '警告'
+                 : acct.status==='offline' ? '离线' : '未授权';
+  document.getElementById('adpMeta').textContent =
+    `${platformLabel(acct.platform)} · ${statusZh} · ${acct.handle||''}`;
 
   /* 填充 KPI */
   const kpi = acct.__kpi || {};
@@ -4030,15 +4070,22 @@ function validateDataConsistency(){
     issues.push({sev:SEV.FATAL, mod:'global', type:'stale_current', msg:`currentAccount=${currentAccount} 指向已删除的账号`});
   }
 
-  /* --- F. KPI 与数据源一致性 --- */
+  /* --- F. KPI 与数据源一致性 ---
+     v1.9.4：平台粉丝卡改为动态 id（kpiFollowers_<platform>），
+     逐个平台核对，而不是只查写死的 XHS。 */
   const accs = currentAccount===null ? ACCOUNTS : ACCOUNTS.filter(a=>a.id===currentAccount);
   const contents = currentAccount===null ? CONTENT_LIST : getFilteredContent();
-  const expXHS = accs.filter(a=>a.platform==='xhs').reduce((s,a)=>s+(a.followers||0),0);
   const el = id=>document.getElementById(id);
-  if(el('kpiFollowersXHS')){
-    const domVal = parseInt(el('kpiFollowersXHS').textContent.replace(/[^0-9]/g,''))||0;
-    if(domVal!==expXHS) issues.push({sev:SEV.WARN, mod:'kpi', type:'kpi_mismatch', msg:`KPI总粉丝XHS(${domVal}) 与计算值(${expXHS}) 不一致`});
-  }
+  ['xhs','dy','bili'].forEach(pk => {
+    const domEl = el('kpiFollowers_' + pk);
+    if(!domEl) return;
+    const expVal = accs.filter(a=>normPlatform(a.platform)===pk).reduce((s,a)=>s+(Number(a.followers)||0),0);
+    const domVal = parseInt(String(domEl.textContent).replace(/[^0-9]/g,''))||0;
+    if(domVal !== expVal){
+      issues.push({sev:SEV.WARN, mod:'kpi', type:'kpi_mismatch',
+        msg:`KPI总粉丝 ${pk.toUpperCase()}(${domVal}) 与计算值(${expVal}) 不一致`});
+    }
+  });
 
   /* --- G. 导出历史一致性 --- */
   EXPORT_HISTORY.forEach(e=>{
@@ -4606,8 +4653,10 @@ function buildExportPayload(cfg){
   const wantTag = !!dims.tag;
 
   let accts = ACCOUNTS.slice();
-  if(scope === 'xhs') accts = accts.filter(a=>a.platform==='xhs');
-  else if(scope === 'dy') accts = accts.filter(a=>a.platform==='dy');
+  /* v1.9.4：按平台筛选走 normPlatform，支持 xhs / dy / bili 及未来平台 */
+  if(scope && scope !== 'all'){
+    accts = accts.filter(a => normPlatform(a.platform) === scope);
+  }
 
   /* C3：此前按 handle 集合过滤，没有 handle 的账号，其内容永远导不出去。
      现在改用内容↔账号关联判定；「全部账号」范围下还保留无法归属任何账号的孤儿内容，
@@ -4824,7 +4873,7 @@ function createExportTask(cfg){
   if(totalRows === 0){ showToast('所选范围内没有数据可导出','warn'); return; }
 
   const ts = localDateStr();
-  const scopeLabel = scope==='xhs' ? '小红书' : scope==='dy' ? '抖音' : '全部账号';
+  const scopeLabel = (scope && scope !== 'all') ? platformLabel(scope) : '全部账号';
   const baseName = `数据导出_${scopeLabel}_${ts}`;
   let blob, fileName, sizeKB;
 
@@ -5133,10 +5182,13 @@ document.addEventListener('echarts-failed', ()=>{
 // 播放曝光趋势（含预测）
 function chartGrowthOption(){
   /* 优先用 __timeseries.views + watches（曝光/播放趋势），其次从 CONTENT_LIST 按日期聚合 */
+  /* v1.9.4：按平台动态聚合。
+     原实现只有 xhsActual/dyActual 两条线，且 fallback 分支把
+     「非 XHS 的一切」（包括 BILI）都算进抖音 —— B站 数据被当成抖音画出来。
+     现在返回 byPlatform: { xhs:[...], dy:[...], bili:[...] }，新增平台自动出现。 */
   function getGrowthData(){
     const accs = getFilteredAccounts();
-    /* 多账号：按 platform 汇总各自的总曝光 */
-    const xhsActual = []; const dyActual = []; const dates = new Set();
+    const dates = new Set();
     accs.forEach(a => {
       const ts = a.__timeseries || {};
       if(ts.views){ Object.keys(ts.views).forEach(d => dates.add(d)); }
@@ -5144,33 +5196,39 @@ function chartGrowthOption(){
     });
     const sortedDates = [...dates].sort();
     if(sortedDates.length > 0){
-      sortedDates.forEach(d => {
-        let x = 0, y = 0;
+      const byPlatform = {};
+      sortedDates.forEach((d, idx) => {
         accs.forEach(a => {
           const ts = a.__timeseries || {};
           const v = (ts.views?.[d] || 0) + (ts.watches?.[d] || 0);
-          if(a.platform === 'xhs') x += v; else y += v;
+          if(!v) return;
+          const k = normPlatform(a.platform);
+          if(!byPlatform[k]) byPlatform[k] = new Array(sortedDates.length).fill(0);
+          byPlatform[k][idx] += v;
         });
-        xhsActual.push(x); dyActual.push(y);
       });
-      return {dates: sortedDates.map(d => d.slice(5)), xhsActual, dyActual, hasTs:true};
+      return { dates: sortedDates.map(d => d.slice(5)), byPlatform, hasTs:true };
     }
-    /* fallback: 从 CONTENT_LIST 按日期聚合 */
+    /* fallback: 从 CONTENT_LIST 按日期聚合（按平台分开，不再混进抖音） */
     const contents = getFilteredContentList();
     if(contents.length > 0){
-      const byDateXHS = {}, byDateDY = {};
+      const byPlatformRaw = {};
       contents.forEach(c => {
         const date = (c.time || '').slice(0,10);
-        if(!date) return;
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
         dates.add(date);
-        if(c.platform === 'XHS') byDateXHS[date] = (byDateXHS[date]||0) + (c.views||0);
-        else byDateDY[date] = (byDateDY[date]||0) + (c.views||0);
+        const k = normPlatform(c.platform);
+        if(!byPlatformRaw[k]) byPlatformRaw[k] = {};
+        byPlatformRaw[k][date] = (byPlatformRaw[k][date]||0) + (Number(c.views)||0);
       });
       const sorted = [...dates].sort();
+      const byPlatform = {};
+      Object.keys(byPlatformRaw).forEach(k => {
+        byPlatform[k] = sorted.map(d => byPlatformRaw[k][d] || 0);
+      });
       return {
         dates: sorted.map(d => d.slice(5)),
-        xhsActual: sorted.map(d => byDateXHS[d]||0),
-        dyActual: sorted.map(d => byDateDY[d]||0),
+        byPlatform,
         hasTs: false
       };
     }
@@ -5184,21 +5242,29 @@ function chartGrowthOption(){
   if(!real){
     return {title:{text:'暂无时间序列数据',textStyle:{color:'#a09a86',fontSize:13},left:'center',top:'center'},series:[]};
   }
-  const { xhsActual, dyActual } = real;
-  /* 用真实数据，不伪造预测线。单平台时只画有数据的那条 */
-  const xhsHasData = xhsActual.some(v => v > 0);
-  const dyHasData = dyActual.some(v => v > 0);
+  const { byPlatform, dates } = real;
+  /* v1.9.4：按平台动态生成系列（含 B站），不再写死小红书/抖音两条线 */
+  const SERIES_COLORS = {
+    xhs:  { line:'#ff2c5e', area0:'rgba(255,44,94,0.25)',  area1:'rgba(255,44,94,0)' },
+    dy:   { line:'#25f4ee', area0:'rgba(37,244,238,0.20)', area1:'rgba(37,244,238,0)' },
+    bili: { line:'#e0608c', area0:'rgba(224,96,140,0.22)', area1:'rgba(224,96,140,0)' },
+  };
+  const FALLBACK_COLOR = { line:'#8e8670', area0:'rgba(142,134,112,0.18)', area1:'rgba(142,134,112,0)' };
   const series = [];
-  if(xhsHasData){
-    series.push({ name:'小红书',type:'line',smooth:true,symbol:'none',
-      data:xhsActual,lineStyle:{width:2.5,color:'#ff2c5e'},
-      areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(255,44,94,0.25)'},{offset:1,color:'rgba(255,44,94,0)'}])} });
-  }
-  if(dyHasData){
-    series.push({ name:'抖音',type:'line',smooth:true,symbol:'none',
-      data:dyActual,lineStyle:{width:2.5,color:'#25f4ee'},
-      areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(37,244,238,0.20)'},{offset:1,color:'rgba(37,244,238,0)'}])} });
-  }
+  Object.keys(byPlatform || {}).forEach(k => {
+    const arr = byPlatform[k];
+    if(!arr || !arr.some(v => v > 0)) return;
+    const c = SERIES_COLORS[k] || FALLBACK_COLOR;
+    series.push({
+      name: platformLabel(k),
+      type:'line', smooth:true, symbol:'none',
+      data: arr,
+      lineStyle:{width:2.5,color:c.line},
+      areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[
+        {offset:0,color:c.area0},{offset:1,color:c.area1}
+      ])}
+    });
+  });
   if(series.length === 0){
     return _emptyChart('暂无趋势数据');
   }
@@ -5337,7 +5403,10 @@ function renderTop5Content(){
     const views = c.views || 0;
     const likePct = views > 0 ? ((likes / views) * 100).toFixed(1) : '0.0';
     const acctObj = ACCOUNTS.find(a => contentBelongs(c, a));
-    const platform = (c.platform || (acctObj?.platform === 'dy' ? 'DY' : 'XHS')).toUpperCase();
+    /* v1.9.4：平台标签统一走 platMeta；原先 fallback 到 XHS，
+       B站 内容（platform 缺失时）会被标成小红书。 */
+    const pmTop = platMeta(c.platform || (acctObj ? acctObj.platform : ''));
+    const platform = pmTop.tag;
     const thumbIcon = icons[idx % icons.length];
     return `
       <div class="content-row" style="${idx === top5.length-1 ? 'border-bottom:none' : ''}">
@@ -5714,13 +5783,29 @@ function renderTeamPage(){
   const el = id => document.getElementById(id);
 
   /* KPI */
-  const xhsCount = ACCOUNTS.filter(a=>a.platform==='xhs').length;
-  const dyCount = ACCOUNTS.filter(a=>a.platform==='dy').length;
-  const totalFollowers = ACCOUNTS.reduce((s,a)=>s+(a.followers||0),0);
+  const totalFollowers = ACCOUNTS.reduce((s,a)=>s+(Number(a.followers)||0),0);
   const avgEng = contents.length ? (contents.reduce((s,c)=>s+(c.engagement||0),0)/contents.length).toFixed(2) : '0.00';
   if(el('teamKpiAccounts')) el('teamKpiAccounts').textContent = ACCOUNTS.length;
-  if(el('teamKpiXhsCount')) el('teamKpiXhsCount').textContent = xhsCount;
-  if(el('teamKpiDyCount')) el('teamKpiDyCount').textContent = dyCount;
+  /* v1.9.4：平台构成改为动态统计（含 B站），不再写死「小红书 N · 抖音 N」 */
+  if(el('teamKpiPlatformBreakdown')){
+    if(ACCOUNTS.length === 0){
+      el('teamKpiPlatformBreakdown').textContent = '暂无账号';
+    } else {
+      const cnt = {};
+      ACCOUNTS.forEach(a => {
+        const k = normPlatform(a.platform);
+        cnt[k] = (cnt[k] || 0) + 1;
+      });
+      const parts = ['xhs','dy','bili']
+        .filter(k => cnt[k] > 0)
+        .map(k => platformLabel(k) + ' ' + cnt[k]);
+      /* 兜底：其它平台也列出来 */
+      Object.keys(cnt).forEach(k => {
+        if(!['xhs','dy','bili'].includes(k)) parts.push(platformLabel(k) + ' ' + cnt[k]);
+      });
+      el('teamKpiPlatformBreakdown').textContent = parts.length ? parts.join(' · ') : '暂无账号';
+    }
+  }
   if(el('teamKpiFollowers')) el('teamKpiFollowers').textContent = totalFollowers.toLocaleString();
   if(el('teamKpiContents')) el('teamKpiContents').textContent = contents.length;
   if(el('teamKpiEngagement')) el('teamKpiEngagement').textContent = avgEng + '%';
@@ -7956,7 +8041,7 @@ function computeSuggestions(accounts, contents, tags){
         title:'同平台差距：' + hi.name + ' 互动率是 ' + lo.name + ' 的 ' + ratio.toFixed(2) + ' 倍',
         body:'<strong>' + esc(hi.name) + '</strong>（' + hi.n + ' 条）平均互动率 ' + pct1(hi.eng) + '；<strong>' + esc(lo.name) +
           '</strong>（' + lo.n + ' 条）为 ' + pct1(lo.eng) + '。可把高互动账号的选题方向与发布时间复用到低互动账号。',
-        facts:['样本：' + (hi.n + lo.n) + ' 条', '平台：' + (p === 'xhs' ? '小红书' : (p === 'dy' ? '抖音' : p)), '置信度：' + confidenceOf(hi.n + lo.n)],
+        facts:['样本：' + (hi.n + lo.n) + ' 条', '平台：' + platformLabel(p), '置信度：' + confidenceOf(hi.n + lo.n)],
         rule:'ACCOUNT_ENG_RATIO_GE_1.4'
       });
     }
