@@ -10027,31 +10027,39 @@ function normalizeBiliTime(v){
 function applyBiliStats(account, stats){
   if(!account || !stats) return false;
   let touched = false;
+  /* 计数类字段统一清洗：非数字→0，负数→0（粉丝/获赞不可能为负） */
+  const cnt = v => {
+    const n = Number(v);
+    if(!isFinite(n) || n < 0) return 0;
+    return Math.round(n);
+  };
 
-  const follower = Number(stats.follower);
-  if(isFinite(follower) && follower >= 0){
+  const follower = cnt(stats.follower);
+  /* 判断「有真实数据」：>0 才算拿到，避免用 0 覆盖已有正确值 */
+  if(follower > 0){
     /* 计算粉丝增量（用于 growth：需要上一次的快照） */
     const prev = Number(account.followers);
-    if(isFinite(prev) && prev > 0 && follower >= 0 && prev !== follower){
+    if(isFinite(prev) && prev > 0 && prev !== follower){
       const diff = follower - prev;
       const pct = (diff / prev) * 100;
       account.growth = (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%';
-      touched = true;
     }
     account.followers = follower;
     touched = true;
   }
-  if(isFinite(Number(stats.following)) && stats.following != null){
-    account.following = Number(stats.following);
+  if(stats.following != null){
+    account.following = cnt(stats.following);
   }
-  if(isFinite(Number(stats.likeNum)) && stats.likeNum != null){
-    account.likeNum = Number(stats.likeNum);
+  const likeNum = cnt(stats.likeNum);
+  if(likeNum > 0){
+    account.likeNum = likeNum;
     touched = true;
   }
-  if(isFinite(Number(stats.archiveCount)) && stats.archiveCount != null){
-    account.archiveCount = Number(stats.archiveCount);
+  const archiveCount = cnt(stats.archiveCount);
+  if(archiveCount > 0){
+    account.archiveCount = archiveCount;
   }
-  if(stats.level != null) account.level = Number(stats.level) || 0;
+  if(stats.level != null) account.level = cnt(stats.level);
   if(stats.face) account.face = String(stats.face);
   if(stats.sign) account.sign = String(stats.sign);
 
