@@ -250,19 +250,60 @@
 
   log('数据补全完成：' + detailed.length + ' 条');
 
-  // ---------- 5. 推送到本地平台 ----------
+  // ---------- 5. 拉取 UP 主账号统计（粉丝数 / 总获赞 / 投稿数）----------
+  // 用 /x/web-interface/card?mid= 一次拿全：card.fans / like_num / archive_count
+  // 这个接口比 space/upstat 稳定（后者未登录常返回空对象）且无需 WBI 签名。
+  log('正在拉取账号统计（粉丝数 / 总获赞）...');
+  let stats = null;
+  try {
+    const cardResp = await (await fetch(
+      'https://api.bilibili.com/x/web-interface/card?mid=' + mid,
+      { credentials: 'include' }
+    )).json();
+    if (cardResp.code === 0 && cardResp.data) {
+      const card = cardResp.data.card || {};
+      stats = {
+        name: card.name || uname,
+        face: card.face || '',
+        level: card.level_info ? card.level_info.current_level : 0,
+        sign: (card.sign || '').slice(0, 120),
+        follower: card.fans != null ? card.fans : (cardResp.data.follower || 0),
+        following: card.attentions != null ? card.attentions : (cardResp.data.following || 0),
+        likeNum: cardResp.data.like_num || 0,
+        archiveCount: cardResp.data.archive_count || 0,
+      };
+      log('  粉丝数：' + Number(stats.follower).toLocaleString() +
+          ' · 总获赞：' + Number(stats.likeNum).toLocaleString() +
+          ' · 投稿数：' + Number(stats.archiveCount).toLocaleString());
+    } else {
+      console.warn('[B站同步] card 接口返回 code=' + cardResp.code + '，跳过账号统计');
+    }
+  } catch (e) {
+    console.warn('[B站同步] 拉取账号统计失败：' + e.message + '（视频数据仍会正常推送）');
+  }
+
+  // ---------- 6. 推送到本地平台 ----------
   log('正在推送到本地平台...');
   try {
     const resp = await fetch(LOCAL_API + '/api/bili/import', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Pair-Code': String(PAIR_CODE) },
-      body: JSON.stringify({ owner: uname, ownerMid: String(mid), videos: detailed }),
+      body: JSON.stringify({
+        owner: uname,
+        ownerMid: String(mid),
+        videos: detailed,
+        stats: stats,   // v1.9.5：账号统计（粉丝/总获赞/投稿数）
+      }),
     });
     const res = await resp.json();
     if (res.ok) {
       log('%c✓ 同步成功！' + res.count + ' 条视频已推送到本地平台。',
           'color:#4a8f6e;font-weight:bold');
-      console.log('现在回到平台页面，点「拉取待导入数据」即可看到这些视频。');
+      if (stats) {
+        log('  同时带回账号数据：粉丝 ' + Number(stats.follower).toLocaleString() +
+            ' · 总获赞 ' + Number(stats.likeNum).toLocaleString());
+      }
+      console.log('现在回到平台页面，点「拉取待导入数据」即可看到这些视频和账号数据。');
     } else {
       console.error('[B站同步] 推送失败：' + (res.error || '未知错误'));
       console.log('如果是配对码错误，请回平台重新点「生成配对码」。');
@@ -272,6 +313,6 @@
     console.log('请确认：1) 平台已启动（双击「启动数据分析平台.bat」）2) 端口 8765 可访问');
     console.log('');
     console.log('--- 兜底方案：手动复制下面的 JSON 到平台 ---');
-    console.log(JSON.stringify({ owner: uname, ownerMid: String(mid), videos: detailed }));
+    console.log(JSON.stringify({ owner: uname, ownerMid: String(mid), videos: detailed, stats: stats }));
   }
 })();
