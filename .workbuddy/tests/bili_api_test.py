@@ -44,6 +44,10 @@ chunks.append(slice_between('const HOT_SRC_ALIAS = {', '/* 老存档里的条目
 chunks.append(slice_between('function migrateState(raw){', 'function loadState(){'))
 # 情感词典 + 分词（到 analyzeSentiment 之前，避免带入 async 函数头）
 chunks.append(slice_between('const POS_WORDS = [', 'async function analyzeSentiment(){'))
+# v1.9.1：B站链接解析（粘贴链接→BV号）
+chunks.append(slice_between('function extractBvids(text){', 'function setBiliSyncResult(html, isError){'))
+# v1.9.1：B站 CSV 列映射（投币/弹幕/BV号）
+chunks.append(slice_between('const COLUMN_MAP = {', '/* 从文件名提取账号信息'))
 
 harness = 'const SCHEMA_VERSION = 4;\n' + '\n'.join(chunks)
 
@@ -137,6 +141,56 @@ function sentimentOf(msg){
 ok('正面评论识别', sentimentOf('太棒了，支持你') === 'pos', sentimentOf('太棒了，支持你'));
 ok('负面评论识别', sentimentOf('标题党，太失望了') === 'neg', sentimentOf('标题党，太失望了'));
 ok('中性评论识别', sentimentOf('今天天气不错') === 'neu', sentimentOf('今天天气不错'));
+
+/* --- 6. v1.9.1 B站链接解析（extractBvids） --- */
+section('B站链接解析 extractBvids');
+{
+  /* 纯 BV 号 */
+  let r = extractBvids('BV1GJ411x7h7');
+  ok('纯BV号解析', r.length === 1 && r[0] === 'BV1GJ411x7h7', JSON.stringify(r));
+
+  /* 完整 URL */
+  r = extractBvids('https://www.bilibili.com/video/BV1GJ411x7h7');
+  ok('完整URL解析', r.length === 1 && r[0] === 'BV1GJ411x7h7', JSON.stringify(r));
+
+  /* 带查询参数的 URL */
+  r = extractBvids('https://www.bilibili.com/video/BV1GJ411x7h7/?spm_id_from=333.999');
+  ok('带参数URL解析', r.length === 1 && r[0] === 'BV1GJ411x7h7', JSON.stringify(r));
+
+  /* 多行混合格式 */
+  r = extractBvids('BV1GJ411x7h7\nhttps://www.bilibili.com/video/BV1xx411c7mD\nBV17x411w7KC');
+  ok('多行混合解析出3条', r.length === 3, JSON.stringify(r));
+
+  /* 去重 */
+  r = extractBvids('BV1GJ411x7h7\nBV1GJ411x7h7\nhttps://www.bilibili.com/video/BV1GJ411x7h7');
+  ok('重复BV号去重', r.length === 1, JSON.stringify(r));
+
+  /* av 号 */
+  r = extractBvids('av80433022');
+  ok('av号解析', r.length === 1 && r[0] === 'av80433022', JSON.stringify(r));
+
+  /* 无效输入 */
+  r = extractBvids('这不是一个视频链接\n随便的文字');
+  ok('无效输入返回空', r.length === 0, JSON.stringify(r));
+
+  /* 空输入 */
+  ok('空输入返回空', extractBvids('').length === 0);
+  ok('null 输入不崩', extractBvids(null).length === 0);
+}
+
+/* --- 7. v1.9.1 B站 CSV 列映射 --- */
+section('B站 CSV 列映射');
+ok('BV号 → bvid', COLUMN_MAP['BV号'] === 'bvid', COLUMN_MAP['BV号']);
+ok('bvid → bvid', COLUMN_MAP['bvid'] === 'bvid', COLUMN_MAP['bvid']);
+ok('投币 → coins', COLUMN_MAP['投币'] === 'coins', COLUMN_MAP['投币']);
+ok('投币数 → coins', COLUMN_MAP['投币数'] === 'coins', COLUMN_MAP['投币数']);
+ok('弹幕 → danmaku', COLUMN_MAP['弹幕'] === 'danmaku', COLUMN_MAP['弹幕']);
+ok('弹幕数 → danmaku', COLUMN_MAP['弹幕数'] === 'danmaku', COLUMN_MAP['弹幕数']);
+ok('时长 → duration', COLUMN_MAP['时长'] === 'duration', COLUMN_MAP['时长']);
+ok('时长秒 → duration', COLUMN_MAP['时长秒'] === 'duration', COLUMN_MAP['时长秒']);
+/* 原有映射不能被破坏 */
+ok('原有: 播放量 → views', COLUMN_MAP['播放量'] === 'views', COLUMN_MAP['播放量']);
+ok('原有: 收藏 → collects', COLUMN_MAP['收藏'] === 'collects', COLUMN_MAP['收藏']);
 
 console.log('\n通过 ' + pass + ' / ' + (pass + fail));
 if(fail) process.exit(1);
