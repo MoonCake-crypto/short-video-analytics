@@ -1517,7 +1517,7 @@
             <div><div style="font-size:11px;color:var(--text-muted);margin-bottom:6px">地域 TOP10</div><div class="chart" id="chartGeo" style="height:120px"></div></div>
           </div>
           <div style="margin-top:10px;font-size:11px;color:var(--text-muted)" id="audienceDimNote">
-            这四个维度只能来自小红书 / 抖音后台的「粉丝画像」导出（<strong>账号整体</strong>口径，
+            这四个维度只能来自小红书 / 抖音 / B站 后台的「粉丝画像」导出（<strong>账号整体</strong>口径，
             后台不提供单条笔记或单条视频的画像）。本机不采集、也不由内容反推，未录入时固定显示 0。
             点右上角「录入画像」可按账号手工录入；多账号时按粉丝数加权汇总。
           </div>
@@ -2068,7 +2068,7 @@
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
               </svg>
               <div style="font-size:14px;font-weight:600;color:var(--text-secondary);margin-bottom:4px">拖放文件到此处或点击选择</div>
-              <div style="font-size:11px;color:var(--text-muted)">支持 .csv / .json / .xlsx，单文件最大 10MB · 可直接拖入小红书 / 抖音后台导出的数据文件（如「近30日观看数据」）</div>
+              <div style="font-size:11px;color:var(--text-muted)">支持 .csv / .json / .xlsx，单文件最大 10MB · 可直接拖入小红书 / 抖音 / B站后台导出的数据文件（B站 无明细导出，请用上方「B站数据同步」）</div>
               <input type="file" id="fileInput" accept=".csv,.json,.xlsx" style="display:none" onchange="handleFileSelect(this)">
             </div>
 
@@ -2429,7 +2429,7 @@
     <div class="modal-body">
       <div class="banner warn" style="margin:0 0 14px">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-        本系统未接入小红书 / 抖音官方授权通道，无法自动拉取账号数据。下面填的是<strong>本地档案</strong>：名称、粉丝数等由你手工填写，用于把导入的内容归到账号下。
+        本系统未接入小红书 / 抖音 / B站 官方授权通道（B站 可用「数据导入 → B站数据同步」自动抓取），下面填的是<strong>本地档案</strong>：名称、粉丝数等由你手工填写，用于把导入的内容归到账号下。
       </div>
       <div class="field">
         <label class="field-label">账号名称</label>
