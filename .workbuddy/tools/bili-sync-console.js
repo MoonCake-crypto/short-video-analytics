@@ -262,19 +262,27 @@
     )).json();
     if (cardResp.code === 0 && cardResp.data) {
       const card = cardResp.data.card || {};
-      stats = {
-        name: card.name || uname,
-        face: card.face || '',
-        level: card.level_info ? card.level_info.current_level : 0,
-        sign: (card.sign || '').slice(0, 120),
-        follower: card.fans != null ? card.fans : (cardResp.data.follower || 0),
-        following: card.attentions != null ? card.attentions : (cardResp.data.following || 0),
-        likeNum: cardResp.data.like_num || 0,
-        archiveCount: cardResp.data.archive_count || 0,
+      /* ⚠ card.attentions 是「特别关注用户列表」数组，不是数字！
+         真正的关注数在 cardResp.data.following（顶层）。
+         早期版本误用 card.attentions 导致后端 [long] 强转数组 → 500。
+         这里对所有数值字段做 Number() 兜底，非数字一律给 0。 */
+      const numOf = v => {
+        const n = Number(v);
+        return isFinite(n) ? n : 0;
       };
-      log('  粉丝数：' + Number(stats.follower).toLocaleString() +
-          ' · 总获赞：' + Number(stats.likeNum).toLocaleString() +
-          ' · 投稿数：' + Number(stats.archiveCount).toLocaleString());
+      stats = {
+        name: String(card.name || uname || ''),
+        face: String(card.face || ''),
+        level: numOf(card.level_info && card.level_info.current_level),
+        sign: String(card.sign || '').slice(0, 120),
+        follower: numOf(card.fans != null ? card.fans : cardResp.data.follower),
+        following: numOf(cardResp.data.following),   // ← 用顶层 following，不是 card.attentions
+        likeNum: numOf(cardResp.data.like_num),
+        archiveCount: numOf(cardResp.data.archive_count),
+      };
+      log('  粉丝数：' + stats.follower.toLocaleString() +
+          ' · 总获赞：' + stats.likeNum.toLocaleString() +
+          ' · 投稿数：' + stats.archiveCount.toLocaleString());
     } else {
       console.warn('[B站同步] card 接口返回 code=' + cardResp.code + '，跳过账号统计');
     }
