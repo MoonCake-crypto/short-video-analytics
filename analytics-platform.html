@@ -1197,8 +1197,9 @@
           <div class="adp-kpi"><div class="adp-kpi-label">平均观看时长</div><div class="adp-kpi-value" id="adpAvgWatch">—</div></div>
           <div class="adp-kpi"><div class="adp-kpi-label">完播率</div><div class="adp-kpi-value" id="adpCompletion">—</div></div>
           <div class="adp-kpi"><div class="adp-kpi-label">增长率</div><div class="adp-kpi-value" id="adpGrowth">—</div></div>
-          <div class="adp-kpi"><div class="adp-kpi-label">笔记数</div><div class="adp-kpi-value" id="adpNoteCount">—</div></div>
+          <div class="adp-kpi"><div class="adp-kpi-label" id="adpNoteCountLabel">笔记数</div><div class="adp-kpi-value" id="adpNoteCount">—</div></div>
           <div class="adp-kpi"><div class="adp-kpi-label">粉丝数</div><div class="adp-kpi-value" id="adpFollowers">—</div></div>
+          <div class="adp-kpi"><div class="adp-kpi-label">总获赞</div><div class="adp-kpi-value" id="adpTotalLikes">—</div></div>
         </div>
         <div id="adpChart" style="height:180px;padding:0 16px 16px"></div>
       </div>
@@ -3872,7 +3873,12 @@ function renderAccountsTable(){
         </div>
       </td>
       <td><span class="chip ${pm.chip}">${pm.tag}</span></td>
-      <td class="cell-mono cell-strong">${(a.followers||0).toLocaleString()}</td>
+      <td class="cell-mono cell-strong">
+        ${(a.followers||0).toLocaleString()}
+        ${a.likeNum != null && Number(a.likeNum) > 0
+          ? '<div style="font-size:10px;color:var(--text-muted);font-weight:400">获赞 ' + Number(a.likeNum).toLocaleString() + '</div>'
+          : ''}
+      </td>
       <td>
         <span class="status-dot ${a.status}"></span>
         ${a.status==='online'?'正常':a.status==='warn'?'警告':a.status==='unknown'?'未授权':'离线'}
@@ -3953,10 +3959,18 @@ function renderAccountDetailPanel(){
     adpGrowthLabel.textContent = (growthNum > 100 || growthNum < -50) ? '观看环比' : '增长率';
   }
   document.getElementById('adpFollowers').textContent = acct.followers ? fmt(acct.followers) : '—';
+  /* v1.9.5：总获赞（B站 账号由浏览器脚本带回） */
+  const likesEl = document.getElementById('adpTotalLikes');
+  if(likesEl) likesEl.textContent = (acct.likeNum != null && Number(acct.likeNum) > 0) ? fmt(acct.likeNum) : '—';
 
-  /* 笔记数：从 CONTENT_LIST 过滤（主键优先，兼容 handle / '@名称'） */
+  /* 笔记数：从 CONTENT_LIST 过滤（主键优先，兼容 handle / '@名称'）
+     v1.9.5：B站 账号用「投稿数」文案更准确 */
   const noteCount = CONTENT_LIST.filter(c => contentBelongs(c, acct)).length;
   document.getElementById('adpNoteCount').textContent = noteCount + ' 条';
+  const noteLabel = document.getElementById('adpNoteCountLabel');
+  if(noteLabel){
+    noteLabel.textContent = (normPlatform(acct.platform) === 'bili') ? '投稿数' : '笔记数';
+  }
 
   /* 渲染趋势小图表 */
   setTimeout(() => {
@@ -4017,7 +4031,9 @@ function validateDataConsistency(){
   ACCOUNTS.forEach(a=>{
     if(!a.name) issues.push({sev:SEV.FATAL, mod:'accounts', type:'missing_field', msg:'存在无 name 的账号'});
     if(!a.platform) issues.push({sev:SEV.WARN, mod:'accounts', type:'missing_field', msg:`账号"${a.name}"缺少 platform`});
-    else if(a.platform!=='xhs'&&a.platform!=='dy') issues.push({sev:SEV.WARN, mod:'accounts', type:'invalid_platform', msg:`账号"${a.name}" platform 值异常: ${a.platform}`});
+    /* v1.9.5：平台合法性走 normPlatform，支持 xhs / dy / bili 及未来平台。
+       原实现写死 `!=='xhs' && !=='dy'`，B站 账号会被误报「platform 值异常」。 */
+    if(normPlatform(a.platform) === 'other') issues.push({sev:SEV.WARN, mod:'accounts', type:'invalid_platform', msg:`账号"${a.name}" platform 值无法识别: ${a.platform}`});
     if(typeof a.followers!=='number'||a.followers<0) issues.push({sev:SEV.WARN, mod:'accounts', type:'invalid_followers', msg:`账号"${a.name}" followers 无效: ${a.followers}`});
     if(typeof a.health==='number'&&(a.health<0||a.health>100)) issues.push({sev:SEV.WARN, mod:'accounts', type:'invalid_health', msg:`账号"${a.name}" health 越界: ${a.health}`});
   });
@@ -10006,15 +10022,63 @@ function normalizeBiliTime(v){
   return '';
 }
 
-function applyBiliVideos(videos, accountNameOverride, mode){
+/* v1.9.5：把 B站 账号统计（粉丝数/总获赞/投稿数）写进账号记录。
+   数据来自浏览器脚本调 /x/web-interface/card?mid= 拿到的 stats。 */
+function applyBiliStats(account, stats){
+  if(!account || !stats) return false;
+  let touched = false;
+
+  const follower = Number(stats.follower);
+  if(isFinite(follower) && follower >= 0){
+    /* 计算粉丝增量（用于 growth：需要上一次的快照） */
+    const prev = Number(account.followers);
+    if(isFinite(prev) && prev > 0 && follower >= 0 && prev !== follower){
+      const diff = follower - prev;
+      const pct = (diff / prev) * 100;
+      account.growth = (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%';
+      touched = true;
+    }
+    account.followers = follower;
+    touched = true;
+  }
+  if(isFinite(Number(stats.following)) && stats.following != null){
+    account.following = Number(stats.following);
+  }
+  if(isFinite(Number(stats.likeNum)) && stats.likeNum != null){
+    account.likeNum = Number(stats.likeNum);
+    touched = true;
+  }
+  if(isFinite(Number(stats.archiveCount)) && stats.archiveCount != null){
+    account.archiveCount = Number(stats.archiveCount);
+  }
+  if(stats.level != null) account.level = Number(stats.level) || 0;
+  if(stats.face) account.face = String(stats.face);
+  if(stats.sign) account.sign = String(stats.sign);
+
+  /* 健康度：有完整统计时给一个基于数据完整性的保守值（不编造行业基线） */
+  if(touched){
+    const metrics = [
+      Number(account.followers) > 0,
+      Number(account.likeNum) > 0,
+      Number(account.archiveCount) > 0,
+    ].filter(Boolean).length;
+    account.health = Math.round((metrics / 3) * 100);
+    account.status = 'online';
+  }
+  account.lastSyncDate = localDateStr();
+  return touched;
+}
+
+function applyBiliVideos(videos, accountNameOverride, mode, stats){
   if(!videos || !videos.length) return { added:0, account:null };
   const modeVal = mode || 'append';
   let account = null;
 
-  /* 决定归属账号：优先用用户填的，否则用视频的 UP 主名 */
+  /* 决定归属账号：优先用用户填的，否则用视频的 UP 主名（再其次用 stats 里的昵称） */
   const wantName = String(accountNameOverride || '').trim();
   const ownerName = String(videos[0].owner || '').trim();
-  const useName = wantName || ownerName || 'B站账号';
+  const statsName = String((stats && stats.name) || '').trim();
+  const useName = wantName || ownerName || statsName || 'B站账号';
 
   /* 找已有账号（bili 平台 + 同名） */
   account = ACCOUNTS.find(a => {
@@ -10040,6 +10104,9 @@ function applyBiliVideos(videos, accountNameOverride, mode){
   } else {
     account.lastSyncDate = localDateStr();
   }
+
+  /* v1.9.5：写入账号统计（粉丝数/总获赞/投稿数） */
+  const statsApplied = applyBiliStats(account, stats);
 
   /* 替换模式：先清掉该账号下的旧 B站 内容 */
   if(modeVal === 'replace'){
@@ -10096,7 +10163,7 @@ function applyBiliVideos(videos, accountNameOverride, mode){
   refreshAllData();
   updateImportPageStatus();
   saveState();
-  return { added: added, skipped: skipped, account: account };
+  return { added: added, skipped: skipped, account: account, statsApplied: statsApplied };
 }
 
 /* 方式一：粘贴链接批量抓取 */
@@ -10263,13 +10330,31 @@ async function pullPendingBiliImport(){
       return;
     }
     const owner = d.data.owner || '';
-    const res = applyBiliVideos(videos, owner, 'append');
+    const stats = d.data.stats || null;
+    const res = applyBiliVideos(videos, owner, 'append', stats);
 
     let html = '✅ 已从浏览器导入 <strong>' + res.added + '</strong> 条视频到账号「' + esc(res.account.name) + '」';
     if(res.skipped > 0) html += '（' + res.skipped + ' 条已存在，已跳过）';
+
+    /* v1.9.5：展示带回的账号统计 */
+    if(stats && res.statsApplied){
+      const fmt = n => (Number(n) || 0).toLocaleString();
+      html += '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:12px">' +
+        '<strong>账号数据已同步：</strong> ' +
+        '粉丝 <strong>' + fmt(stats.follower) + '</strong> · ' +
+        '总获赞 <strong>' + fmt(stats.likeNum) + '</strong> · ' +
+        '投稿 <strong>' + fmt(stats.archiveCount) + '</strong>' +
+        (stats.level ? ' · Lv' + stats.level : '') +
+        '</div>';
+    } else if(stats){
+      html += '<div style="margin-top:8px;font-size:11px;color:var(--text-muted)">账号统计已是最新，无需更新</div>';
+    } else {
+      html += '<div style="margin-top:8px;font-size:11px;color:var(--text-warning)">⚠ 本次未带回账号统计（粉丝/获赞）。请确认浏览器脚本是最新版（重新点「复制同步脚本」）。</div>';
+    }
+
     html += '<br><span style="font-size:11px">推送时间：' + esc(d.data.receivedAt || '') + '</span>';
     setBiliSyncResult(html, false);
-    showToast('已导入 ' + res.added + ' 条 B站视频','success');
+    showToast('已导入 ' + res.added + ' 条 B站视频' + (res.statsApplied ? '，含账号统计' : ''),'success');
 
     // 导入后清掉待导入文件，避免重复导入
     try{ await apiFetch('/api/bili/pending-import', { method:'DELETE' }); }catch(_){}
