@@ -96,7 +96,7 @@ $script:rootId = Get-RootId $root
 # 必须保持「$script:version = 'x.y.z'」的写法。**也别在别处（含注释）写
 # 「version 等号 单引号版本号」这种片段** —— 曾因为注释里写了三个点，被宽松
 # 正则抓成版本号 "..."，启动器判定版本不一致，把正在正常运行的服务杀掉了。
-$script:version = '1.9.0'
+$script:version = '1.9.1'
 
 # ============ 日志（v1.5 · D2） ============
 # 故障零痕迹是旧版最致命的问题之一：进程被客户端断开搞崩后完全无据可查。
@@ -1247,11 +1247,26 @@ function Scrape-BiliVideoStat {
   $data = Invoke-BiliApi '/x/web-interface/view' @{ bvid = $Bvid }
   if (-not $data) { return $null }
   $s = $data.stat
+  $ownerName = ''
+  $ownerMid = 0
+  if ($data.owner) {
+    $ownerName = [string]$data.owner.name
+    try { $ownerMid = [long]$data.owner.mid } catch { $ownerMid = 0 }
+  }
+  $pubStr = ''
+  if ($data.pubdate) {
+    try { $pubStr = ([datetimeoffset]::FromUnixTimeSeconds([long]$data.pubdate)).ToLocalTime().ToString('yyyy-MM-dd HH:mm') } catch { $pubStr = '' }
+  }
   return [pscustomobject]@{
     bvid = [string]$data.bvid
     aid  = [long]$data.aid
     title = [string]$data.title
+    desc = [string]$data.desc
     pic  = [string]$data.pic
+    owner = $ownerName
+    ownerMid = $ownerMid
+    pubdate = $pubStr
+    duration = if ($data.duration) { [long]$data.duration } else { 0 }
     view = if ($s.view) { [long]$s.view } else { 0 }
     danmaku = if ($s.danmaku) { [long]$s.danmaku } else { 0 }
     like = if ($s.like) { [long]$s.like } else { 0 }
@@ -1260,6 +1275,174 @@ function Scrape-BiliVideoStat {
     share = if ($s.share) { [long]$s.share } else { 0 }
     reply = if ($s.reply) { [long]$s.reply } else { 0 }
   }
+}
+
+# ============ B站 WBI 签名（v1.9.1） ============
+# B站 raking/space 等接口要求 w_rid 签名。算法：nav 取 img_key/sub_key →
+# 按固定重排表拼出 mixinKey → 参数排序拼串 + mixinKey 做 MD5。
+# 注意：签名通过不代表拿到数据（未登录时可能返回 v_voucher 风控挑战），
+# 调用方必须检查返回结构而不是只看 code。
+$script:BILI_MIXIN_ORDER = @(46,47,18,2,53,8,23,32,15,50,10,31,58,3,45,35,27,43,5,49,33,9,42,19,29,28,14,39,12,38,41,13,37,48,7,16,24,55,40,61,26,17,0,1,60,51,30,4,22,25,54,21,56,59,6,63,57,62,11,36,20,34,44,52)
+
+function Get-BiliWbiMixinKey {
+  try {
+    $hdr = @{
+      'User-Agent' = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+      'Referer'    = 'https://www.bilibili.com/'
+    }
+    $req = [System.Net.HttpWebRequest][System.Net.WebRequest]::Create('https://api.bilibili.com/x/web-interface/nav')
+    $req.UserAgent = $hdr['User-Agent']
+    $req.Referer = $hdr['Referer']
+    $req.Timeout = 10000
+    $resp = $req.GetResponse()
+    $sr = New-Object System.IO.StreamReader($resp.GetResponseStream(), [Text.Encoding]::UTF8)
+    $body = $sr.ReadToEnd()
+    $sr.Close(); $resp.Close()
+    $nav = $body | ConvertFrom-Json
+    if (-not $nav.data -or -not $nav.data.wbi_img) { return $null }
+    $imgKey = [System.IO.Path]::GetFileNameWithoutExtension(([System.Uri]$nav.data.wbi_img.img_url).AbsolutePath)
+    $subKey = [System.IO.Path]::GetFileNameWithoutExtension(([System.Uri]$nav.data.wbi_img.sub_url).AbsolutePath)
+    if (-not $imgKey -or -not $subKey) { return $null }
+    $raw = $imgKey + $subKey
+    $sb = New-Object System.Text.StringBuilder
+    foreach ($i in $script:BILI_MIXIN_ORDER) {
+      if ($i -lt $raw.Length) { [void]$sb.Append($raw[$i]) }
+    }
+    $mixed = $sb.ToString()
+    if ($mixed.Length -lt 32) { return $null }
+    return $mixed.Substring(0, 32)
+  } catch {
+    Write-Log 'WARN' "B站 WBI 密钥获取失败: $($_.Exception.Message)"
+    return $null
+  }
+}
+
+function Invoke-BiliWbiApi {
+  param([string]$Path, [hashtable]$Query = @{})
+  $mixinKey = Get-BiliWbiMixinKey
+  if (-not $mixinKey) { return $null }
+  # 加 wts 时间戳
+  $wts = [int][double]::Parse((Get-Date -UFormat %s))
+  $all = @{}
+  foreach ($k in @($Query.Keys)) { $all[$k] = [string]$Query[$k] }
+  $all['wts'] = [string]$wts
+  # 按 key 排序拼 urlencode 串
+  $keys = @($all.Keys | Sort-Object)
+  $parts = @()
+  foreach ($k in $keys) {
+    $enc = [System.Uri]::EscapeDataString([string]$all[$k])
+    # B站要求这几个字符必须大写转义，EscapeDataString 不会处理，需手动替换
+    $enc = $enc.Replace('+', '%20').Replace("'", '%27').Replace('(', '%28').Replace(')', '%29').Replace('!', '%21').Replace('*', '%2A')
+    $parts += ([System.Uri]::EscapeDataString($k) + '=' + $enc)
+  }
+  # 注意：局部变量绝不能叫 $query —— PowerShell 变量名不区分大小写，
+  # 会覆盖 param 里的 [hashtable]$Query，导致把 hashtable 参数塞成字符串后崩掉。
+  $queryString = ($parts -join '&')
+  $md5 = [System.Security.Cryptography.MD5]::Create()
+  $hashBytes = $md5.ComputeHash([Text.Encoding]::UTF8.GetBytes($queryString + $mixinKey))
+  $md5.Dispose()
+  $w_rid = ([BitConverter]::ToString($hashBytes) -replace '-', '').ToLowerInvariant()
+
+  $url = 'https://api.bilibili.com' + $Path + '?' + $queryString + '&w_rid=' + $w_rid
+  for ($attempt = 0; $attempt -lt 2; $attempt++) {
+    try {
+      $req = [System.Net.HttpWebRequest][System.Net.WebRequest]::Create($url)
+      $req.UserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+      $req.Referer = 'https://space.bilibili.com/'
+      $req.Accept = 'application/json, text/plain, */*'
+      $req.Headers['Accept-Language'] = 'zh-CN,zh;q=0.9'
+      $req.Timeout = 10000
+      $req.ReadWriteTimeout = 15000
+      $resp = $req.GetResponse()
+      $sr = New-Object System.IO.StreamReader($resp.GetResponseStream(), [Text.Encoding]::UTF8)
+      $body = $sr.ReadToEnd()
+      $sr.Close(); $resp.Close()
+      $json = $body | ConvertFrom-Json
+      if ($json.code -eq 0) { return $json.data }
+      if ($json.code -eq -799 -or $json.code -eq -412 -or $json.code -eq -352) {
+        Write-Log 'WARN' "B站 WBI 接口限流/风控 code=$($json.code) path=$Path"
+        Start-Sleep -Milliseconds 1200
+        continue
+      }
+      Write-Log 'WARN' "B站 WBI 接口 code=$($json.code) path=$Path msg=$($json.message)"
+      return $null
+    } catch {
+      Write-Log 'WARN' "B站 WBI 请求失败 path=$Path : $($_.Exception.Message)"
+      if ($attempt -eq 0) { Start-Sleep -Milliseconds 800; continue }
+      return $null
+    }
+  }
+  return $null
+}
+
+# UP 主投稿列表（WBI 接口）。返回 @{ items=@(...); total=N; blocked=$bool }
+# blocked=true 表示签名通过但被风控（data 里只有 v_voucher），调用方应提示用户改用链接方式。
+function Scrape-BiliUpVideos {
+  param([long]$Mid, [int]$Ps = 30, [int]$Pn = 1, [string]$Keyword = '')
+  if ($Mid -le 0) { return $null }
+  if ($Ps -lt 1) { $Ps = 30 }
+  if ($Ps -gt 50) { $Ps = 50 }
+  if ($Pn -lt 1) { $Pn = 1 }
+  $q = New-Object System.Collections.Hashtable
+  $q['mid'] = [string]$Mid
+  $q['ps'] = [string]$Ps
+  $q['pn'] = [string]$Pn
+  $q['order'] = 'pubdate'
+  if ($Keyword) { $q['keyword'] = [string]$Keyword }
+  $data = Invoke-BiliWbiApi -Path '/x/space/wbi/arc/search' -Query $q
+  if (-not $data) {
+    return [pscustomobject]@{ items = @(); total = 0; blocked = $true; reason = 'request-failed' }
+  }
+  # 风控挑战：data 只有 v_voucher，没有 list
+  if (-not $data.list) {
+    return [pscustomobject]@{ items = @(); total = 0; blocked = $true; reason = 'risk-control' }
+  }
+  $vlist = @()
+  if ($data.list.vlist) { $vlist = @($data.list.vlist) }
+  $items = @()
+  foreach ($v in $vlist) {
+    $created = ''
+    try {
+      if ($v.created) { $created = ([datetimeoffset]::FromUnixTimeSeconds([long]$v.created)).ToLocalTime().ToString('yyyy-MM-dd HH:mm') }
+    } catch { $created = '' }
+    $items += [pscustomobject]@{
+      bvid     = [string]$v.bvid
+      aid      = if ($v.aid) { [long]$v.aid } else { 0 }
+      title    = [string]$v.title
+      created  = $created
+      length   = [string]$v.length
+      play     = if ($v.play) { [long]$v.play } else { 0 }
+      video_review = if ($v.video_review) { [long]$v.video_review } else { 0 }
+      comment  = if ($v.comment) { [long]$v.comment } else { 0 }
+      description = [string]$v.description
+    }
+  }
+  $total = 0
+  if ($data.page) { try { $total = [long]$data.page.count } catch { $total = $items.Count } }
+  return [pscustomobject]@{ items = @($items); total = $total; blocked = $false; reason = '' }
+}
+
+# 批量按 BV 号抓详情（前端粘贴链接用）。逐个抓，失败项单独记录不中断整批。
+function Get-BiliBatchVideos {
+  param([string[]]$Bvids, [int]$MaxCount = 50)
+  $out = @()
+  $errors = @()
+  $n = 0
+  foreach ($bv in $Bvids) {
+    if ($n -ge $MaxCount) { break }
+    $b = ([string]$bv).Trim()
+    if (-not $b) { continue }
+    $n++
+    $stat = Scrape-BiliVideoStat $b
+    if ($stat) {
+      $out += $stat
+    } else {
+      $errors += $b
+    }
+    # 温和限流：避免短时间大量请求被风控
+    if ($n -lt $Bvids.Count) { Start-Sleep -Milliseconds 350 }
+  }
+  return [pscustomobject]@{ items = @($out); errors = @($errors); requested = $n }
 }
 
 function Scrape-BiliComments {
@@ -1816,6 +1999,46 @@ try {
         }
         continue
       }
+      # 批量按 BV 号抓取视频详情（前端粘贴链接/号用；单批上限 50）
+      if ($path -eq '/api/bili/batch-videos' -and $method -eq 'POST') {
+        $body = Read-RequestBody $ctx 262144
+        if ($null -eq $body) { Send-Error $ctx 413 'Request body too large (max 256KB)'; continue }
+        try { $d = $body | ConvertFrom-Json } catch { Send-Error $ctx 400 'Invalid JSON'; continue }
+        $rawList = @()
+        if ($d.bvids) { $rawList = @($d.bvids) }
+        if ($rawList.Count -eq 0) { Send-Error $ctx 400 'bvids is required'; continue }
+        if ($rawList.Count -gt 50) { $rawList = @($rawList | Select-Object -First 50) }
+        # 逐个校验格式，防止异常输入
+        $clean = @()
+        foreach ($x in $rawList) {
+          $s = ([string]$x).Trim()
+          if ($s -match '^[Bb][Vv][A-Za-z0-9]{10}$' -or $s -match '^[Aa][Vv]\d+$') { $clean += $s }
+        }
+        if ($clean.Count -eq 0) { Send-Error $ctx 400 'No valid BV id in request'; continue }
+        $res = Get-BiliBatchVideos $clean 50
+        Send-Json $ctx @{ ok = $true; count = $res.items.Count; items = $res.items; errors = $res.errors; requested = $res.requested }
+        continue
+      }
+
+      # UP 主投稿列表（WBI 签名；被风控时 blocked=true，前端应提示改用链接方式）
+      if ($path -eq '/api/bili/up-videos' -and $method -eq 'GET') {
+        $mid = 0
+        try { $mid = [long](Get-QueryParamUtf8 $ctx 'mid') } catch { $mid = 0 }
+        if ($mid -le 0) { Send-Error $ctx 400 'Invalid mid'; continue }
+        $ps = Get-IntParam $ctx 'ps' 30 1 50
+        $pn = Get-IntParam $ctx 'pn' 1 1 20
+        $kw = (Get-QueryParamUtf8 $ctx 'keyword').Trim()
+        $res = Scrape-BiliUpVideos $mid $ps $pn $kw
+        if (-not $res) {
+          Send-Json $ctx @{ ok = $false; error = '投稿列表抓取失败'; blocked = $true; items = @() }
+        } elseif ($res.blocked) {
+          Send-Json $ctx @{ ok = $false; blocked = $true; reason = $res.reason; error = 'B站风控拦截：未登录状态无法拉取投稿列表，请改用「粘贴视频链接」方式'; items = @() }
+        } else {
+          Send-Json $ctx @{ ok = $true; blocked = $false; total = $res.total; count = $res.items.Count; items = $res.items }
+        }
+        continue
+      }
+
       if ($path -eq '/api/bili/comments' -and $method -eq 'GET') {
         $oid = 0
         try { $oid = [long](Get-QueryParamUtf8 $ctx 'oid') } catch { $oid = 0 }
