@@ -96,7 +96,7 @@ $script:rootId = Get-RootId $root
 # 必须保持「$script:version = 'x.y.z'」的写法。**也别在别处（含注释）写
 # 「version 等号 单引号版本号」这种片段** —— 曾因为注释里写了三个点，被宽松
 # 正则抓成版本号 "..."，启动器判定版本不一致，把正在正常运行的服务杀掉了。
-$script:version = '1.9.1'
+$script:version = '1.9.2'
 
 # ============ 日志（v1.5 · D2） ============
 # 故障零痕迹是旧版最致命的问题之一：进程被客户端断开搞崩后完全无据可查。
@@ -233,12 +233,19 @@ function Test-UrlAllowed($url) {
 
 function Set-Cors($ctx, $resp) {
   $origin = $ctx.Request.Headers['Origin']
-  if ($origin -and (($origin -match $script:localOriginPattern) -or ($script:allowNullOrigin -and $origin -eq 'null'))) {
+  $allowed = $false
+  if ($origin) {
+    if ($origin -match $script:localOriginPattern) { $allowed = $true }
+    elseif ($script:allowNullOrigin -and $origin -eq 'null') { $allowed = $true }
+    # v1.9.2：允许 B站 官方域名的控制台脚本推送数据到本机（仅导入端点用得上）
+    elseif ($origin -match '^https://([a-z0-9-]+\.)?bilibili\.com$') { $allowed = $true }
+  }
+  if ($allowed) {
     $resp.Headers['Access-Control-Allow-Origin'] = $origin
     $resp.Headers['Vary'] = 'Origin'
   }
-  $resp.Headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'
-  $resp.Headers['Access-Control-Allow-Headers'] = 'Content-Type, X-API-Token'
+  $resp.Headers['Access-Control-Allow-Methods'] = 'GET, POST, DELETE, OPTIONS'
+  $resp.Headers['Access-Control-Allow-Headers'] = 'Content-Type, X-API-Token, X-Pair-Code'
 }
 
 # ============ SEC-01：本机接口令牌 ============
@@ -249,11 +256,56 @@ function Set-Cors($ctx, $resp) {
 #   · 其余 /api/* 一律校验 X-API-Token（/api/health 例外，供启动器探活）
 function Test-ApiToken($ctx) {
   if ($ctx.Request.Url.AbsolutePath -eq '/api/health') { return $true }
+  # v1.9.2：B站控制台脚本推送端点用配对码鉴权（跨源页面拿不到 X-API-Token）
+  if ($ctx.Request.Url.AbsolutePath -eq '/api/bili/import') {
+    return (Test-PairCode $ctx)
+  }
   $got = [string]$ctx.Request.Headers['X-API-Token']
   if (-not $got) { return $false }
   # 定长比较，避免逐字节比较带来的时序差异
   if ($got.Length -ne $script:apiToken.Length) { return $false }
   return [string]::Equals($got, $script:apiToken, [System.StringComparison]::Ordinal)
+}
+
+# ============ v1.9.2：浏览器脚本推送用的配对码 ============
+# 场景：SESSDATA 是 HttpOnly，外部程序读不到；只能让浏览器自己发请求。
+# 跨源页面拿不到 X-API-Token，所以用一个短配对码：前端页面生成并显示，
+# 用户粘贴到 B站 控制台脚本里。码用后即焚，且 10 分钟过期。
+$script:pairCode = ''
+$script:pairCodeAt = $null
+$script:pairCodeTtlMin = 10
+
+function New-PairCode {
+  # 6 位数字，避免混淆字母；用加密安全随机
+  $bytes = New-Object byte[] 4
+  [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+  $num = [Math]::Abs([BitConverter]::ToInt32($bytes, 0)) % 1000000
+  $script:pairCode = $num.ToString('D6')
+  $script:pairCodeAt = Get-Date
+  return $script:pairCode
+}
+
+function Test-PairCode($ctx) {
+  $given = [string]$ctx.Request.Headers['X-Pair-Code']
+  if (-not $given) {
+    # 兼容请求体里带 code
+    try {
+      $q = Get-QueryParamUtf8 $ctx 'code'
+      if ($q) { $given = $q }
+    } catch { }
+  }
+  if (-not $given) { return $false }
+  if (-not $script:pairCode) { return $false }
+  # 过期检查
+  if ($script:pairCodeAt) {
+    $age = ((Get-Date) - $script:pairCodeAt).TotalMinutes
+    if ($age -gt $script:pairCodeTtlMin) {
+      $script:pairCode = ''
+      return $false
+    }
+  }
+  if ($given.Length -ne $script:pairCode.Length) { return $false }
+  return [string]::Equals($given, $script:pairCode, [System.StringComparison]::Ordinal)
 }
 
 # 只有「页面自己就是 8765 提供的」这种同源请求才配拿到令牌
@@ -1999,6 +2051,60 @@ try {
         }
         continue
       }
+      # 生成一次性配对码（同源页面调用，带 X-API-Token）
+      if ($path -eq '/api/bili/pair-code' -and $method -eq 'POST') {
+        $code = New-PairCode
+        Send-Json $ctx @{ ok = $true; code = $code; ttlMinutes = $script:pairCodeTtlMin
+                          expiresAt = $script:pairCodeAt.AddMinutes($script:pairCodeTtlMin).ToString('yyyy-MM-dd HH:mm:ss') }
+        continue
+      }
+
+      # 浏览器脚本推送导入（v1.9.2）：在 bilibili.com 页面控制台跑脚本，
+      # fetch 同源接口拿到自己的投稿数据后 POST 到这里。这样绕开 SESSDATA 的
+      # HttpOnly 限制（浏览器自己发请求，天然带 Cookie），也不暴露 Cookie 明文。
+      if ($path -eq '/api/bili/import' -and $method -eq 'POST') {
+        $body = Read-RequestBody $ctx 4194304
+        if ($null -eq $body) { Send-Error $ctx 413 'Request body too large (max 4MB)'; continue }
+        try { $d = $body | ConvertFrom-Json } catch { Send-Error $ctx 400 'Invalid JSON'; continue }
+        if (-not $d.videos -or @($d.videos).Count -eq 0) {
+          Send-Error $ctx 400 'videos is required'
+          continue
+        }
+        # 落盘到 pending 文件，前端下次加载时合并（不做服务端业务逻辑，保持在浏览器 localStorage 单一真源）
+        $pendingPath = Join-Path $root '_bili_pending_import.json'
+        $payload = @{
+          receivedAt = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
+          owner = [string]$d.owner
+          ownerMid = [string]$d.ownerMid
+          videos = @($d.videos)
+        }
+        $saved = Save-JsonAtomic $pendingPath $payload
+        Write-Log 'INFO' "浏览器推送 B站数据: owner=$($d.owner) mid=$($d.ownerMid) count=$(@($d.videos).Count) saved=$saved"
+        Send-Json $ctx @{ ok = $true; saved = $saved; count = @($d.videos).Count; owner = [string]$d.owner }
+        continue
+      }
+      if ($path -eq '/api/bili/pending-import' -and $method -eq 'GET') {
+        $pendingPath = Join-Path $root '_bili_pending_import.json'
+        if (Test-Path $pendingPath) {
+          try {
+            $raw = [System.IO.File]::ReadAllText($pendingPath, [Text.Encoding]::UTF8)
+            $obj = $raw | ConvertFrom-Json
+            Send-Json $ctx @{ ok = $true; exists = $true; data = $obj }
+          } catch {
+            Send-Json $ctx @{ ok = $false; exists = $false; error = $_.Exception.Message }
+          }
+        } else {
+          Send-Json $ctx @{ ok = $true; exists = $false; data = $null }
+        }
+        continue
+      }
+      if ($path -eq '/api/bili/pending-import' -and $method -eq 'DELETE') {
+        $pendingPath = Join-Path $root '_bili_pending_import.json'
+        try { if (Test-Path $pendingPath) { Remove-Item $pendingPath -Force } } catch {}
+        Send-Json $ctx @{ ok = $true; cleared = $true }
+        continue
+      }
+
       # 批量按 BV 号抓取视频详情（前端粘贴链接/号用；单批上限 50）
       if ($path -eq '/api/bili/batch-videos' -and $method -eq 'POST') {
         $body = Read-RequestBody $ctx 262144
@@ -2223,7 +2329,11 @@ try {
         $blockedExt = @('.ps1', '.bat', '.cmd', '.psm1', '.psd1', '.log', '.py', '.sh', '.vbs', '.reg', '.zip', '.tmp', '.bak', '.dat')
         # SEC-02：`_` 开头的一律是内部文件（_ai_key.dat / _schedule_config.json / _hot_cache.json / 日志），
         # 旧黑名单漏了 .dat，加密密钥文件能被直接下载。
-        if ($ext -in $blockedExt -or $name.StartsWith('_')) {
+        # v1.9.2：`.workbuddy/` 是开发者工作区（memory 笔记、tests、tmp），
+        # 不该通过 HTTP 暴露；但 `bili-sync.js` 是给用户复制的公开脚本，单独放根目录。
+        $relPath = $fileFull.Substring($rootFull.Length).TrimStart('\', '/')
+        $isWorkbuddy = $relPath -like '.workbuddy\*' -or $relPath -like '.workbuddy/*'
+        if ($ext -in $blockedExt -or $name.StartsWith('_') -or $isWorkbuddy) {
           $resp.StatusCode = 404
           $resp.Close()
           continue
