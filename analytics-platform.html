@@ -1132,6 +1132,8 @@
       <button class="time-btn" data-range="7">7D</button>
       <button class="time-btn active" data-range="30">30D</button>
       <button class="time-btn" data-range="90">90D</button>
+      <button class="time-btn" data-range="365">1Y</button>
+      <button class="time-btn" data-range="all" title="不限时间范围，显示全部已导入内容（B站 老视频用这个才看得到）">全部</button>
       <button class="time-btn" data-range="custom">自定义</button>
     </div>
 
@@ -3073,6 +3075,49 @@ function loadState(){
   return true;
 }
 
+/* ============ v1.9.3 数据体检与自愈 ============
+   背景：B站 接口返回的 pubdate/created 是 Unix 时间戳（如 1794065647）。
+   v1.9.2 的 applyBiliVideos 直接 String() 存了进去，导致 time='1794065647'。
+   平台的 filterByTimeRange 用字符串比较（'1794065647' >= '2026-10-19' 恒为 false），
+   于是这些内容在所有按日期筛选的板块（总览/内容/优化/报告）都不显示
+   —— 用户的体感就是「导入成功了，但哪里都没有」。
+   这里在每次启动时做一次无损自愈：把可识别的 Unix 时间戳转回标准格式。 */
+
+function healContentTimes(){
+  if(!Array.isArray(CONTENT_LIST) || CONTENT_LIST.length === 0) return { fixed: 0, total: 0 };
+  let fixed = 0;
+  CONTENT_LIST.forEach(c => {
+    if(!c) return;
+    const raw = c.time;
+    const s = String(raw == null ? '' : raw).trim();
+    /* 只处理「看起来是纯数字时间戳」的脏值，不碰已经是标准格式的 */
+    if(!/^\d{9,13}$/.test(s)) return;
+    const g = normalizeBiliTime(s);
+    if(g && g !== s){
+      c.time = g;
+      fixed++;
+    }
+  });
+  return { fixed: fixed, total: CONTENT_LIST.length };
+}
+
+/* 启动时跑一次自愈；有修复就落盘并提示用户 */
+function runStartupSelfHeal(){
+  try{
+    const r = healContentTimes();
+    if(r.fixed > 0){
+      saveState();
+      setTimeout(()=>showToast(
+        '已自动修复 ' + r.fixed + ' 条内容的发布时间格式（原先存成了时间戳，导致按日期筛选时看不到）',
+        'success'), 900);
+    }
+    return r.fixed;
+  }catch(e){
+    console.warn('[Analytics] 启动自愈失败:', e.message);
+    return 0;
+  }
+}
+
 /* ============ 快照（危险操作前自动留档） ============ */
 function pushSnapshot(reason){
   const body = JSON.stringify({
@@ -3613,13 +3658,25 @@ function getTimeReferenceDate(){
   return localDateStr();
 }
 
+function timeRangeLabel(){
+  if(currentTimeRange === 'custom') return '自定义区间';
+  if(currentTimeRange === 'all') return '全部时间';
+  if(currentTimeRange === '1') return '近24小时';
+  if(currentTimeRange === '365') return '近1年';
+  return '近' + currentTimeRange + '天';
+}
+
 function getTimeRangeDays(){
-  if(currentTimeRange === 'custom') return null;
+  if(currentTimeRange === 'custom' || currentTimeRange === 'all') return null;
   return parseInt(currentTimeRange, 10);
 }
 
 function filterByTimeRange(list){
   if(!list || !list.length) return list;
+  /* v1.9.3：「全部」不做任何日期过滤。
+     B站 导入的老视频可能是一两年前的，默认 30 天窗口会把它们全滤掉，
+     用户会误以为「导入没成功」。给一个明确的「全部」出口。 */
+  if(currentTimeRange === 'all') return list;
   let from, to;
   if(currentTimeRange === 'custom'){
     if(!customRange.from && !customRange.to) return list;
@@ -4627,7 +4684,7 @@ function exportContentCSV(){
   EXPORT_HISTORY.unshift({
     name: fileName.replace(/^内容明细_/, '').replace(/\.csv$/, ''),
     format: 'CSV',
-    range: currentTimeRange === 'custom' ? '自定义区间' : ('近' + currentTimeRange + '天'),
+    range: timeRangeLabel(),
     size: sizeKB,
     status: 'done',
     _payload: { contents: rows }
@@ -4665,7 +4722,7 @@ function exportCompareCSV(){
   EXPORT_HISTORY.unshift({
     name: fileName.replace(/^账号增长对比_/, '').replace(/\.csv$/, ''),
     format: 'CSV',
-    range: currentTimeRange === 'custom' ? '自定义区间' : ('近' + currentTimeRange + '天'),
+    range: timeRangeLabel(),
     size: sizeKB,
     status: 'done',
     _payload: { accounts: rows }
@@ -9837,6 +9894,33 @@ function setBiliSyncResult(html, isError){
 }
 
 /* 把抓到的 B站视频写入内容库 */
+/* v1.9.3：B站 返回的 pubdate/created 是 Unix 秒级时间戳（如 1794065647），
+   必须转成平台统一的 'YYYY-MM-DD HH:mm'，否则所有按日期筛选的模块
+   （内容页时间范围、趋势图、周报/月报）都会把它当成无效日期直接过滤掉
+   —— 表现为「导入成功了但哪里都不显示」。
+   同时兼容：已经是字符串日期、毫秒时间戳、空值。 */
+function normalizeBiliTime(v){
+  if(v === null || v === undefined || v === '') return '';
+  /* 数字或纯数字字符串 = Unix 时间戳 */
+  const asNum = (typeof v === 'number') ? v : (/^\d+$/.test(String(v).trim()) ? Number(String(v).trim()) : NaN);
+  if(isFinite(asNum) && asNum > 0){
+    /* 毫秒级（13位）与秒级（10位）都兼容 */
+    let ms = asNum;
+    if(asNum < 1e11) ms = asNum * 1000;
+    const d = new Date(ms);
+    if(!isNaN(d.getTime()) && d.getFullYear() > 2000 && d.getFullYear() < 2100){
+      return localDateTimeStr(d);
+    }
+    return '';
+  }
+  /* 已经是 'YYYY-MM-DD HH:mm' 或 'YYYY-MM-DD HH:mm:ss' 就直接用 */
+  const s = String(v).trim();
+  if(/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(s)) return s.replace('T', ' ').slice(0, 16);
+  /* 'YYYY-MM-DD' 补时间 */
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s + ' 00:00';
+  return '';
+}
+
 function applyBiliVideos(videos, accountNameOverride, mode){
   if(!videos || !videos.length) return { added:0, account:null };
   const modeVal = mode || 'append';
@@ -9902,7 +9986,7 @@ function applyBiliVideos(videos, accountNameOverride, mode){
       account: '@' + account.name,
       accountId: account.id,
       platform: 'BILI',
-      time: String(v.pubdate || ''),
+      time: normalizeBiliTime(v.pubdate || v.created),
       views: views,
       exposure: 0,
       likes: likes,
@@ -10367,7 +10451,11 @@ document.querySelectorAll('.time-btn').forEach(b=>{
     } else {
       currentTimeRange = range;
       customRange = {from:'', to:''};
-      showToast(`时间范围已切换为近 ${range==='1'?'24 小时':range+' 天'}`,'success');
+      const desc = range === 'all' ? '全部时间（不限范围）'
+                 : range === '1' ? '24 小时'
+                 : range === '365' ? '1 年'
+                 : range + ' 天';
+      showToast(`时间范围已切换为${range === 'all' ? '' : '近 '}${desc}`,'success');
     }
     refreshAllData();
   });
@@ -10411,6 +10499,9 @@ const alertsContainer = document.getElementById('alertsContainer');
 AI_LEGACY_KEYS = scrubLegacyAiKeys();
 initExportDates();
 loadState();
+/* v1.9.3：载入后先自愈时间字段。必须在 refreshAllData() 之前跑，
+   否则首屏渲染用的还是脏数据（时间戳），按日期筛选会把内容全部滤掉。 */
+runStartupSelfHeal();
 renderUserCard();
 initGhSync();
 refreshAllData();
