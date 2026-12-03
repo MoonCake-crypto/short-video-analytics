@@ -2,6 +2,11 @@
 _ai_key.dat
 _gh_token.dat
 
+# === 敏感工具：浏览器 Cookie 读取/解密（仅本地排障用，绝不入库）===
+.workbuddy/tools/decrypt_cookie.js
+.workbuddy/tools/extract_edge_bili_cookie.py
+.workbuddy/tools/check_httponly.py
+
 # === 日志 ===
 *.log
 

@@ -49,7 +49,7 @@ chunks.append(slice_between('function extractBvids(text){', 'function setBiliSyn
 # v1.9.1：B站 CSV 列映射（投币/弹幕/BV号）
 chunks.append(slice_between('const COLUMN_MAP = {', '/* 从文件名提取账号信息'))
 
-harness = 'const SCHEMA_VERSION = 4;\n' + '\n'.join(chunks)
+harness = 'const SCHEMA_VERSION = 5;\n' + '\n'.join(chunks)
 
 tests = r'''
 /* ================= 断言 ================= */
@@ -96,7 +96,7 @@ const v3 = {
   dismissedAlerts: [], aiChat: [], hotTopics: []
 };
 const mig = migrateState(v3);
-ok('迁移后 v === 4', mig.state.v === 4, String(mig.state.v));
+ok('迁移后 v === 5', mig.state.v === 5, String(mig.state.v));
 ok('追加 competitors 空数组', Array.isArray(mig.state.competitors) && mig.state.competitors.length === 0, JSON.stringify(mig.state.competitors));
 ok('追加 commentAnalysis 空对象', mig.state.commentAnalysis && typeof mig.state.commentAnalysis === 'object' && !Array.isArray(mig.state.commentAnalysis), JSON.stringify(mig.state.commentAnalysis));
 ok('账号不丢', mig.state.accounts.length === 1, String(mig.state.accounts.length));

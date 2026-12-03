@@ -31,7 +31,7 @@ chunks.append(slice_between('function parseCSVGrid(text){', 'function normalizeI
 chunks.append(slice_between('function migrateState(raw){', 'function loadState(){'))
 chunks.append(slice_between('function contentBelongs(c, a){', '/* DEAD-01（2026-11-15）'))
 
-harness = 'const SCHEMA_VERSION = 4; const MAX_SNAPSHOTS = 3; const EXPORT_KEEP = 60;\n' + '\n'.join(chunks)
+harness = 'const SCHEMA_VERSION = 5; const MAX_SNAPSHOTS = 3; const EXPORT_KEEP = 60;\n' + '\n'.join(chunks)
 
 tests = r'''
 /* ================= 断言 ================= */

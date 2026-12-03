@@ -605,6 +605,44 @@
   .chip-danger{background:rgba(210,59,59,0.10);color:var(--danger);border-color:transparent}
   .chip-info{background:rgba(47,111,208,0.10);color:var(--info);border-color:transparent}
 
+  /* 内容生成器：平台切换标签 */
+  .gen-tab{
+    flex:1;padding:9px 10px;border-radius:8px;border:1px solid var(--border);
+    background:var(--bg-elevated);color:var(--text-secondary);
+    font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;
+  }
+  .gen-tab:hover{border-color:var(--text-dim)}
+  .gen-tab-xhs.active{background:var(--xhs-soft);color:var(--xhs);border-color:transparent}
+  .gen-tab-dy.active{background:var(--dy-soft);color:var(--dy);border-color:transparent}
+  @media (max-width:1100px){
+    .gen-wrap{grid-template-columns:1fr !important}
+  }
+
+  /* 内容生成器：右侧模拟发布预览（小红书笔记卡 / 抖音视频页） */
+  .gen-ph{width:100%;max-width:340px;margin:0 auto;border-radius:22px;overflow:hidden;background:#fff;box-shadow:0 12px 32px rgba(0,0,0,.14)}
+  .gen-ph-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;color:#fff;font-size:12px;font-weight:700}
+  .gen-ph-xhs .gen-ph-bar{background:linear-gradient(135deg,#ff3d5a,#ff8a5c)}
+  .gen-ph-dy .gen-ph-bar{background:#0f0f14}
+  .gen-ph-cover{position:relative;min-height:170px;display:flex;flex-direction:column;justify-content:flex-end;padding:16px}
+  .gen-ph-xhs .gen-ph-cover{background:linear-gradient(160deg,#ff5f6d 0%,#ff9a76 62%,#ffd9a0 100%)}
+  .gen-ph-dy .gen-ph-cover{background:radial-gradient(circle at 75% 18%,rgba(37,244,238,.28) 0,transparent 46%),linear-gradient(168deg,#23233a 0%,#3a1e3f 52%,#0f0f14 100%)}
+  .gen-ph-cover .cover-emoji{position:absolute;top:20px;right:22px;font-size:42px;opacity:.92;filter:drop-shadow(0 4px 10px rgba(0,0,0,.22))}
+  .gen-ph-cover .cover-title{color:#fff;font-size:18px;font-weight:800;line-height:1.4;text-shadow:0 2px 14px rgba(0,0,0,.28);letter-spacing:.4px;word-break:break-all;max-width:78%}
+  .gen-ph-cover .cover-tags{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .gen-ph-cover .cover-tags span{background:rgba(255,255,255,.26);color:#fff;font-size:10px;font-weight:600;padding:3px 10px;border-radius:99px;backdrop-filter:blur(4px)}
+  .gen-ph-body{padding:14px 16px;background:#fff}
+  .gen-ph-body .ph-title{font-size:14px;font-weight:800;color:#222;line-height:1.5;margin-bottom:8px;word-break:break-all}
+  .gen-ph-body .ph-text{font-size:12px;line-height:1.85;color:#4a4a4a;white-space:pre-wrap;font-family:inherit;margin:0}
+  .gen-ph-actions{display:flex;align-items:center;gap:14px;padding:10px 16px;border-top:1px solid #f2f2f2;background:#fff}
+  .gen-ph-actions span{font-size:12px;font-weight:700;color:#666;display:flex;align-items:center;gap:3px}
+  .gen-ph-actions .act-xhs{color:#ff2442}
+  .gen-ph-dy-side{position:absolute;right:10px;bottom:60px;display:flex;flex-direction:column;align-items:center;gap:14px;z-index:2}
+  .gen-ph-dy-side span{display:flex;flex-direction:column;align-items:center;gap:2px;color:#fff;font-size:10px;font-weight:600;text-shadow:0 1px 8px rgba(0,0,0,.55)}
+  .gen-ph-dy-side span b{font-size:18px}
+  .gen-ph-dy-caption{padding:12px 14px;background:#0f0f14;color:#fff;font-size:11px;line-height:1.7;max-height:150px;overflow:auto;white-space:pre-wrap;font-family:inherit}
+  .gen-ph-dy-input{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#0f0f14;border-top:1px solid #22222c;color:#fff;font-size:12px}
+  .gen-ph-dy-input .inp{flex:1;background:#25252f;border-radius:99px;padding:7px 12px;color:#9a9aa6}
+
   /* ============ 表格 ============ */
   .table{width:100%;border-collapse:collapse;font-size:12px}
   .table th{
@@ -651,6 +689,31 @@
   .progress-fill.success{background:var(--success)}
   .progress-fill.warn{background:var(--warning)}
   .progress-fill.danger{background:var(--danger)}
+  .progress-track{height:5px;background:var(--bg-input);border-radius:3px;overflow:hidden}
+
+  /* 调研工作台（v2.5） */
+  .bd-card{
+    border:1px solid var(--border);border-radius:var(--radius);
+    background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);
+    padding:12px 14px;margin-bottom:10px;
+  }
+  .bd-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .formula-card{
+    border:1px solid var(--border);border-radius:6px;padding:8px 10px;
+    background:rgba(255,255,255,0.015);
+  }
+  .formula-card .f-type{font-size:10px;color:var(--text-muted);margin-bottom:3px}
+  .formula-card .f-body{font-size:12px;color:var(--text-primary);font-family:var(--font-mono)}
+  .rep-row{
+    border-left:2px solid var(--info);padding:6px 10px;margin-bottom:8px;
+    background:rgba(47,111,208,0.045);border-radius:0 6px 6px 0;
+  }
+  .rep-row .rep-dim{font-size:10px;color:var(--info);font-weight:700;margin-bottom:2px}
+  .rep-row .rep-body{font-size:12px;line-height:1.55}
+  .research-empty{
+    padding:22px 16px;text-align:center;color:var(--text-muted);
+    font-size:12px;border:1px dashed var(--border);border-radius:var(--radius);
+  }
 
   /* 状态点 */
   .status-dot{
@@ -1011,7 +1074,7 @@
         <div class="brand-mark">A</div>
         <div class="brand-text">
           <strong>Analytics Console</strong>
-          <small>RED · DOUYIN · v2.4.0</small>
+          <small>RED · DOUYIN · v2.5.0</small>
         </div>
       </div>
     </div>
@@ -1022,6 +1085,10 @@
         <div class="nav-item active" data-page="overview">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
           总览仪表盘
+        </div>
+        <div class="nav-item" data-page="research">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><path d="M8 11h6"/><path d="M11 8v6"/></svg>
+          调研工作台
         </div>
         <div class="nav-item" data-page="content">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
@@ -2193,7 +2260,7 @@
       <div class="panel">
         <div class="panel-head">
           <div class="panel-title">快照与备份</div>
-          <div class="panel-tools"><span class="chip" id="schemaVersionChip">schema v3</span></div>
+          <div class="panel-tools"><span class="chip" id="schemaVersionChip">schema v5</span></div>
         </div>
         <div class="panel-body">
           <div class="grid-2" style="gap:20px;align-items:start">
@@ -2393,6 +2460,179 @@
       </div>
     </section>
 
+    <!-- ============ 调研工作台（v2.5） ============ -->
+    <!-- 完整的低粉种草爆贴调研流程：目标配置 → 样本台账录入/自动判定 → 三分类筛选 → 账号/内容拆解 → 标题公式速查 → 报告导出 -->
+    <section class="page" id="page-research">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">调研工作台</h1>
+          <div class="page-subtitle">低粉素人·种草爆贴调研：配置标准 → 录入样本自动判定 → 三分类台账 → 拆解 → 导出报告</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-sm" onclick="researchExportCsv()">导出 CSV</button>
+          <button class="btn btn-sm" onclick="researchExportXlsx()">导出 Excel</button>
+          <button class="btn btn-sm" onclick="researchExportMarkdown()">导出报告</button>
+          <button class="btn btn-sm btn-primary" onclick="openResearchProjectModal()">新建调研项目</button>
+        </div>
+      </div>
+      <div class="banner info" style="margin:0 0 16px">
+        <span>复刻「股票博主种草类爆贴调研」方法论：先在浏览器搜索目标平台的帖子，把标题/点赞/发布等信息粘贴进样本表单，平台自动判定是否达标（粉丝上限 / 点赞门槛 / 发布时间窗口），并按「达标 / 超窗口 / 未达标」三分类管理。抖音 / 小红书为纯手动录入，与合规立场一致。</span>
+      </div>
+      <!-- 项目列表（选中的项目渲染详情） -->
+      <div id="researchProjectList"></div>
+      <!-- 项目详情（选中后渲染） -->
+      <div id="researchProjectDetail" style="display:none">
+        <div class="panel" style="margin-bottom:16px">
+          <div class="panel-head">
+            <div class="panel-title" id="researchDetailTitle">—</div>
+            <div class="panel-tools">
+              <button class="btn btn-sm btn-primary" onclick="openAddSampleModal()">+ 录入样本</button>
+              <button class="btn btn-sm" onclick="researchOpenBreakdown()">拆解模板</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div id="researchCriteriaLine" style="font-size:11px;color:var(--text-secondary);margin-bottom:12px;line-height:1.7"></div>
+            <div class="kpi-grid research-kpis" style="grid-template-columns:repeat(4,1fr)">
+              <div class="kpi-card"><div class="kpi-label">达标样本</div><div class="kpi-value num" id="researchKpiQualified">0</div><div class="kpi-foot"><span>已过全部硬门槛</span></div></div>
+              <div class="kpi-card"><div class="kpi-label">超窗口参考</div><div class="kpi-value num" id="researchKpiOverdue">0</div><div class="kpi-foot"><span>时间窗口不符</span></div></div>
+              <div class="kpi-card"><div class="kpi-label">未达标排除</div><div class="kpi-value num" id="researchKpiExcluded">0</div><div class="kpi-foot"><span>粉丝或点赞不达</span></div></div>
+              <div class="kpi-card"><div class="kpi-label">目标进度</div><div class="kpi-value num" id="researchKpiProgress">0/0</div><div class="kpi-foot"><span>达标 篇 / 目标 篇</span></div></div>
+            </div>
+          </div>
+        </div>
+        <!-- 台账筛选 + 表格 -->
+        <div class="panel" style="margin-bottom:16px">
+          <div class="panel-head">
+            <div class="panel-title">样本台账</div>
+            <div class="panel-tools">
+              <label style="font-size:11px;color:var(--text-muted)">分区</label>
+              <select class="select" style="width:130px;font-size:11px;margin-right:8px" id="researchFilterStatus" onchange="renderResearchSamples()">
+                <option value="all">全部</option>
+                <option value="qualified">✅ 达标</option>
+                <option value="overdue">⚠️ 超窗口</option>
+                <option value="excluded">⛔ 未达标</option>
+              </select>
+            </div>
+          </div>
+          <div class="panel-body no-pad">
+            <div style="overflow-x:auto">
+              <table class="table" style="min-width:1000px">
+                <thead><tr>
+                  <th>链接 / 标题</th><th>平台</th><th>账号</th><th>粉丝</th><th>点赞</th><th>收藏</th><th>发布</th><th>判定</th><th>拆解状态</th><th>操作</th>
+                </tr></thead>
+                <tbody id="researchSampleTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <!-- 统计图表 -->
+        <div class="panel" style="margin-bottom:16px">
+          <div class="panel-head"><div class="panel-title">趋势与分布</div></div>
+          <div class="panel-body">
+            <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:14px">
+              <div><div style="font-size:11px;color:var(--text-secondary);margin-bottom:6px">各平台达标数 vs 目标数</div><div class="chart" id="chartResearchBars" style="height:220px"></div></div>
+              <div><div style="font-size:11px;color:var(--text-secondary);margin-bottom:6px">样本状态分布</div><div class="chart" id="chartResearchPie" style="height:220px"></div></div>
+            </div>
+          </div>
+        </div>
+        <!-- 账号拆解汇总 -->
+        <div class="panel" style="margin-bottom:16px">
+          <div class="panel-head">
+            <div class="panel-title">账号拆解</div>
+            <div class="panel-tools"><button class="btn btn-sm" onclick="researchOpenAccountBreakdown()">+ 添加账号拆解</button></div>
+          </div>
+          <div class="panel-body" id="researchAccountBreakdowns"></div>
+        </div>
+        <!-- 内容可复刻点 -->
+        <div class="panel" style="margin-bottom:16px">
+          <div class="panel-head">
+            <div class="panel-title">可复刻点（内容 / 账号 / 合规）</div>
+            <div class="panel-tools"><button class="btn btn-sm" onclick="researchOpenReplicable()">+ 添加可复刻点</button></div>
+          </div>
+          <div class="panel-body" id="researchReplicableList"></div>
+        </div>
+        <!-- 标题公式速查 -->
+        <div class="panel" style="margin-bottom:16px">
+          <div class="panel-head">
+            <div class="panel-title">标题公式速查</div>
+            <div class="panel-tools"><button class="btn btn-sm" onclick="researchOpenFormula()">+ 添加公式</button></div>
+          </div>
+          <div class="panel-body" id="researchFormulaList"></div>
+        </div>
+        <!-- 内容生成器（v2.5.1）：基于可复刻点 + 公式生成小红书/抖音文案，实时预览 -->
+        <div class="panel" style="margin-bottom:16px">
+          <div class="panel-head">
+            <div class="panel-title">🎨 内容生成器</div>
+            <div class="panel-tools">
+              <button class="btn btn-sm btn-ghost" onclick="genCopyResult()">📋 复制文案</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div style="display:grid;grid-template-columns:1.15fr 1fr;gap:18px" class="gen-wrap">
+              <!-- 左侧：输入区 -->
+              <div>
+                <div style="display:flex;gap:8px;margin-bottom:12px">
+                  <button class="gen-tab gen-tab-xhs active" id="genTabXhs" onclick="genSetPlatform('xhs')">📕 小红书</button>
+                  <button class="gen-tab gen-tab-dy" id="genTabDy" onclick="genSetPlatform('dy')">🎬 抖音</button>
+                </div>
+                <div class="field">
+                  <label class="field-label">主题 / 卖点（想讲什么）</label>
+                  <input class="input" id="genTopic" placeholder="如：普通人学股票理财，从 0 到 1 避坑指南" oninput="genRender()">
+                </div>
+                <div class="field">
+                  <label class="field-label">目标人群</label>
+                  <input class="input" id="genAudience" placeholder="如：刚接触基金的打工人 / 想搞副业的宝妈" oninput="genRender()">
+                </div>
+                <div class="field">
+                  <label class="field-label">拉满数字（可选）</label>
+                  <input class="input" id="genNumber" type="number" min="1" placeholder="如 10 / 99" oninput="genRender()">
+                </div>
+                <div class="field">
+                  <label class="field-label">正文素材（我给的原始内容，可多行）</label>
+                  <textarea class="input" id="genSource" rows="5" style="resize:vertical" placeholder="把你要讲的干货要点写在这里，生成器会按平台风格结构化…" oninput="genRender()"></textarea>
+                </div>
+                <div class="field">
+                  <label class="field-label">标题公式（来自上方公式速查，可留空）</label>
+                  <select class="select" id="genFormula" onchange="genRender()">
+                    <option value="">— 自动（按平台默认） —</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field-label">套用可复刻点（来自上方列表，可留空）</label>
+                  <select class="select" id="genReplicable" onchange="genRender()">
+                    <option value="">— 不套用 —</option>
+                  </select>
+                </div>
+                <div style="font-size:11px;color:var(--text-muted);line-height:1.7" id="genHint"></div>
+              </div>
+              <!-- 右侧：实时预览区 -->
+              <div>
+                <div style="font-size:11px;color:var(--text-secondary);margin-bottom:8px">实时预览 <span id="genPreviewTag" class="chip chip-info">小红书</span></div>
+                <div id="genPreviewPhone" style="border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--bg-card)">
+                  <!-- 手机框内容由 genRender() 填充 -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- 排除清单（已核查候选） -->
+        <div class="panel" style="margin-bottom:16px">
+          <div class="panel-head">
+            <div class="panel-title">排除清单（已核查候选）</div>
+            <div class="panel-tools"><button class="btn btn-sm" onclick="researchOpenExcluded()">+ 录入核查记录</button></div>
+          </div>
+          <div class="panel-body no-pad">
+            <div style="overflow-x:auto">
+              <table class="table" style="min-width:760px">
+                <thead><tr><th>账号</th><th>粉丝数</th><th>平台</th><th>排除原因</th><th style="width:70px">操作</th></tr></thead>
+                <tbody id="researchExcludedList"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ============ 评论舆情（v1.9） ============ -->
     <section class="page" id="page-sentiment">
       <div class="page-head">
@@ -2465,6 +2705,361 @@
 </div>
 
 <!-- ============ 添加竞品 Modal（v1.9） ============ -->
+<!-- ============ 调研工作台 Modals（v2.5） ============ -->
+<div class="modal-mask" id="researchProjectModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="researchProjectModalTitle">新建调研项目</div>
+      <button class="icon-btn" style="width:28px;height:28px;border:none;background:transparent" onclick="closeResearchProjectModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="researchProjectEditId">
+      <div class="field">
+        <label class="field-label">项目名称</label>
+        <input class="input" id="researchProjectName" placeholder="如：股票博主种草类爆贴调研">
+      </div>
+      <div class="field">
+        <label class="field-label">赛道 / 主题（可选）</label>
+        <input class="input" id="researchProjectTrack" placeholder="如：股票 · 低粉种草">
+      </div>
+      <div class="field">
+        <label class="field-label">调研说明（可选）</label>
+        <textarea class="input" id="researchProjectDesc" rows="2" style="resize:vertical" placeholder="调研口径、目的等"></textarea>
+      </div>
+      <div class="field">
+        <label class="field-label">基准采集日（YYYY-MM-DD，判定「超窗口」的参照日；留空=今天）</label>
+        <input class="input" id="researchReferenceDate" placeholder="如 2026-12-02（采集数据当天）">
+      </div>
+      <div style="font-size:11px;font-weight:700;color:var(--text-secondary);margin:14px 0 8px">筛选标准（自动判定样本是否达标）</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <div class="field" style="margin:0">
+          <label class="field-label">粉丝上限（低粉门槛）</label>
+          <input class="input" id="researchMaxFollowers" type="number" value="1000" min="0">
+        </div>
+        <div class="field" style="margin:0">
+          <label class="field-label">发布窗口（天）</label>
+          <input class="input" id="researchWindowDays" type="number" value="14" min="1">
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <div class="field" style="margin:0">
+          <label class="field-label">小红书最低点赞</label>
+          <input class="input" id="researchLikeXhs" type="number" value="200" min="0">
+        </div>
+        <div class="field" style="margin:0">
+          <label class="field-label">抖音最低点赞</label>
+          <input class="input" id="researchLikeDy" type="number" value="1000" min="0">
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div class="field" style="margin:0">
+          <label class="field-label">达标目标篇数</label>
+          <input class="input" id="researchTargetTotal" type="number" value="10" min="1">
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeResearchProjectModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveResearchProject()">保存项目</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="researchSampleModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">录入样本</div>
+      <button class="icon-btn" style="width:28px;height:28px;border:none;background:transparent" onclick="closeResearchSampleModal()">✕</button>
+    </div>
+    <div class="modal-body" style="max-height:62vh;overflow-y:auto">
+      <input type="hidden" id="researchSampleEditId">
+      <div class="banner info" style="margin:0 0 12px">
+        <span>在浏览器里搜索目标平台的帖子（抖音 / 小红书），把标题、点赞、发布时间、链接粘贴进来。保存时平台自动按项目标准判定：<strong>达标</strong> / <strong>超窗口</strong>（发布时间超期）/ <strong>未达标</strong>（粉丝或点赞不达）。数据建议人工核实自真实页面。</span>
+      </div>
+      <div class="field">
+        <label class="field-label">平台</label>
+        <select class="select" id="researchSamplePlatform">
+          <option value="xhs">小红书</option>
+          <option value="dy">抖音</option>
+          <option value="bili">B站</option>
+          <option value="other">其他</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="field-label">帖子链接（粘贴，可选）</label>
+        <input class="input" id="researchSampleUrl" placeholder="https://…">
+      </div>
+      <div class="field">
+        <label class="field-label">帖子标题</label>
+        <input class="input" id="researchSampleTitle" placeholder="帖子完整标题">
+      </div>
+      <div class="field">
+        <label class="field-label">账号名</label>
+        <input class="input" id="researchSampleAuthor" placeholder="作者账号名">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px">
+        <div class="field" style="margin:0">
+          <label class="field-label">作者粉丝数</label>
+          <input class="input" id="researchSampleFollowers" type="number" min="0" placeholder="如 138">
+        </div>
+        <div class="field" style="margin:0">
+          <label class="field-label">点赞数</label>
+          <input class="input" id="researchSampleLikes" type="number" min="0" placeholder="如 1005">
+        </div>
+        <div class="field" style="margin:0">
+          <label class="field-label">收藏数（可选）</label>
+          <input class="input" id="researchSampleSaves" type="number" min="0" placeholder="如 969">
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <div class="field" style="margin:0">
+          <label class="field-label">评论数（可选）</label>
+          <input class="input" id="researchSampleComments" type="number" min="0" placeholder="如 27">
+        </div>
+        <div class="field" style="margin:0">
+          <label class="field-label">发布日期（YYYY-MM-DD）</label>
+          <input class="input" id="researchSamplePubDate" placeholder="如 2026-12-02">
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-label">内容类型（可选）</label>
+        <select class="select" id="researchSampleType">
+          <option value="">未分类</option>
+          <option value="A">A·博主推荐/清单型</option>
+          <option value="B">B·知识/方法/工具/书单种草型</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeResearchSampleModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveResearchSample()">保存样本（自动判定）</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="researchAccountModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="researchAccountModalTitle">添加账号拆解</div>
+      <button class="icon-btn" style="width:28px;height:28px;border:none;background:transparent" onclick="closeResearchAccountModal()">✕</button>
+    </div>
+    <div class="modal-body" style="max-height:62vh;overflow-y:auto">
+      <input type="hidden" id="researchAccountEditId">
+      <div class="field">
+        <label class="field-label">账号名</label>
+        <input class="input" id="researchAccountName" placeholder="如：小蓝猫">
+      </div>
+      <div class="field">
+        <label class="field-label">平台</label>
+        <select class="select" id="researchAccountPlatform">
+          <option value="xhs">小红书</option>
+          <option value="dy">抖音</option>
+          <option value="bili">B站</option>
+          <option value="other">其他</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="field-label">粉丝数</label>
+        <input class="input" id="researchAccountFollowers" type="number" min="0" placeholder="如 138">
+      </div>
+      <div class="field">
+        <label class="field-label">账号定位</label>
+        <input class="input" id="researchAccountPosition" placeholder="如：天涯神贴搬运+解读，人设=信息搬运工">
+      </div>
+      <div class="field">
+        <label class="field-label">内容策略</label>
+        <input class="input" id="researchAccountStrategy" placeholder="如：神贴系列做流量，股市方法做爆款">
+      </div>
+      <div class="field">
+        <label class="field-label">标题模板</label>
+        <input class="input" id="researchAccountTitlePattern" placeholder="如：结果数字+权威标签">
+      </div>
+      <div class="field">
+        <label class="field-label">更新节奏</label>
+        <input class="input" id="researchAccountCadence" placeholder="如：低产，靠单篇爆发">
+      </div>
+      <div class="field">
+        <label class="field-label">可复刻运营点</label>
+        <textarea class="input" id="researchAccountReplicable" rows="3" style="resize:vertical" placeholder="逐条列出，用① ② ③ 分隔"></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeResearchAccountModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveResearchAccount()">保存拆解</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="researchReplicableModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="researchReplicableModalTitle">添加可复刻点</div>
+      <button class="icon-btn" style="width:28px;height:28px;border:none;background:transparent" onclick="closeResearchReplicableModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="researchReplicableEditId">
+      <div class="field">
+        <label class="field-label">维度</label>
+        <select class="select" id="researchReplicableDim">
+          <option value="选题">选题</option>
+          <option value="标题">标题</option>
+          <option value="首图/封面">首图/封面</option>
+          <option value="正文结构">正文结构</option>
+          <option value="系列化">系列化</option>
+          <option value="互动钩子">互动钩子</option>
+          <option value="账号运营">账号运营</option>
+          <option value="合规">合规</option>
+          <option value="效率">效率</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="field-label">可复刻做法</label>
+        <textarea class="input" id="researchReplicableDo" rows="3" style="resize:vertical" placeholder="具体做法描述"></textarea>
+      </div>
+      <div class="field">
+        <label class="field-label">证据样本</label>
+        <input class="input" id="researchReplicableEvidence" placeholder="如：小蓝猫/好运一休">
+      </div>
+      <div class="field">
+        <label class="field-label">适用平台</label>
+        <select class="select" id="researchReplicablePlatform">
+          <option value="双平台">双平台</option>
+          <option value="小红书">小红书</option>
+          <option value="抖音">抖音</option>
+          <option value="B站">B站</option>
+          <option value="其他">其他</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="field-label">难度</label>
+        <select class="select" id="researchReplicableDifficulty">
+          <option value="低">低</option>
+          <option value="中">中</option>
+          <option value="高">高</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeResearchReplicableModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveResearchReplicable()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="researchFormulaModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="researchFormulaModalTitle">添加标题公式</div>
+      <button class="icon-btn" style="width:28px;height:28px;border:none;background:transparent" onclick="closeResearchFormulaModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="researchFormulaEditId">
+      <div class="field">
+        <label class="field-label">类型</label>
+        <input class="input" id="researchFormulaType" placeholder="如：B·数字清单 / A·神贴搬运">
+      </div>
+      <div class="field">
+        <label class="field-label">公式</label>
+        <input class="input" id="researchFormulaPattern" placeholder="如：【数字】+【强名词】+，+【人群】+必看">
+      </div>
+      <div class="field">
+        <label class="field-label">套用示例</label>
+        <input class="input" id="researchFormulaExample" placeholder="如：炒股9大铁律，小白必看">
+      </div>
+      <div class="field">
+        <label class="field-label">来源样本</label>
+        <input class="input" id="researchFormulaSource" placeholder="如：也是女生一枚">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeResearchFormulaModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveResearchFormula()">保存公式</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="researchExcludedModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="researchExcludedModalTitle">录入已核查候选（排除清单）</div>
+      <button class="icon-btn" style="width:28px;height:28px;border:none;background:transparent" onclick="closeResearchExcludedModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="banner info" style="margin:0 0 12px">
+        <span>把「核过但不达标 / 超窗口 / 大号参考」的候选记录在这里，避免重复核查。</span>
+      </div>
+      <input type="hidden" id="researchExcludedEditId">
+      <div class="field">
+        <label class="field-label">账号名</label>
+        <input class="input" id="researchExcludedAuthor" placeholder="如：能力圈修行者">
+      </div>
+      <div class="field">
+        <label class="field-label">粉丝数</label>
+        <input class="input" id="researchExcludedFollowers" placeholder="如：1179">
+      </div>
+      <div class="field">
+        <label class="field-label">平台</label>
+        <select class="select" id="researchExcludedPlatform">
+          <option value="xhs">小红书</option>
+          <option value="dy">抖音</option>
+          <option value="bili">B站</option>
+          <option value="other">其他</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="field-label">排除原因</label>
+        <input class="input" id="researchExcludedReason" placeholder="如：粉丝超1000 / 发布超窗口">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeResearchExcludedModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveResearchExcluded()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="researchBreakdownModal">
+  <div class="modal" style="max-width:720px">
+    <div class="modal-head">
+      <div class="modal-title">拆解模板 · 逐篇拆解手册</div>
+      <button class="icon-btn" style="width:28px;height:28px;border:none;background:transparent" onclick="closeResearchBreakdownModal()">✕</button>
+    </div>
+    <div class="modal-body" style="max-height:66vh;overflow-y:auto;font-size:12px;line-height:1.7">
+      <div class="banner info" style="margin:0 0 14px"><span>按下面的维度逐篇拆解样本，把结论填进样本表格的「拆解」里；账号级打法汇总到「账号拆解」，共性提炼到「可复刻点」。</span></div>
+
+      <div style="margin-bottom:6px;color:var(--text-primary);font-weight:700">一、逐篇拆解（表格「拆解」列，点「未拆解」按钮）</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+        <div class="bd-card"><div style="font-weight:700;margin-bottom:4px">① 选题</div><div>人群是谁（小白 / 股民 / 女性）？解决什么焦虑？怎么选的话题？</div></div>
+        <div class="bd-card"><div style="font-weight:700;margin-bottom:4px">② 标题</div><div>用了哪个公式？数字 / 人群 / 承诺 / 血泪，拆出可套用的骨架。</div></div>
+        <div class="bd-card"><div style="font-weight:700;margin-bottom:4px">③ 首图 / 封面</div><div>大字报还是截图？九宫格目录？为什么点进去？</div></div>
+        <div class="bd-card"><div style="font-weight:700;margin-bottom:4px">④ 正文结构</div><div>清单体 / 故事体 / 转述体？每条是否独立可截图传播？</div></div>
+        <div class="bd-card"><div style="font-weight:700;margin-bottom:4px">⑤ 系列化</div><div>同一账号其他帖是否同模板？能否换名词批量复制？</div></div>
+        <div class="bd-card"><div style="font-weight:700;margin-bottom:4px">⑥ 互动钩子</div><div>置顶评论 / 争议话题 / 提问结尾？收藏 &gt; 点赞是健康信号。</div></div>
+      </div>
+
+      <div style="margin-bottom:6px;color:var(--text-primary);font-weight:700">二、账号维度（「账号拆解」面板）</div>
+      <div style="margin-bottom:14px">
+        <div class="bd-card"><div style="font-weight:700;margin-bottom:4px">⑦ 账号运营</div><div>定位（人设） / 内容策略（什么做流量、什么做爆款） / 标题模板 / 更新节奏 / 粉丝结构 → 可复刻的行事清单。</div></div>
+        <div class="bd-card"><div style="font-weight:700;margin-bottom:4px">⑧ 合规底线（务必记入复刻点）</div><div>讲方法不讲标的、不预测点位、不承诺收益；用暗语体系（海鲜市场=股市 / 摊贩=资金 / 涨价降价=涨跌 / 货=个股）既过审又筛圈层；附免责声明。合规是把「爆款」做成「可持续账号」的护城河。</div></div>
+      </div>
+
+      <div style="margin-bottom:6px;color:var(--text-primary);font-weight:700">三、本次调研结论（来自预置项目）</div>
+      <div class="rep-row"><span class="rep-dim">结论 ① · 低粉 ≠ 不能爆</span><br><span class="rep-body">138 粉 → 1005 赞、844 粉 → 2092 赞。爆不爆看选题结构，不看粉丝基数。</span></div>
+      <div class="rep-row"><span class="rep-dim">结论 ② · 爆款形态 = 可执行清单</span><br><span class="rep-body">数字 + 名词 + 分点（9 大铁律 / 4 个步骤），用户当「工具」存起来反复看。</span></div>
+      <div class="rep-row"><span class="rep-dim">结论 ③ · 收藏 &gt; 点赞是健康信号</span><br><span class="rep-body">1173/1970 (1.68)、2092/2609 (1.25) — 值得存而非值得赞。</span></div>
+      <div class="rep-row"><span class="rep-dim">结论 ④ · 平台分工</span><br><span class="rep-body">小红书九宫格清单化（收藏型），抖音 30s~2min 口诀化（口播传播型）。</span></div>
+      <div class="rep-row"><span class="rep-dim">结论 ⑤ · 合规 = 隐性门槛 + 护城河</span><br><span class="rep-body">暗语体系让 10.6 万粉的「慢跑的蜗牛」全号过审还能日更多条（参考样本）。</span></div>
+      <div class="rep-row" style="border-left-color:var(--warning)"><span class="rep-dim">结论 ⑥ · 赛道越细，低粉越有机会</span><br><span class="rep-body">海外交易博主 / AI 投研 / 红利攒股 / 神贴搬运 — 极窄定位 = 低竞争高粘性。</span></div>
+
+      <div style="margin:14px 0 6px;color:var(--text-primary);font-weight:700">四、工作量提醒</div>
+      <div class="bd-card"><div>目标 <strong>10 篇</strong>（图文 / 视频各半），每月可换赛道重跑一轮。数据可来自登录态浏览器实读的搜索结果 + 帖子详情 + 作者主页，人工核实后录入，附链接备查。</div></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-primary" onclick="closeResearchBreakdownModal()">知道了</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-mask" id="competitorModal">
   <div class="modal">
     <div class="modal-head">
@@ -2806,13 +3401,14 @@ let currentAccount = null; /* null = 全部账号；否则为 ACCOUNTS 中的账
 let alertCount = 0;
 let COMPETITORS = [];       /* v1.9 竞品监测：{id, name, mid, platform, note} */
 let COMMENT_ANALYSIS = {};  /* v1.9 评论舆情：{oid -> {bvid,title,keywords:[],sentiment:{pos,neu,neg},total,at}} */
+let RESEARCH_PROJECTS = []; /* v2.5 调研工作台：{id, name, track, desc, criteria:{maxFollowers, likeXhs, likeDy, windowDays}, target:{total}, samples:[], accounts:[], replicables:[], formulas:[], createdAt, updatedAt} */
 
 
 /* ============ 数据持久化（localStorage） ============ */
 const STORAGE_KEY = 'analytics_platform_state_v1';
 const RECOVERY_PREFIX = 'analytics_recovery_';   /* 无法解析时的原始副本 */
 const SNAPSHOT_PREFIX = 'analytics_snapshot_';   /* 危险操作前的自动快照 */
-const SCHEMA_VERSION = 4;   /* v3→v4：新增 COMPETITORS 竞品监测 + COMMENT_ANALYSIS 评论舆情；v2→v3：账号级画像；v1→v2：账号主键字符串化 */
+const SCHEMA_VERSION = 5;   /* v4→v5：新增 RESEARCH_PROJECTS 调研工作台；v3→v4：新增 COMPETITORS 竞品监测 + COMMENT_ANALYSIS 评论舆情；v2→v3：账号级画像；v1→v2：账号主键字符串化 */
 const MAX_SNAPSHOTS = 3;
 const EXPORT_KEEP = 60;     /* 导出历史最多保留条数 */
 
@@ -2840,6 +3436,7 @@ function buildState(includePayload){
     hotTopics: HOT_TOPICS,
     competitors: COMPETITORS,
     commentAnalysis: COMMENT_ANALYSIS,
+    researchProjects: RESEARCH_PROJECTS,
   };
 }
 
@@ -2984,11 +3581,19 @@ function migrateState(raw){
     notes.push('存档已升级至 schema v4（支持竞品监测与评论舆情）');
   }
 
+  /* -------- v4 → v5 --------
+     v5 新增调研工作台 RESEARCH_PROJECTS。迁移只追加空数组。 */
+  if(s.v === 4){
+    if(!Array.isArray(s.researchProjects)) s.researchProjects = [];
+    s.v = 5;
+    notes.push('存档已升级至 schema v5（支持调研工作台）');
+  }
+
   if(s.v !== SCHEMA_VERSION){
     throw new Error('存档版本 v' + s.v + ' 高于当前程序支持版本 v' + SCHEMA_VERSION + '，已保留原始副本');
   }
   /* 结构兜底：任何一项缺失都补成空数组，而不是整体丢弃 */
-  ['accounts','contentList','tagData','exportHistory','schedules','alertHistory','aiChat','hotTopics','competitors'].forEach(k=>{
+  ['accounts','contentList','tagData','exportHistory','schedules','alertHistory','aiChat','hotTopics','competitors','researchProjects'].forEach(k=>{
     if(!Array.isArray(s[k])) s[k] = [];
   });
   if(!s.commentAnalysis || typeof s.commentAnalysis !== 'object' || Array.isArray(s.commentAnalysis)){
@@ -3046,6 +3651,7 @@ function loadState(){
     HOT_TOPICS = normalizeHotTopics(state.hotTopics);
     COMPETITORS = Array.isArray(state.competitors) ? state.competitors : [];
     COMMENT_ANALYSIS = (state.commentAnalysis && typeof state.commentAnalysis === 'object' && !Array.isArray(state.commentAnalysis)) ? state.commentAnalysis : {};
+    RESEARCH_PROJECTS = Array.isArray(state.researchProjects) ? state.researchProjects : [];
   }catch(e){
     console.warn('[Analytics] 存档应用失败:', e.message);
     try{ localStorage.setItem(RECOVERY_PREFIX + Date.now(), raw); }catch(_){}
@@ -3139,7 +3745,8 @@ function listSnapshots(){
       meta.counts = {
         accounts: (o.state && o.state.accounts || []).length,
         contents: (o.state && o.state.contentList || []).length,
-        tags: (o.state && o.state.tagData || []).length
+        tags: (o.state && o.state.tagData || []).length,
+        research: (o.state && o.state.researchProjects || []).length
       };
     }catch(_){}
     out.push(meta);
@@ -3182,6 +3789,7 @@ function restoreSnapshot(key){
   AI_CHAT = Array.isArray(st.aiChat) ? st.aiChat : [];
   COMPETITORS = Array.isArray(st.competitors) ? st.competitors : [];
   COMMENT_ANALYSIS = (st.commentAnalysis && typeof st.commentAnalysis === 'object' && !Array.isArray(st.commentAnalysis)) ? st.commentAnalysis : {};
+  RESEARCH_PROJECTS = Array.isArray(st.researchProjects) ? st.researchProjects : [];
   dataSource = st.dataSource || 'imported';
   currentAccount = null;
   refreshAllData();
@@ -3225,6 +3833,7 @@ function applyBackupState(st){
   AI_CHAT = st.aiChat;
   COMPETITORS = Array.isArray(st.competitors) ? st.competitors : [];
   COMMENT_ANALYSIS = (st.commentAnalysis && typeof st.commentAnalysis === 'object' && !Array.isArray(st.commentAnalysis)) ? st.commentAnalysis : {};
+  RESEARCH_PROJECTS = Array.isArray(st.researchProjects) ? st.researchProjects : [];
   /* v1.6：备份文件里本来就不含 Key；这里也不把任何密钥写回内存，
      只带回豆包模型 ID（非敏感），避免恢复备份后 AI 直接不可用 */
   if(!AI_SETTINGS.dbModel && st.aiSettings && st.aiSettings.dbModel){
@@ -3503,7 +4112,7 @@ function renderBackupPanel(){
     return `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">
       <div style="flex:1;min-width:0">
         <div style="font-size:12px;color:var(--text-secondary)">${esc(s.at || new Date(s.ts).toLocaleString('zh-CN',{hour12:false}))}</div>
-        <div style="font-size:11px;color:var(--text-muted)">${esc(s.reason)} · 账号 ${c.accounts||0} · 内容 ${c.contents||0} · 标签 ${c.tags||0}</div>
+        <div style="font-size:11px;color:var(--text-muted)">${esc(s.reason)} · 账号 ${c.accounts||0} · 内容 ${c.contents||0} · 标签 ${c.tags||0} · 调研 ${c.research||0}</div>
       </div>
       <button class="btn btn-sm btn-ghost" data-snap="${esc(s.key)}">恢复</button>
     </div>`;
@@ -3872,7 +4481,7 @@ function renderAccountsTable(){
           </div>
         </div>
       </td>
-      <td><span class="chip ${pm.chip}">${pm.tag}</span></td>
+      <td><span class="chip ${pm.chip}">${esc(pm.tag)}</span></td>
       <td class="cell-mono cell-strong">
         ${(a.followers||0).toLocaleString()}
         ${a.likeNum != null && Number(a.likeNum) > 0
@@ -5749,6 +6358,7 @@ function heatColor(v){
 /* ============ 页面切换 ============ */
 const PAGE_TITLES = {
   overview:'总览仪表盘',
+  research:'调研工作台',
   accounts:'账号管理',
   content:'内容分析',
   audience:'用户画像',
@@ -5788,6 +6398,7 @@ function switchPage(page){
   if(page==='hot'){ renderHotTopics(); updateHotFreshness(); loadServerHotCache(); }
   if(page==='competitor'){ renderCompetitorPage(); loadCompetitorSnapshots(); }
   if(page==='sentiment'){ renderSentimentPage(); }
+  if(page==='research'){ renderResearchPage(); }
   if(page==='export') refreshScheduleResults();
   if(page==='import') renderBackupPanel();
   setTimeout(initPageCharts,50);
@@ -5937,6 +6548,10 @@ function initPageCharts(){
       initChart('chartCompetitorTrend',chartCompetitorTrendOption());
     } else if(currentPage==='team'){
       initChart('chartTeamHealth',chartTeamHealthOption());
+    } else if(currentPage==='research'){
+      /* 调研图表由 renderResearchPage 绘制；这里兜底 echarts 延迟就绪后的重绘 */
+      const p = researchGetActiveProject();
+      if(p) researchRenderCharts(p, researchCounts(p), ((p.target||{}).total != null ? p.target.total : 10));
     }
   }catch(e){
     console.warn('[Analytics] 图表渲染异常:', e.message);
@@ -7395,6 +8010,1349 @@ async function analyzeSentiment(){
         <div style="margin-top:12px;font-size:11px;color:var(--text-dim)">情感分析为本地词典法，仅作参考。可在「AI 助手」中粘贴评论做深度分析。</div>
       </div>
     </div>`;
+}
+
+/* ============ 调研工作台（v2.5）================= */
+/* 复刻「股票博主种草类爆贴调研」完整方法论：
+   项目 → 筛选标准 → 候选录入/自动判定 → 三分类台账 → 账号拆解 → 可复刻点 → 标题公式 → 导出报告 */
+
+/* ---------- 当前选中的调研项目 id ---------- */
+let researchCurrentProjectId = null;
+
+/* ---------- 判定工具 ---------- */
+/* 解析粉丝数：'138'→138；'67.3万'→673000；'10.6万'→106000；'—'→null */
+function researchParseNum(v, opts){
+  opts = opts || {};
+  if(v === null || v === undefined) return null;
+  const s = String(v).trim();
+  if(!s || s === '—' || s === '-') return null;
+  const m = s.match(/^([\d.]+)\s*(万|k|w|K)?\s*$/);
+  if(!m) return null;
+  const n = parseFloat(m[1]);
+  if(isNaN(n)) return null;
+  let base = n;
+  if(m[2] === '万' || m[2] === 'w' || m[2] === 'W') base = n * 10000;
+  else if(m[2] === 'k' || m[2] === 'K') base = n * 1000;
+  const out = Math.round(base);
+  return out;
+}
+/* 判定一条样本：返回 { status, reason }。status: 'qualified' | 'overdue' | 'excluded' */
+function researchJudge(sample, project){
+  const c = project.criteria || {};
+  const maxF = c.maxFollowers != null ? Number(c.maxFollowers) : 1000;
+  const likeXhs = c.likeXhs != null ? Number(c.likeXhs) : 200;
+  const likeDy = c.likeDy != null ? Number(c.likeDy) : 1000;
+  const windowDays = c.windowDays != null ? Number(c.windowDays) : 14;
+
+  const followers = researchParseNum(sample.followers);
+  const likes = researchParseNum(sample.likes);
+  const pubDate = sample.pubDate ? String(sample.pubDate).trim() : '';
+  const plat = normPlatform(sample.platform || sample.platformKey || '');
+
+  const reasons = [];
+  /* 粉丝判定：只有填了才算数 */
+  if(followers !== null && followers > maxF){
+    reasons.push('粉丝 ' + followers.toLocaleString() + ' > 上限 ' + maxF.toLocaleString());
+  }
+  /* 点赞判定：按平台门槛 */
+  const likeThreshold = plat === 'dy' ? likeDy : likeXhs;
+  if(likes !== null && likes < likeThreshold){
+    reasons.push('点赞 ' + likes.toLocaleString() + ' < 门槛 ' + likeThreshold.toLocaleString());
+  }
+  /* 时间判定：发布距「基准日」是否超出窗口。
+     基准日 = 项目.referenceDate（采集日，写死避免预置示例随时间全部失效）；
+     未设置则用当前时刻。 */
+  if(pubDate && /^\d{4}-\d{2}-\d{2}$/.test(pubDate)){
+    const pd = new Date(pubDate + 'T00:00:00');
+    if(!isNaN(pd.getTime())){
+      let refDate = new Date();
+      if(project.referenceDate && /^\d{4}-\d{2}-\d{2}$/.test(String(project.referenceDate))){
+        const rd = new Date(String(project.referenceDate) + 'T00:00:00');
+        if(!isNaN(rd.getTime())) refDate = rd;
+      }
+      const diffDays = Math.floor((refDate - pd) / 86400000);
+      if(diffDays > windowDays){
+        reasons.push('发布 ' + pubDate + ' 超 ' + windowDays + ' 天窗口');
+      }
+    }
+  }
+  if(reasons.length > 0){
+    /* 时间窗口问题单独归「超窗口」，其余归「未达标」 */
+    const onlyTime = reasons.every(r => r.indexOf('窗口') >= 0);
+    return { status: onlyTime ? 'overdue' : 'excluded', reason: reasons.join('；') };
+  }
+  return { status: 'qualified', reason: '' };
+}
+/* 样本在三分类里的标签（用于表格） */
+function researchStatusMeta(status){
+  if(status === 'qualified') return { chip:'chip-success', text:'✅ 达标' };
+  if(status === 'overdue') return { chip:'chip-warn', text:'⚠️ 超窗口' };
+  return { chip:'chip-danger', text:'⛔ 未达标' };
+}
+
+/* ---------- 项目工具 ---------- */
+function researchGetProject(id){
+  return RESEARCH_PROJECTS.find(p => p.id === id) || null;
+}
+function researchGetActiveProject(){
+  return researchCurrentProjectId ? researchGetProject(researchCurrentProjectId) : null;
+}
+function researchCounts(project){
+  const c = { qualified:0, overdue:0, excluded:0 };
+  (project.samples || []).forEach(s=>{
+    const j = s.status || researchJudge(s, project).status;
+    if(c[j] != null) c[j]++;
+  });
+  return c;
+}
+
+/* ---------- 弹窗开关 ---------- */
+function openModal(id){
+  const el = document.getElementById(id);
+  if(el) el.classList.add('show');
+}
+function closeModal(id){
+  const el = document.getElementById(id);
+  if(el) el.classList.remove('show');
+}
+function closeResearchProjectModal(){ closeModal('researchProjectModal'); }
+function closeResearchSampleModal(){ closeModal('researchSampleModal'); }
+function closeResearchAccountModal(){ closeModal('researchAccountModal'); }
+function closeResearchReplicableModal(){ closeModal('researchReplicableModal'); }
+function closeResearchFormulaModal(){ closeModal('researchFormulaModal'); }
+function closeResearchExcludedModal(){ closeModal('researchExcludedModal'); }
+document.addEventListener('keydown', e=>{
+  if(e.key === 'Escape'){
+    ['researchProjectModal','researchSampleModal','researchAccountModal','researchReplicableModal','researchFormulaModal','researchExcludedModal','researchBreakdownModal'].forEach(closeModal);
+  }
+});
+
+/* ---------- 项目 CRUD ---------- */
+function openResearchProjectModal(pid){
+  document.getElementById('researchProjectEditId').value = pid || '';
+  const p = pid ? researchGetProject(pid) : null;
+  document.getElementById('researchProjectModalTitle').textContent = p ? '编辑调研项目' : '新建调研项目';
+  document.getElementById('researchProjectName').value = p ? (p.name||'') : '';
+  document.getElementById('researchProjectTrack').value = p ? (p.track||'') : '';
+  document.getElementById('researchProjectDesc').value = p ? (p.desc||'') : '';
+  document.getElementById('researchReferenceDate').value = p ? (p.referenceDate||'') : '';
+  const c = (p && p.criteria) || {};
+  document.getElementById('researchMaxFollowers').value = c.maxFollowers != null ? c.maxFollowers : 1000;
+  document.getElementById('researchWindowDays').value = c.windowDays != null ? c.windowDays : 14;
+  document.getElementById('researchLikeXhs').value = c.likeXhs != null ? c.likeXhs : 200;
+  document.getElementById('researchLikeDy').value = c.likeDy != null ? c.likeDy : 1000;
+  const target = (p && p.target) || {};
+  document.getElementById('researchTargetTotal').value = target.total != null ? target.total : 10;
+  openModal('researchProjectModal');
+  setTimeout(()=>{ const el = document.getElementById('researchProjectName'); if(el) el.focus(); }, 50);
+}
+function saveResearchProject(){
+  const editId = document.getElementById('researchProjectEditId').value;
+  const name = document.getElementById('researchProjectName').value.trim();
+  if(!name){ showToast('请填写项目名称','warn'); return; }
+  const track = document.getElementById('researchProjectTrack').value.trim();
+  const desc = document.getElementById('researchProjectDesc').value.trim();
+  const refRaw = document.getElementById('researchReferenceDate').value.trim();
+  let referenceDate = '';
+  if(refRaw){
+    if(/^\d{4}-\d{2}-\d{2}$/.test(refRaw)){
+      const rd = new Date(refRaw + 'T00:00:00');
+      if(!isNaN(rd.getTime())) referenceDate = refRaw;
+      else{ showToast('基准采集日格式不正确','warn'); return; }
+    } else { showToast('基准采集日格式不正确（应为 YYYY-MM-DD）','warn'); return; }
+  }
+  const criteria = {
+    maxFollowers: Math.max(0, parseInt(document.getElementById('researchMaxFollowers').value) || 0),
+    windowDays: Math.max(1, parseInt(document.getElementById('researchWindowDays').value) || 14),
+    likeXhs: Math.max(0, parseInt(document.getElementById('researchLikeXhs').value) || 0),
+    likeDy: Math.max(0, parseInt(document.getElementById('researchLikeDy').value) || 0)
+  };
+  const target = { total: Math.max(1, parseInt(document.getElementById('researchTargetTotal').value) || 10) };
+  const now = localDateTimeStr();
+  if(editId){
+    const p = researchGetProject(editId);
+    if(p){
+      p.name = name; p.track = track; p.desc = desc; p.referenceDate = referenceDate; p.criteria = criteria; p.target = target;
+      p.updatedAt = now;
+      /* 标准变更后：重判全部样本 */
+      (p.samples||[]).forEach(s=>{
+        const j = researchJudge(s, p);
+        s.status = j.status; s.reason = j.reason || s.reason;
+      });
+      showToast('项目已更新，样本已按新标准重判','success');
+    }
+  } else {
+    const p = {
+      id: uid('prj'),
+      name, track, desc, referenceDate, criteria, target,
+      samples: [], accounts: [], replicables: [], formulas: [], excluded: [],
+      createdAt: now, updatedAt: now
+    };
+    RESEARCH_PROJECTS.unshift(p);
+    showToast('项目已创建，开始录入样本吧','success');
+  }
+  closeResearchProjectModal();
+  saveState();
+  renderResearchPage();
+}
+function deleteResearchProject(id){
+  const p = researchGetProject(id);
+  if(!p) return;
+  const ok = confirm('确认删除调研项目「' + p.name + '」？\n\n将同时删除该项目下的 ' + ((p.samples||[]).length) + ' 条样本、' + ((p.accounts||[]).length) + ' 条账号拆解、' + ((p.replicables||[]).length) + ' 条可复刻点、' + ((p.formulas||[]).length) + ' 个公式。\n\n（删除前会自动生成一次快照，可在「快照与备份」恢复）');
+  if(!ok) return;
+  if(!snapshotGate('删除调研项目前 · ' + p.name)) return;
+  if(p.id === researchCurrentProjectId) researchCurrentProjectId = null;
+  RESEARCH_PROJECTS = RESEARCH_PROJECTS.filter(x => x.id !== id);
+  saveState();
+  renderResearchPage();
+  showToast('项目已删除','success');
+}
+
+/* ---------- 样本 CRUD ---------- */
+function openAddSampleModal(sid){
+  const p = researchGetActiveProject();
+  if(!p){ showToast('请先选择项目','warn'); return; }
+  document.getElementById('researchSampleEditId').value = sid || '';
+  if(sid){
+    const s = (p.samples||[]).find(x => x.id === sid);
+    if(!s) return;
+    document.getElementById('researchSamplePlatform').value = normPlatform(s.platform) || 'xhs';
+    document.getElementById('researchSampleUrl').value = s.url || '';
+    document.getElementById('researchSampleTitle').value = s.title || '';
+    document.getElementById('researchSampleAuthor').value = s.author || '';
+    document.getElementById('researchSampleFollowers').value = s.followers || '';
+    document.getElementById('researchSampleLikes').value = s.likes || '';
+    document.getElementById('researchSampleSaves').value = s.saves || '';
+    document.getElementById('researchSampleComments').value = s.comments || '';
+    document.getElementById('researchSamplePubDate').value = s.pubDate || '';
+    document.getElementById('researchSampleType').value = s.type || '';
+  } else {
+    ['researchSampleUrl','researchSampleTitle','researchSampleAuthor','researchSampleFollowers','researchSampleLikes','researchSampleSaves','researchSampleComments','researchSamplePubDate'].forEach(i=>document.getElementById(i).value='');
+    document.getElementById('researchSamplePlatform').value = 'xhs';
+    document.getElementById('researchSampleType').value = '';
+  }
+  openModal('researchSampleModal');
+  setTimeout(()=>{ const el = document.getElementById('researchSampleUrl'); if(el) el.focus(); }, 50);
+}
+function saveResearchSample(){
+  const p = researchGetActiveProject();
+  if(!p){ showToast('请先选择项目','warn'); return; }
+  const editId = document.getElementById('researchSampleEditId').value;
+  const title = document.getElementById('researchSampleTitle').value.trim();
+  if(!title){ showToast('请填写帖子标题','warn'); return; }
+  const platform = document.getElementById('researchSamplePlatform').value;
+  const followers = document.getElementById('researchSampleFollowers').value.trim();
+  const likes = document.getElementById('researchSampleLikes').value.trim();
+  const data = {
+    platform, title,
+    url: document.getElementById('researchSampleUrl').value.trim(),
+    author: document.getElementById('researchSampleAuthor').value.trim(),
+    followers, likes,
+    saves: document.getElementById('researchSampleSaves').value.trim(),
+    comments: document.getElementById('researchSampleComments').value.trim(),
+    pubDate: document.getElementById('researchSamplePubDate').value.trim(),
+    type: document.getElementById('researchSampleType').value
+  };
+  const now = localDateTimeStr();
+  if(editId){
+    const s = (p.samples||[]).find(x => x.id === editId);
+    if(s){
+      Object.assign(s, data);
+      const j = researchJudge(s, p);
+      s.status = j.status; s.reason = j.reason || '';
+      s.updatedAt = now;
+      showToast('样本已更新（' + researchStatusMeta(s.status).text + '）','success');
+    }
+  } else {
+    const j = researchJudge(data, p);
+    const s = Object.assign({
+      id: uid('smp'),
+      status: j.status, reason: j.reason || '',
+      titleDecon: '', contentReplicable: '', accountReplicable: '',
+      createdAt: now, updatedAt: now
+    }, data);
+    (p.samples || (p.samples = [])).unshift(s);
+    showToast('样本已保存（' + researchStatusMeta(s.status).text + '）',
+      s.status === 'qualified' ? 'success' : (s.status === 'overdue' ? 'warn' : 'info'));
+  }
+  closeResearchSampleModal();
+  saveState();
+  renderResearchSamples();
+  renderResearchDetail();
+  renderResearchProjectList();
+}
+function deleteResearchSample(id){
+  const p = researchGetActiveProject();
+  if(!p) return;
+  p.samples = (p.samples||[]).filter(x => x.id !== id);
+  saveState();
+  renderResearchSamples();
+  renderResearchDetail();
+  renderResearchProjectList();
+  showToast('样本已删除','success');
+}
+
+/* ---------- 账号拆解 CRUD ---------- */
+function researchOpenAccountBreakdown(id){
+  const p = researchGetActiveProject();
+  if(!p) return;
+  document.getElementById('researchAccountEditId').value = id || '';
+  if(id){
+    const a = (p.accounts||[]).find(x => x.id === id);
+    if(!a) return;
+    document.getElementById('researchAccountName').value = a.name || '';
+    document.getElementById('researchAccountPlatform').value = normPlatform(a.platform) || 'xhs';
+    document.getElementById('researchAccountFollowers').value = a.followers || '';
+    document.getElementById('researchAccountPosition').value = a.position || '';
+    document.getElementById('researchAccountStrategy').value = a.strategy || '';
+    document.getElementById('researchAccountTitlePattern').value = a.titlePattern || '';
+    document.getElementById('researchAccountCadence').value = a.cadence || '';
+    document.getElementById('researchAccountReplicable').value = a.replicable || '';
+  } else {
+    ['researchAccountName','researchAccountFollowers','researchAccountPosition','researchAccountStrategy','researchAccountTitlePattern','researchAccountCadence','researchAccountReplicable'].forEach(i=>document.getElementById(i).value='');
+    document.getElementById('researchAccountPlatform').value = 'xhs';
+  }
+  document.getElementById('researchAccountModalTitle').textContent = id ? '编辑账号拆解' : '添加账号拆解';
+  openModal('researchAccountModal');
+}
+function saveResearchAccount(){
+  const p = researchGetActiveProject();
+  if(!p) return;
+  const editId = document.getElementById('researchAccountEditId').value;
+  const name = document.getElementById('researchAccountName').value.trim();
+  if(!name){ showToast('请填写账号名','warn'); return; }
+  const data = {
+    name,
+    platform: document.getElementById('researchAccountPlatform').value,
+    followers: document.getElementById('researchAccountFollowers').value.trim(),
+    position: document.getElementById('researchAccountPosition').value.trim(),
+    strategy: document.getElementById('researchAccountStrategy').value.trim(),
+    titlePattern: document.getElementById('researchAccountTitlePattern').value.trim(),
+    cadence: document.getElementById('researchAccountCadence').value.trim(),
+    replicable: document.getElementById('researchAccountReplicable').value.trim()
+  };
+  if(editId){
+    const a = (p.accounts||[]).find(x => x.id === editId);
+    if(a) Object.assign(a, data);
+  } else {
+    (p.accounts || (p.accounts = [])).push(Object.assign({ id: uid('acc'), createdAt: localDateTimeStr() }, data));
+  }
+  closeResearchAccountModal();
+  saveState();
+  renderResearchDetail();
+  showToast('账号拆解已保存','success');
+}
+function deleteResearchAccount(id){
+  const p = researchGetActiveProject();
+  if(!p) return;
+  p.accounts = (p.accounts||[]).filter(x => x.id !== id);
+  saveState();
+  renderResearchDetail();
+}
+
+/* ---------- 可复刻点 CRUD ---------- */
+function researchOpenReplicable(id){
+  const p = researchGetActiveProject();
+  if(!p) return;
+  document.getElementById('researchReplicableEditId').value = id || '';
+  if(id){
+    const r = (p.replicables||[]).find(x => x.id === id);
+    if(!r) return;
+    document.getElementById('researchReplicableDim').value = r.dim || '选题';
+    document.getElementById('researchReplicableDo').value = r.desc || '';
+    document.getElementById('researchReplicableEvidence').value = r.evidence || '';
+    document.getElementById('researchReplicablePlatform').value = r.pf || '双平台';
+    document.getElementById('researchReplicableDifficulty').value = r.diff || '低';
+  } else {
+    document.getElementById('researchReplicableDim').value = '选题';
+    document.getElementById('researchReplicableDo').value = '';
+    document.getElementById('researchReplicableEvidence').value = '';
+    document.getElementById('researchReplicablePlatform').value = '双平台';
+    document.getElementById('researchReplicableDifficulty').value = '低';
+  }
+  document.getElementById('researchReplicableModalTitle').textContent = id ? '编辑可复刻点' : '添加可复刻点';
+  openModal('researchReplicableModal');
+}
+function saveResearchReplicable(){
+  const p = researchGetActiveProject();
+  if(!p) return;
+  const editId = document.getElementById('researchReplicableEditId').value;
+  const desc = document.getElementById('researchReplicableDo').value.trim();
+  if(!desc){ showToast('请填写可复刻做法','warn'); return; }
+  const data = {
+    dim: document.getElementById('researchReplicableDim').value,
+    desc,
+    evidence: document.getElementById('researchReplicableEvidence').value.trim(),
+    pf: document.getElementById('researchReplicablePlatform').value,
+    diff: document.getElementById('researchReplicableDifficulty').value
+  };
+  if(editId){
+    const r = (p.replicables||[]).find(x => x.id === editId);
+    if(r) Object.assign(r, data);
+  } else {
+    (p.replicables || (p.replicables = [])).push(Object.assign({ id: uid('rep'), createdAt: localDateTimeStr() }, data));
+  }
+  closeResearchReplicableModal();
+  saveState();
+  renderResearchDetail();
+  showToast('可复刻点已保存','success');
+}
+function deleteResearchReplicable(id){
+  const p = researchGetActiveProject();
+  if(!p) return;
+  p.replicables = (p.replicables||[]).filter(x => x.id !== id);
+  saveState();
+  renderResearchDetail();
+}
+
+/* ---------- 标题公式 CRUD ---------- */
+function researchOpenFormula(id){
+  const p = researchGetActiveProject();
+  if(!p) return;
+  document.getElementById('researchFormulaEditId').value = id || '';
+  if(id){
+    const f = (p.formulas||[]).find(x => x.id === id);
+    if(!f) return;
+    document.getElementById('researchFormulaType').value = f.type || '';
+    document.getElementById('researchFormulaPattern').value = f.formula || '';
+    document.getElementById('researchFormulaExample').value = f.example || '';
+    document.getElementById('researchFormulaSource').value = f.source || '';
+  } else {
+    ['researchFormulaType','researchFormulaPattern','researchFormulaExample','researchFormulaSource'].forEach(i=>document.getElementById(i).value='');
+  }
+  document.getElementById('researchFormulaModalTitle').textContent = id ? '编辑标题公式' : '添加标题公式';
+  openModal('researchFormulaModal');
+}
+function saveResearchFormula(){
+  const p = researchGetActiveProject();
+  if(!p) return;
+  const editId = document.getElementById('researchFormulaEditId').value;
+  const formula = document.getElementById('researchFormulaPattern').value.trim();
+  if(!formula){ showToast('请填写公式','warn'); return; }
+  const data = {
+    type: document.getElementById('researchFormulaType').value.trim(),
+    formula,
+    example: document.getElementById('researchFormulaExample').value.trim(),
+    source: document.getElementById('researchFormulaSource').value.trim()
+  };
+  if(editId){
+    const f = (p.formulas||[]).find(x => x.id === editId);
+    if(f) Object.assign(f, data);
+  } else {
+    (p.formulas || (p.formulas = [])).push(Object.assign({ id: uid('fml'), createdAt: localDateTimeStr() }, data));
+  }
+  closeResearchFormulaModal();
+  saveState();
+  renderResearchDetail();
+  showToast('公式已保存','success');
+}
+function deleteResearchFormula(id){
+  const p = researchGetActiveProject();
+  if(!p) return;
+  p.formulas = (p.formulas||[]).filter(x => x.id !== id);
+  saveState();
+  renderResearchDetail();
+}
+
+/* ---------- 拆解模板（方法论手册） ---------- */
+function researchOpenBreakdown(){
+  openModal('researchBreakdownModal');
+}
+function closeResearchBreakdownModal(){
+  closeModal('researchBreakdownModal');
+}
+
+/* ---------- 排除清单 CRUD ---------- */
+function researchOpenExcluded(id){
+  const p = researchGetActiveProject();
+  if(!p) return;
+  document.getElementById('researchExcludedEditId').value = id || '';
+  if(id){
+    const e = (p.excluded||[]).find(x => x.id === id);
+    if(!e) return;
+    document.getElementById('researchExcludedAuthor').value = e.author || '';
+    document.getElementById('researchExcludedFollowers').value = e.followers || '';
+    document.getElementById('researchExcludedPlatform').value = normPlatform(e.platform) || 'xhs';
+    document.getElementById('researchExcludedReason').value = e.reason || '';
+  } else {
+    document.getElementById('researchExcludedAuthor').value = '';
+    document.getElementById('researchExcludedFollowers').value = '';
+    document.getElementById('researchExcludedPlatform').value = 'xhs';
+    document.getElementById('researchExcludedReason').value = '';
+  }
+  document.getElementById('researchExcludedModalTitle').textContent = id ? '编辑已核查候选（排除清单）' : '录入已核查候选（排除清单）';
+  openModal('researchExcludedModal');
+}
+function saveResearchExcluded(){
+  const p = researchGetActiveProject();
+  if(!p) return;
+  const editId = document.getElementById('researchExcludedEditId').value;
+  const author = document.getElementById('researchExcludedAuthor').value.trim();
+  if(!author){ showToast('请填写账号名','warn'); return; }
+  const data = {
+    author,
+    followers: document.getElementById('researchExcludedFollowers').value.trim(),
+    platform: document.getElementById('researchExcludedPlatform').value,
+    reason: document.getElementById('researchExcludedReason').value.trim()
+  };
+  if(editId){
+    const e = (p.excluded||[]).find(x => x.id === editId);
+    if(e) Object.assign(e, data);
+  } else {
+    (p.excluded || (p.excluded = [])).push(Object.assign({ id: uid('exc'), createdAt: localDateTimeStr() }, data));
+  }
+  closeResearchExcludedModal();
+  saveState();
+  renderResearchDetail();
+  showToast('核查记录已保存','success');
+}
+function deleteResearchExcluded(id){
+  const p = researchGetActiveProject();
+  if(!p) return;
+  p.excluded = (p.excluded||[]).filter(x => x.id !== id);
+  saveState();
+  renderResearchDetail();
+}
+
+/* ---------- 样本拆解字段（标题公式拆解/内容可复刻点/账号运营可复刻点） ---------- */
+/* 行内编辑：直接点表格里「未拆解」打开简易编辑 */
+function researchOpenSampleDecon(sid){
+  const p = researchGetActiveProject();
+  if(!p) return;
+  const s = (p.samples||[]).find(x => x.id === sid);
+  if(!s) return;
+  const titleDecon = prompt('标题公式拆解（如：数字+强名词+人群）', s.titleDecon || '');
+  if(titleDecon === null) return;
+  const contentReplicable = prompt('内容可复刻点（如：数字清单体，每条一句话讲透）', s.contentReplicable || '');
+  if(contentReplicable === null) return;
+  const accountReplicable = prompt('账号运营可复刻点（如：0关注，纯内容号）', s.accountReplicable || '');
+  if(accountReplicable === null) return;
+  s.titleDecon = titleDecon.trim();
+  s.contentReplicable = contentReplicable.trim();
+  s.accountReplicable = accountReplicable.trim();
+  s.updatedAt = localDateTimeStr();
+  saveState();
+  renderResearchSamples();
+  showToast('拆解已保存','success');
+}
+
+/* ---------- 页面渲染 ---------- */
+function renderResearchPage(){
+  /* 首次使用：预置示例项目（股票赛道 10 篇真实样本） */
+  if(!RESEARCH_PROJECTS.length && !localStorage.getItem('researchSeedDone')){
+    seedResearchDemo();
+    localStorage.setItem('researchSeedDone', '1');
+    saveState();
+    showToast('已载入预置示例项目「股票博主种草类爆贴调研」','success');
+  }
+  renderResearchProjectList();
+  if(researchCurrentProjectId && researchGetProject(researchCurrentProjectId)){
+    renderResearchDetail();
+  } else if(RESEARCH_PROJECTS.length){
+    /* 无选中时默认选中第一个 */
+    researchCurrentProjectId = RESEARCH_PROJECTS[0].id;
+    renderResearchDetail();
+  } else {
+    document.getElementById('researchProjectDetail').style.display = 'none';
+  }
+}
+function renderResearchProjectList(){
+  const box = document.getElementById('researchProjectList');
+  if(!box) return;
+  if(!RESEARCH_PROJECTS.length){
+    box.innerHTML = `
+      <div class="panel">
+        <div class="panel-body" style="text-align:center;padding:36px 20px">
+          <div style="font-size:28px;margin-bottom:10px">🔍</div>
+          <div style="font-size:14px;font-weight:600;color:var(--text-primary)">还没有调研项目</div>
+          <div style="font-size:12px;color:var(--text-muted);margin:8px 0 16px">新建一个项目，配置筛选标准（粉丝上限 / 点赞门槛 / 发布窗口），然后开始录入候选样本</div>
+          <button class="btn btn-primary" onclick="openResearchProjectModal()">+ 新建调研项目</button>
+        </div>
+      </div>`;
+    return;
+  }
+  box.innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-bottom:16px">
+      ${RESEARCH_PROJECTS.map(p=>{
+        const c = researchCounts(p);
+        const active = p.id === researchCurrentProjectId;
+        const target = ((p.target||{}).total != null ? p.target.total : 10);
+        const pct = target ? Math.round(c.qualified / target * 100) : 0;
+        const pm = p.platforms ? p.platforms.map(pl=>platMeta(pl).tag).join('/') : '';
+        return `
+        <div class="panel" style="${active ? 'outline:2px solid var(--accent);outline-offset:-2px' : ''};cursor:pointer;margin:0" onclick="researchSelectProject('${esc(p.id)}')">
+          <div class="panel-body" style="padding:14px 16px">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+              <div style="font-size:13px;font-weight:700;color:var(--text-primary);line-height:1.4">${esc(p.name)}</div>
+              <div style="flex-shrink:0">${active ? '<span class="chip chip-success">查看中</span>' : ''}</div>
+            </div>
+            ${p.track ? '<div style="font-size:11px;color:var(--text-muted);margin-top:3px">' + esc(p.track) + '</div>' : ''}
+            <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;font-size:11px">
+              <span class="chip chip-success">达标 ${c.qualified}</span>
+              <span class="chip chip-warn">超窗口 ${c.overdue}</span>
+              <span class="chip chip-danger">排除 ${c.excluded}</span>
+            </div>
+            <div style="margin-top:10px">
+              <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-bottom:4px">
+                <span>目标 ${c.qualified}/${target} 篇</span><span>${pct}%</span>
+              </div>
+              <div class="progress-track" style="height:5px">
+                <div class="progress-fill ${pct >= 100 ? 'success' : pct >= 60 ? 'warn' : ''}" style="width:${Math.min(100,pct)}%"></div>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
+              <span style="font-size:10px;color:var(--text-dim)">${c.qualified + c.overdue + c.excluded} 条样本${(p.samples||[]).length>0 && p.criteria ? ' · 粉丝<' + p.criteria.maxFollowers + ' · ' + (p.criteria.windowDays||14) + '天' : ''}</span>
+              <span>
+                <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();openResearchProjectModal('${esc(p.id)}')">编辑</button>
+                <button class="btn btn-sm btn-ghost" style="color:var(--danger)" onclick="event.stopPropagation();deleteResearchProject('${esc(p.id)}')">删除</button>
+              </span>
+            </div>
+          </div>
+        </div>`;
+      }).join('')}
+      <div class="panel" style="border-style:dashed;cursor:pointer;margin:0;display:flex;align-items:center;justify-content:center;min-height:120px" onclick="openResearchProjectModal()">
+        <div style="text-align:center;color:var(--text-muted);font-size:12px">
+          <div style="font-size:22px;margin-bottom:6px">＋</div>
+          <div>新建调研项目</div>
+        </div>
+      </div>
+    </div>`;
+}
+function researchSelectProject(id){
+  researchCurrentProjectId = id;
+  renderResearchProjectList();
+  renderResearchDetail();
+}
+function renderResearchDetail(){
+  const p = researchGetActiveProject();
+  const detail = document.getElementById('researchProjectDetail');
+  if(!detail) return;
+  if(!p){
+    detail.style.display = 'none';
+    return;
+  }
+  detail.style.display = 'block';
+  document.getElementById('researchDetailTitle').textContent = p.name + (p.track ? ' · ' + p.track : '');
+  /* 判定口径摘要：基准采集日 + 门槛 + 目标 */
+  const clEl = document.getElementById('researchCriteriaLine');
+  if(clEl){
+    const c2 = p.criteria || {};
+    const t2 = p.target || {};
+    const per = t2.perPlatform || {};
+    const refLabel = p.referenceDate ? ('基准采集日 ' + esc(p.referenceDate)) : '基准采集日 今天（未设）';
+    const parts = [
+      '<span class="chip chip-info">' + refLabel + '</span>',
+      '<span class="chip">粉丝 ≤ ' + esc(String(c2.maxFollowers != null ? c2.maxFollowers : 1000)) + '</span>',
+      '<span class="chip">窗口 ' + esc(String(c2.windowDays != null ? c2.windowDays : 14)) + ' 天</span>',
+      '<span class="chip chip-xhs">小红书 ≥ ' + esc(String(c2.likeXhs != null ? c2.likeXhs : 200)) + ' 赞</span>',
+      '<span class="chip chip-dy">抖音 ≥ ' + esc(String(c2.likeDy != null ? c2.likeDy : 1000)) + ' 赞</span>',
+      '<span class="chip chip-success">目标 ' + esc(String(t2.total != null ? t2.total : 10)) + ' 篇' +
+        (per.xhs ? '（小红书 ' + esc(String(per.xhs)) + '）' : '') +
+        (per.dy ? '（抖音 ' + esc(String(per.dy)) + '）' : '') + '</span>'
+    ];
+    clEl.innerHTML = parts.join(' <span style="color:var(--text-dim)">·</span> ');
+  }
+  /* KPI */
+  const c = researchCounts(p);
+  const target = ((p.target||{}).total != null ? p.target.total : 10);
+  document.getElementById('researchKpiQualified').textContent = c.qualified;
+  document.getElementById('researchKpiOverdue').textContent = c.overdue;
+  document.getElementById('researchKpiExcluded').textContent = c.excluded;
+  document.getElementById('researchKpiProgress').textContent = c.qualified + '/' + target;
+  /* 筛选状态 preserve */
+  const filterEl = document.getElementById('researchFilterStatus');
+  const filterVal = filterEl ? filterEl.value : 'all';
+  /* 图表 */
+  researchRenderCharts(p, c, target);
+  /* 样本表 + 拆解等 */
+  renderResearchSamplesInto(p, c, filterVal);
+  renderResearchAccounts(p);
+  renderResearchReplicables(p);
+  renderResearchFormulas(p);
+  renderResearchExcluded(p);
+  genInitOptions();
+}
+function renderResearchSamples(){
+  const p = researchGetActiveProject();
+  if(!p) return;
+  const c = researchCounts(p);
+  const filterEl = document.getElementById('researchFilterStatus');
+  renderResearchSamplesInto(p, c, filterEl ? filterEl.value : 'all');
+}
+function renderResearchSamplesInto(p, c, filterVal){
+  const tbody = document.getElementById('researchSampleTable');
+  if(!tbody) return;
+  let list = (p.samples||[]).slice();
+  if(filterVal && filterVal !== 'all') list = list.filter(s => s.status === filterVal);
+  if(!list.length){
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;color:var(--text-muted);padding:24px">${
+      (p.samples||[]).length ? '该分区暂无样本' : '还没有样本，点「+ 录入样本」添加第一条'}</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(s=>{
+    const sm = researchStatusMeta(s.status);
+    const pm = platMeta(normPlatform(s.platform));
+    const urlHref = safeUrl(s.url);
+    const deconDone = !!(s.titleDecon || s.contentReplicable || s.accountReplicable);
+    return `
+    <tr>
+      <td style="max-width:280px">
+        ${urlHref ? '<a href="' + urlHref + '" target="_blank" rel="noopener" style="color:var(--info);font-size:11px">打开原帖 ↗</a><br>' : ''}
+        <span style="font-size:12px;font-weight:600;color:var(--text-primary)">${esc(s.title)}</span>
+        ${s.type ? '<div style="font-size:10px;color:var(--text-muted);margin-top:2px">' + esc(s.type) + '</div>' : ''}
+      </td>
+      <td><span class="chip ${pm.chip}">${esc(pm.tag)}</span></td>
+      <td style="font-size:12px">${esc(s.author)}</td>
+      <td class="cell-mono">${esc(s.followers || '—')}</td>
+      <td class="cell-mono" style="${s.status==='qualified'?'font-weight:700':''}">${esc(s.likes || '—')}</td>
+      <td class="cell-mono">${esc(s.saves || '—')}</td>
+      <td class="cell-mono" style="font-size:11px;color:var(--text-muted)">${esc(s.pubDate || '—')}</td>
+      <td><span class="chip ${sm.chip}" title="${esc(s.reason||'')}">${sm.text}</span></td>
+      <td>${deconDone
+        ? '<span class="chip chip-success" style="cursor:pointer" onclick="researchOpenSampleDecon(\'' + esc(s.id) + '\')">已拆解 ✓</span>'
+        : '<span class="chip chip-warn" style="cursor:pointer" onclick="researchOpenSampleDecon(\'' + esc(s.id) + '\')">未拆解</span>'}
+      </td>
+      <td style="white-space:nowrap">
+        <button class="btn btn-sm btn-ghost" onclick="openAddSampleModal('${esc(s.id)}')">编辑</button>
+        <button class="btn btn-sm btn-ghost" onclick="researchOpenSampleDecon('${esc(s.id)}')">拆解</button>
+        <button class="btn btn-sm btn-ghost" style="color:var(--danger)" onclick="deleteResearchSample('${esc(s.id)}')">删</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+function renderResearchAccounts(p){
+  const box = document.getElementById('researchAccountBreakdowns');
+  if(!box) return;
+  const list = p.accounts || [];
+  if(!list.length){
+    box.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);font-size:12px">还没有账号拆解，点「+ 添加账号拆解」记录第一个低粉账号的打法</div>';
+    return;
+  }
+  box.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px">
+    ${list.map(a=>{
+      const pm = platMeta(normPlatform(a.platform));
+      return `
+      <div class="card" style="border:1px solid var(--border);border-radius:var(--radius);padding:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="chip ${pm.chip}">${esc(pm.tag)}</span>
+            <span style="font-size:13px;font-weight:700">${esc(a.name)}</span>
+            ${a.followers ? '<span style="font-size:11px;color:var(--text-muted)">' + esc(a.followers) + ' 粉</span>' : ''}
+          </div>
+          <span>
+            <button class="icon-btn" title="编辑" onclick="researchOpenAccountBreakdown('${esc(a.id)}')">✎</button>
+            <button class="icon-btn" title="删除" style="color:var(--danger)" onclick="deleteResearchAccount('${esc(a.id)}')">🗑</button>
+          </span>
+        </div>
+        ${a.position ? '<div style="font-size:12px;color:var(--text-primary);margin-bottom:6px">🎯 ' + esc(a.position) + '</div>' : ''}
+        ${a.strategy ? '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px">策略：' + esc(a.strategy) + '</div>' : ''}
+        ${a.titlePattern ? '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px">标题：' + esc(a.titlePattern) + '</div>' : ''}
+        ${a.cadence ? '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px">节奏：' + esc(a.cadence) + '</div>' : ''}
+        ${a.replicable ? '<div style="font-size:11px;color:var(--text-muted);border-top:1px dashed var(--border);padding-top:6px;white-space:pre-wrap">' + esc(a.replicable) + '</div>' : ''}
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+function renderResearchReplicables(p){
+  const box = document.getElementById('researchReplicableList');
+  if(!box) return;
+  const list = p.replicables || [];
+  if(!list.length){
+    box.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);font-size:12px">还没有可复刻点</div>';
+    return;
+  }
+  box.innerHTML = `<table class="table">
+    <thead><tr><th style="width:110px">维度</th><th>可复刻做法</th><th style="width:130px">证据样本</th><th style="width:90px">平台</th><th style="width:70px">难度</th><th style="width:70px">操作</th></tr></thead>
+    <tbody>
+      ${list.map(r=>`
+        <tr>
+          <td><span class="chip chip-info">${esc(r.dim)}</span></td>
+          <td style="font-size:12px">${esc(r.desc)}</td>
+          <td style="font-size:11px;color:var(--text-secondary)">${esc(r.evidence||'—')}</td>
+          <td style="font-size:11px">${esc(r.pf||'—')}</td>
+          <td><span class="chip ${r.diff==='低'?'chip-success':r.diff==='中'?'chip-warn':'chip-danger'}">${esc(r.diff||'低')}</span></td>
+          <td style="white-space:nowrap">
+            <button class="icon-btn" onclick="researchOpenReplicable('${esc(r.id)}')">✎</button>
+            <button class="icon-btn" style="color:var(--danger)" onclick="deleteResearchReplicable('${esc(r.id)}')">🗑</button>
+          </td>
+        </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+function renderResearchFormulas(p){
+  const box = document.getElementById('researchFormulaList');
+  if(!box) return;
+  const list = p.formulas || [];
+  if(!list.length){
+    box.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);font-size:12px">还没有标题公式</div>';
+    return;
+  }
+  box.innerHTML = `<table class="table">
+    <thead><tr><th style="width:130px">类型</th><th>公式</th><th>套用示例</th><th style="width:120px">来源</th><th style="width:70px">操作</th></tr></thead>
+    <tbody>
+      ${list.map(f=>`
+        <tr>
+          <td><span class="chip">${esc(f.type||'—')}</span></td>
+          <td style="font-size:12px;font-family:var(--font-mono)">${esc(f.formula)}</td>
+          <td style="font-size:12px">${esc(f.example||'')}</td>
+          <td style="font-size:11px;color:var(--text-secondary)">${esc(f.source||'')}</td>
+          <td style="white-space:nowrap">
+            <button class="icon-btn" onclick="researchOpenFormula('${esc(f.id)}')">✎</button>
+            <button class="icon-btn" style="color:var(--danger)" onclick="deleteResearchFormula('${esc(f.id)}')">🗑</button>
+          </td>
+        </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+function renderResearchExcluded(p){
+  const box = document.getElementById('researchExcludedList');
+  if(!box) return;
+  const list = p.excluded || [];
+  if(!list.length){
+    box.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px">还没有核查记录</td></tr>';
+    return;
+  }
+  box.innerHTML = list.map(e=>{
+    const pm = platMeta(normPlatform(e.platform));
+    return `
+    <tr>
+      <td style="font-weight:600;font-size:12px">${esc(e.author)}</td>
+      <td class="cell-mono">${esc(e.followers || '—')}</td>
+      <td><span class="chip ${pm.chip}">${esc(pm.tag)}</span></td>
+      <td style="font-size:12px;color:var(--text-secondary)">${esc(e.reason||'')}</td>
+      <td style="white-space:nowrap">
+        <button class="icon-btn" onclick="researchOpenExcluded('${esc(e.id)}')">✎</button>
+        <button class="icon-btn" style="color:var(--danger)" onclick="deleteResearchExcluded('${esc(e.id)}')">🗑</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+/* ============ 内容生成器（v2.5.1） ============
+   基于当前项目的「可复刻点 + 标题公式」+ 用户输入，按平台生成小红书/抖音文案。
+   所有输入 oninput 实时重绘右侧手机预览（platform 联动换肤）。 */
+let genPlatform = 'xhs';
+function genSetPlatform(pp){
+  genPlatform = pp === 'dy' ? 'dy' : 'xhs';
+  const a = document.getElementById(genPlatform === 'dy' ? 'genTabDy' : 'genTabXhs');
+  const b = document.getElementById(genPlatform === 'dy' ? 'genTabXhs' : 'genTabDy');
+  if(a) a.classList.add('active');
+  if(b) b.classList.remove('active');
+  genRender();
+}
+function genCurrentProject(){ return researchGetActiveProject(); }
+/* 每次切项目/保存后重建两个下拉（保留当前选择，id index 语义不变则恢复） */
+function genInitOptions(){
+  const fSel = document.getElementById('genFormula');
+  const rSel = document.getElementById('genReplicable');
+  if(!fSel || !rSel) return;
+  const p = genCurrentProject();
+  const formulas = (p && p.formulas) || [];
+  const reps = (p && p.replicables) || [];
+  const oldF = fSel.value, oldR = rSel.value;
+  fSel.innerHTML = '<option value="">— 自动（按平台默认） —</option>' + formulas.map((f,i)=>
+    '<option value="' + i + '">' + esc((f.type || ('公式' + (i+1))) + ' · ' + (f.formula || '').slice(0, 26)) + '</option>').join('');
+  rSel.innerHTML = '<option value="">— 不套用 —</option>' + reps.map((r,i)=>
+    '<option value="' + i + '">' + esc((r.dim || '') + ' · ' + (r.desc || '').slice(0, 26)) + '</option>').join('');
+  if(oldF && fSel.querySelector('option[value="' + oldF + '"]')) fSel.value = oldF;
+  if(oldR && rSel.querySelector('option[value="' + oldR + '"]')) rSel.value = oldR;
+  genRender();
+}
+/* 从主题里提炼核心名词（去掉连接词与后半句） */
+function genCoreTopic(t){
+  t = (t || '').trim();
+  if(!t) return '这件事';
+  const cut = t.replace(/^(普通人|新手|小白|打工人|宝妈|学生|职场人|股民|基民)?/, '')
+    .replace(/^(怎么|如何|怎样|能不能|要不要)/, '')
+    .replace(/[，。！？,.!?].*$/, '');
+  const seg = cut.slice(0, 12);
+  return seg || '这个';
+}
+/* 标题：优先套用所选公式的【占位符】，否则平台默认种草模板 */
+function genTitle(){
+  const topic = (document.getElementById('genTopic').value || '').trim();
+  const aud = (document.getElementById('genAudience').value || '').trim();
+  const num = (document.getElementById('genNumber').value || '').trim();
+  const fIdx = document.getElementById('genFormula').value;
+  const core = genCoreTopic(topic);
+  const audText = aud || '小白';
+  const numText = num || '10';
+  const p = genCurrentProject();
+  const formulas = (p && p.formulas) || [];
+  const f = fIdx !== '' ? formulas[Number(fIdx)] : null;
+  if(f && f.formula){
+    let t = f.formula;
+    const segs = t.match(/【[^】]*】/g) || [];
+    segs.forEach(sg=>{
+      const key = sg.replace(/[【】]/g, '');
+      let rep = core;
+      if(/数字|数量|几个|几条|N$/.test(key)) rep = numText;
+      else if(/人群|人|用户|对象/.test(key)) rep = audText;
+      else if(/名词|卖点|主题|话题|强名词/.test(key)) rep = core;
+      t = t.replace(sg, rep);
+    });
+    /* 公式里的「+」是片段拼接标记，不是字面量：去除 */
+    t = t.replace(/\s*\+\s*/g, '');
+    return t;
+  }
+  /* 平台默认种草标题：小红书重情绪与「亲测」，抖音重冲突与「闭眼入」 */
+  return genPlatform === 'dy'
+    ? ('亲测' + numText + '天' + core + '，' + audText + '别再被割韭菜了，听劝！')
+    : ('求求' + audText + '们了，' + core + '真的别乱买，' + numText + '个亲测' + (num ? '' : '好物') + '我全买了');
+}
+/* 正文：素材按行拆点 → 按平台种草化结构；套用的可复刻做法作为方法提示注入 */
+function genBody(){
+  const topic = (document.getElementById('genTopic').value || '').trim();
+  const aud = (document.getElementById('genAudience').value || '').trim();
+  const num = (document.getElementById('genNumber').value || '').trim();
+  const src = (document.getElementById('genSource').value || '').trim();
+  const rIdx = document.getElementById('genReplicable').value;
+  const p = genCurrentProject();
+  const reps = (p && p.replicables) || [];
+  const rep = rIdx !== '' ? reps[Number(rIdx)] : null;
+  const core = genCoreTopic(topic);
+  const audText = aud || '小白';
+  const numText = num || '10';
+
+  let points = src.split(/\n+/).map(s=>s.trim()).filter(Boolean);
+  if(!points.length){
+    points = [
+      '先说结论：' + core + '是真的香，我用了' + numText + '天后想给所有人都安利',
+      '第 1 个亮点：上手毫无门槛，' + audText + '也能 3 分钟学会',
+      '第 2 个亮点：亲测不踩雷，过程全公开，跟着做就行',
+      '第 3 个亮点：小成本大回报，回本速度惊到我',
+      '总结：适合' + audText + '的闭眼入清单，我不允许还有人不知道'
+    ];
+  }
+  const methodTip = rep ? '\n\n📌 方法提示（可复刻点 · ' + (rep.dim || '') + '）：' + (rep.desc || '') : '';
+
+  if(genPlatform === 'dy'){
+    /* 抖音种草：口播脚本，前3秒冲突钩子 → 亲测种草分点 → 情绪收尾 → 关注引导 */
+    return '🎬 种草口播（' + audText + '向 · ' + core + '）\n\n' +
+      '【前 3 秒钩子】' + core + '到底香不香？我亲测了' + numText + '天，真话全说！' +
+      '\n\n【亲测种草 · 分点】' + points.map((pt,i)=>'\n' + (i+1) + '、' + pt).join('') +
+      '\n\n【情绪收尾】' + audText + '们，听我一句劝，' + core + '真的值得冲！' +
+      '\n\n【互动引导】觉得有用点个关注，评论区告诉我你会不会试试 👇' + methodTip;
+  }
+  /* 小红书种草：笔记体，情绪开场 → 亲测分点 → 真实感受 → 话题标签 */
+  return '姐妹们！' + core + '我真的会谢，' + audText + '给我冲！🔥\n\n' +
+    points.map((pt,i)=>'✨ ' + (i+1) + '、' + pt).join('\n') +
+    '\n\n🥹 亲测' + numText + '天真实感受：早买早香，真的不亏\n' +
+    '💬 蹲过同款的姐妹评论区集合，疑点我来答\n📌 先收藏！下次直接照抄\n\n' +
+    '#' + core.replace(/\s/g, '') + ' #' + (audText === '小白' ? '新手必入' : '真心安利') + ' #亲测好用 #种草清单' + methodTip;
+}
+/* 实时渲染右侧手机预览（每次输入触发）—— 小红书笔记卡 / 抖音视频页双风格 */
+function genRender(){
+  const host = document.getElementById('genPreviewPhone');
+  if(!host) return;
+  const topic = (document.getElementById('genTopic').value || '').trim();
+  const title = genTitle();
+  const body = genBody();
+  const tag = document.getElementById('genPreviewTag');
+  if(tag){
+    tag.textContent = genPlatform === 'dy' ? '抖音' : '小红书';
+    tag.className = 'chip ' + (genPlatform === 'dy' ? 'chip-dy' : 'chip-xhs');
+  }
+  const isDy = genPlatform === 'dy';
+  const meta = {
+    xhs: { cls:'gen-ph-xhs', tag:'📕 小红书', note:'发一篇种草笔记', authors:'你有 12 篇笔记 · 18.6w 浏览' },
+    dy:  { cls:'gen-ph-dy',  tag:'🎬 抖音',   note:'发布一条种草视频', authors:'@种草小助手 · 3.2w 粉丝' }
+  }[genPlatform] || {};
+  const emptyHint = topic ? '' : '<div style="padding:10px 16px;font-size:11px;color:#9a9aa6;background:#fafafa;text-align:center">在左侧输入主题后，这里实时变化 ✍️</div>';
+
+  host.innerHTML = `
+    <div class="gen-ph ${meta.cls}">
+      <div class="gen-ph-bar">
+        <span>${esc(meta.tag)}</span>
+        <span style="flex:1;font-weight:400;font-size:11px;opacity:.85">${meta.note}</span>
+        <span style="background:rgba(255,255,255,.2);padding:2px 10px;border-radius:99px;font-size:10px">发布</span>
+      </div>
+      ${isDy ? `
+        <div class="gen-ph-cover" style="min-height:230px">
+          <div class="cover-emoji">🌱</div>
+          <div class="gen-ph-dy-side">
+            <span><b>❤️</b>1.2w</span>
+            <span><b>💬</b>386</span>
+            <span><b>⭐</b>2.1k</span>
+            <span><b>↗️</b>转发</span>
+          </div>
+          <div class="cover-title">「${esc(title)}」</div>
+          <div class="cover-tags"><span>#${esc(genCoreTopic(topic)).replace(/\s/g,'') || '种草'}</span><span>#好物体验</span><span>#${esc(audTag())}</span></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:#0f0f14;color:#fff">
+          <div style="width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#37e2d5,#8a2be2);display:flex;align-items:center;justify-content:center;font-size:12px">林</div>
+          <span style="font-size:12px;font-weight:600">${meta.authors}</span>
+          <span style="margin-left:auto;background:#fe2c55;padding:4px 14px;border-radius:99px;font-size:11px;font-weight:600">关注</span>
+        </div>
+        <div class="gen-ph-dy-caption">${esc(body)}</div>
+        <div class="gen-ph-dy-input">
+          <span style="flex:1" class="inp">说点什么…</span>
+          <span>❤️</span><span>💬</span><span style="color:#fe2c55">转发 ▶</span>
+        </div>` : `
+        <div class="gen-ph-cover">
+          <div class="cover-emoji">🌿</div>
+          <div class="cover-title">${esc(title)}</div>
+          <div class="cover-tags"><span>#${esc(genCoreTopic(topic)).replace(/\s/g,'') || '种草'}</span><span>#新人友好</span><span>#${esc(audTag())}</span></div>
+        </div>
+        <div class="gen-ph-body">
+          <div class="ph-title">${esc(title)}</div>
+          <pre class="ph-text">${esc(body)}</pre>
+        </div>
+        <div class="gen-ph-actions">
+          <span class="act-xhs">❤️ ${topic ? (128 + (title.length%73)*7) : '—'}</span>
+          <span>💬 ${topic ? (6 + (body.length%29)*3) : '—'}</span>
+          <span>⭐ ${topic ? (90 + (title.length%41)*5) : '—'}</span>
+          <span style="margin-left:auto;color:#999">↗️ 分享</span>
+        </div>`}
+      ${emptyHint}
+    </div>`;
+}
+function audTag(){
+  const aud = (document.getElementById('genAudience').value || '').trim();
+  return ['打工人','宝妈','学生','小白','新手','上班族'].find(w=>aud.includes(w)) || '好物';
+}
+/* 复制标题+正文（clipboard 失败则降级 execCommand） */
+function genCopyResult(){
+  const text = '【' + (genPlatform === 'dy' ? '抖音' : '小红书') + '文案】\n\n' + genTitle() + '\n\n' + genBody();
+  const done = ()=>showToast('文案已复制到剪贴板','success');
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(()=>genCopyFallback(text, done));
+  } else genCopyFallback(text, done);
+}
+function genCopyFallback(text, done){
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); done(); }
+  catch(e){ showToast('复制失败，请手动选择','warn'); }
+  document.body.removeChild(ta);
+}
+
+/* ---------- 图表 ---------- */
+function researchRenderCharts(p, c, target){
+  /* 平台达标 vs 目标 */
+  if(typeof echarts !== 'undefined'){
+    const plats = ['xhs','dy'];
+    const labels = plats.map(pp=>platformLabel(pp));
+    const qualifiedByPlat = plats.map(pp => (p.samples||[]).filter(s => normPlatform(s.platform)===pp && s.status==='qualified').length);
+    const targetByPlat = plats.map(pp => { const t = ((p.target||{}).perPlatform||{}); return pp==='xhs' ? (t.xhs!=null?t.xhs:Math.max(1,Math.round(target/2))) : (t.dy!=null?t.dy:Math.max(1,target-Math.round(target/2))); });
+    const barOpt = {
+      grid:{left:40,right:12,top:20,bottom:24},
+      tooltip:{trigger:'axis'},
+      xAxis:{type:'category',data:labels,axisLabel:{color:'var(--text-secondary)',fontSize:11}},
+      yAxis:{type:'value',minInterval:1,axisLabel:{color:'var(--text-muted)',fontSize:10}},
+      series:[
+        {name:'目标',type:'bar',data:targetByPlat,itemStyle:{color:'rgba(78,71,50,0.18)',borderRadius:[4,4,0,0]},barWidth:22},
+        {name:'达标',type:'bar',data:qualifiedByPlat,itemStyle:{color:'var(--success)',borderRadius:[4,4,0,0]},barWidth:22}
+      ],
+      legend:{data:['目标','达标'],textStyle:{color:'var(--text-muted)',fontSize:10},top:0}
+    };
+    initChart('chartResearchBars', barOpt);
+    /* 状态分布饼图 */
+    const pieOpt = {
+      tooltip:{trigger:'item',formatter:'{b}: {c} ({d}%)'},
+      series:[{
+        type:'pie',radius:['42%','68%'],center:['50%','52%'],
+        label:{fontSize:10,color:'var(--text-secondary)'},
+        data:[
+          {name:'达标',value:c.qualified,itemStyle:{color:'var(--success)'}},
+          {name:'超窗口',value:c.overdue,itemStyle:{color:'var(--warning)'}},
+          {name:'未达标',value:c.excluded,itemStyle:{color:'var(--danger)'}}
+        ]
+      }]
+    };
+    initChart('chartResearchPie', pieOpt);
+  }
+}
+
+/* ---------- 导出 ---------- */
+/* 组装某项目所有导出数据（供 CSV / Excel / Markdown 共用） */
+function researchBuildExport(project){
+  const c = researchCounts(project);
+  const target = ((project.target||{}).total != null ? project.target.total : 10);
+  const criteria = project.criteria || {};
+  const likes = s => {
+    const n = researchParseNum(s.likes);
+    return n === null ? (s.likes || '—') : n.toLocaleString();
+  };
+  const followers = s => {
+    const n = researchParseNum(s.followers);
+    return n === null ? (s.followers || '—') : n.toLocaleString();
+  };
+  const sampleRows = (project.samples||[]).map((s,i)=>({
+    序号: i+1,
+    平台: platformLabel(normPlatform(s.platform)),
+    账号: s.author || '',
+    粉丝数: followers(s),
+    帖子标题: s.title || '',
+    点赞: likes(s),
+    收藏: s.saves || '—',
+    发布日期: s.pubDate || '—',
+    类型: s.type || '',
+    判定: researchStatusMeta(s.status).text,
+    标题公式拆解: s.titleDecon || '',
+    内容可复刻点: s.contentReplicable || '',
+    账号运营可复刻点: s.accountReplicable || '',
+    链接: s.url || ''
+  }));
+  const accountRows = (project.accounts||[]).map(a=>({
+    账号: a.name||'', 平台: platformLabel(normPlatform(a.platform||'')), 粉丝数: a.followers||'',
+    账号定位: a.position||'', 内容策略: a.strategy||'', 标题模板: a.titlePattern||'',
+    更新节奏: a.cadence||'', 可复刻运营点: a.replicable||''
+  }));
+  const replicableRows = (project.replicables||[]).map(r=>({
+    维度: r.dim||'', 可复刻做法: r.desc||'', 证据样本: r.evidence||'',
+    适用平台: r.pf||'', 难度: r.diff||''
+  }));
+  const formulaRows = (project.formulas||[]).map(f=>({
+    类型: f.type||'', 公式: f.formula||'', 套用示例: f.example||'', 来源: f.source||''
+  }));
+  const excludedRows = (project.excluded||[]).map(e=>({
+    账号: e.author||'', 粉丝数: e.followers||'', 平台: platformLabel(normPlatform(e.platform||'')),
+    排除原因: e.reason||''
+  }));
+  return {
+    meta: {
+      项目: project.name, 赛道: project.track||'—', 说明: project.desc||'—',
+      基准采集日: project.referenceDate || '未设（判定窗口按导出当天）',
+      粉丝上限: criteria.maxFollowers != null ? criteria.maxFollowers : 1000,
+      '小红书点赞门槛': criteria.likeXhs != null ? criteria.likeXhs : 200,
+      '抖音点赞门槛': criteria.likeDy != null ? criteria.likeDy : 1000,
+      发布窗口天: criteria.windowDays != null ? criteria.windowDays : 14,
+      目标篇数: target,
+      达标: c.qualified, 超窗口: c.overdue, 未达标: c.excluded,
+      数据来源: '手动录入，需人工核实自真实页面',
+      导出时间: localDateTimeStr()
+    },
+    samples: sampleRows, accounts: accountRows, replicables: replicableRows,
+    formulas: formulaRows, excluded: excludedRows
+  };
+}
+function researchRequireProject(){
+  const p = researchGetActiveProject();
+  if(!p){ showToast('请先选择调研项目','warn'); return null; }
+  return p;
+}
+function researchExportCsv(){
+  const p = researchRequireProject();
+  if(!p) return;
+  const d = researchBuildExport(p);
+  const sections = [
+    '## 项目信息\n' + toCSV(Object.keys(d.meta).map(k=>({字段:k, 值:d.meta[k]}))),
+    '## 样本清单\n' + (d.samples.length ? toCSV(d.samples) : '（无）'),
+    '## 账号拆解\n' + (d.accounts.length ? toCSV(d.accounts) : '（无）'),
+    '## 可复刻点\n' + (d.replicables.length ? toCSV(d.replicables) : '（无）'),
+    '## 标题公式\n' + (d.formulas.length ? toCSV(d.formulas) : '（无）'),
+    '## 排除清单\n' + (d.excluded.length ? toCSV(d.excluded) : '（无）')
+  ];
+  const blob = new Blob([sections.join('\n\n')], {type:'text/csv;charset=utf-8'});
+  triggerDownload(blob, '调研_' + p.name.replace(/[\\/:*?"<>|]/g,'_') + '_' + localDateStr() + '.csv');
+  EXPORT_HISTORY.unshift({ name:'调研导出('+p.name+')', format:'CSV', range:localDateStr()+'~至今', size:(blob.size/1024).toFixed(1)+'KB', status:'done' });
+  EXPORT_HISTORY = EXPORT_HISTORY.slice(0, EXPORT_KEEP);
+  saveState();
+  showToast('CSV 已导出','success');
+}
+function researchExportXlsx(){
+  const p = researchRequireProject();
+  if(!p) return;
+  const d = researchBuildExport(p);
+  if(typeof XLSX === 'undefined'){
+    showToast('Excel 组件未加载，可稍等重试或改用 CSV','error');
+    return;
+  }
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([d.meta]), '0-项目信息');
+  if(d.samples.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(d.samples), '1-样本清单');
+  if(d.accounts.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(d.accounts), '2-账号拆解');
+  if(d.replicables.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(d.replicables), '3-可复刻点');
+  if(d.formulas.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(d.formulas), '4-标题公式');
+  if(d.excluded.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(d.excluded), '5-排除清单');
+  const out = XLSX.write(wb, {bookType:'xlsx', type:'array'});
+  const blob = new Blob([out], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  triggerDownload(blob, '调研_' + p.name.replace(/[\\/:*?"<>|]/g,'_') + '_' + localDateStr() + '.xlsx');
+  EXPORT_HISTORY.unshift({ name:'调研导出('+p.name+')', format:'XLSX', range:localDateStr()+'~至今', size:(blob.size/1024).toFixed(1)+'KB', status:'done' });
+  EXPORT_HISTORY = EXPORT_HISTORY.slice(0, EXPORT_KEEP);
+  saveState();
+  showToast('Excel 已导出','success');
+}
+function researchExportMarkdown(){
+  const p = researchRequireProject();
+  if(!p) return;
+  const d = researchBuildExport(p);
+  const md = [];
+  md.push('# ' + d.meta.项目);
+  if(d.meta.赛道 && d.meta.赛道 !== '—') md.push('> 赛道：' + d.meta.赛道);
+  md.push('');
+  md.push('## 项目信息');
+  md.push('| 项 | 值 |');
+  md.push('|---|---|');
+  ['基准采集日','粉丝上限','小红书点赞门槛','抖音点赞门槛','发布窗口天','目标篇数','达标','超窗口','未达标','数据来源','导出时间'].forEach(k=>{
+    md.push('| ' + k + ' | ' + (d.meta[k] != null ? String(d.meta[k]).replace(/\|/g,'\\|') : '') + ' |');
+  });
+  if(d.samples.length){
+    md.push('', '## 样本清单', '');
+    md.push('| 平台 | 账号 | 粉丝 | 标题 | 点赞 | 收藏 | 发布 | 判定 | 链接 |');
+    md.push('|---|---|---|---|---|---|---|---|---|');
+    d.samples.forEach(s=>md.push('| ' + [s.平台,s.账号,s.粉丝数,(s.帖子标题||'').replace(/\|/g,'\\|'),s.点赞,s.收藏,s.发布日期,s.判定,s.链接].join(' | ') + ' |'));
+  }
+  if(d.accounts.length){
+    md.push('', '## 账号拆解', '');
+    d.accounts.forEach(a=>{
+      md.push('### ' + a.账号 + '（' + a.平台 + ' · ' + a.粉丝数 + ' 粉）');
+      if(a.账号定位) md.push('- 定位：' + a.账号定位);
+      if(a.内容策略) md.push('- 策略：' + a.内容策略);
+      if(a.标题模板) md.push('- 标题模板：' + a.标题模板);
+      if(a.更新节奏) md.push('- 节奏：' + a.更新节奏);
+      if(a.可复刻运营点) md.push('- 可复刻：' + a.可复刻运营点);
+      md.push('');
+    });
+  }
+  if(d.replicables.length){
+    md.push('', '## 可复刻点', '');
+    md.push('| 维度 | 做法 | 证据 | 平台 | 难度 |');
+    md.push('|---|---|---|---|---|');
+    d.replicables.forEach(r=>md.push('| ' + [r.维度,(r.可复刻做法||'').replace(/\|/g,'\\|'),r.证据样本,r.适用平台,r.难度].join(' | ') + ' |'));
+  }
+  if(d.formulas.length){
+    md.push('', '## 标题公式速查', '');
+    md.push('| 类型 | 公式 | 示例 | 来源 |');
+    md.push('|---|---|---|---|');
+    d.formulas.forEach(f=>md.push('| ' + [f.类型,(f.公式||'').replace(/\|/g,'\\|'),(f.套用示例||'').replace(/\|/g,'\\|'),f.来源].join(' | ') + ' |'));
+  }
+  if(d.excluded.length){
+    md.push('', '## 排除清单', '');
+    md.push('| 账号 | 粉丝 | 平台 | 原因 |');
+    md.push('|---|---|---|---|');
+    d.excluded.forEach(e=>md.push('| ' + [e.账号,e.粉丝数,e.平台,(e.排除原因||'').replace(/\|/g,'\\|')].join(' | ') + ' |'));
+  }
+  const blob = new Blob([md.join('\n')], {type:'text/markdown;charset=utf-8'});
+  triggerDownload(blob, '调研报告_' + p.name.replace(/[\\/:*?"<>|]/g,'_') + '_' + localDateStr() + '.md');
+  showToast('Markdown 报告已导出','success');
+}
+
+/* ---------- 预置示例：股票赛道 10 篇真实样本 ---------- */
+function seedResearchDemo(){
+  const now = localDateTimeStr();
+  /* 6 个低粉账号拆解（来自真实调研） */
+  const demoAccount = (id, name, platform, followers, position, strategy, titlePattern, cadence, replicable) => ({
+    id, name, platform, followers, position, strategy, titlePattern, cadence, replicable, createdAt: now
+  });
+  const demoSample = (id, platform, author, followers, title, likes, saves, comments, pubDate, type, url, extra) => Object.assign({
+    id, platform, author, followers, title, likes, saves, comments, pubDate, type, url,
+    titleDecon:'', contentReplicable:'', accountReplicable:'', createdAt: now, updatedAt: now
+  }, extra || {});
+  const p = {
+    id: 'prj_demo_stock',
+    name: '股票博主种草类爆贴调研',
+    track: '股票 · 低粉种草（<1000 粉素人）',
+    desc: '调研抖音 / 小红书低粉素人（粉丝<1000）「股票博主种草类」爆贴：14 天窗口，抖音≥1000 赞 / 小红书≥200 赞。拆解账号运营 + 内容可复刻点。数据来源：登录态浏览器实读搜索结果 + 帖子详情 + 作者主页（2026-12-02 采集）。',
+    referenceDate: '2026-12-02',
+    criteria: { maxFollowers: 1000, windowDays: 14, likeXhs: 200, likeDy: 1000 },
+    target: { total: 10, perPlatform: { xhs: 6, dy: 4 } },
+    samples: [
+      demoSample('smp_s1','xhs','芝士玉米','94','让我三年挣了850万的天涯神贴','419','—','—','2026-12-02','A',
+        'https://www.xiaohongshu.com/explore/6aeb1e5d0000000014010400',
+        { status:'qualified', titleDecon:'「结果数字+权威来源标签」：让我三年挣了850万（结果）+ 天涯神贴（权威感/怀旧感）',
+          contentReplicable:'① 不自己讲，转述「天涯大佬」原话，规避观点责任；② 首图做成聊天记录/文字截图，制造「偷看到内幕」感；③ 单篇只讲1个核心观点，其余留给系列；④ 用「A9大佬」「天涯大佬」这类身份标签制造悬念，不点名',
+          accountReplicable:'① 极窄定位：只做「神贴/大佬观点」搬运+解读，人设是「信息搬运工」；② 93粉却9382获赞，靠的是单篇爆发而非粉丝基数；③ 高度模板化标题（A9大佬爆出/天涯大佬又爆猛料），形成可识别的系列感；④ 11篇笔记就打出爆款，说明选题比更新量重要' }),
+      demoSample('smp_s2','xhs','小蓝猫','138','普通人想在股市赚钱，最稳妥的办法','1006','969','14','2026-12-02','B',
+        'https://www.xiaohongshu.com/explore/6afc21ac0000000014010000',
+        { status:'qualified', titleDecon:'「人群+结果承诺+稳健词」：普通人（人群）+ 最稳妥（降低风险感知）+ 办法（可执行）',
+          contentReplicable:'① 标题不承诺收益，用「最稳妥」规避合规风险又不失吸引力；② 正文给出可执行的分步方案，而非空谈理念；③ 评论区自带争议（「存款就行了」「准备做空了」），争议即流量；④ 收藏/点赞≈0.96，接近1:1，说明既有共鸣又有实用价值',
+          accountReplicable:'① 138粉做出1005赞，纯靠内容分发而非粉丝；② 同账号另一篇「亏损超过40%，正确补救的4个步骤」625赞，验证「数字+痛点」模板可复制；③ 大量使用「天涯神贴」系列做流量基本盘，用「股市方法」做爆款尖刀；④ 0关注，纯内容号，不社交不互关' }),
+      demoSample('smp_s3','xhs','小蓝猫','138','亏损超过 40%，正确补救的 4 个步骤','625','644','—','2026-11-23','B',
+        'https://www.xiaohongshu.com/explore/6aec53360000000014010c00',
+        { status:'qualified', titleDecon:'「痛点+正确补救步骤」：亏损超过40%（痛点）+ 正确补救的4个步骤（清单+权威）',
+          contentReplicable:'① 数字清单体，4个步骤一屏讲完；② 正面回应「亏损」这个最大痛点，点击率高；③ 步骤给出可照做的行动（含持仓诊断、分批策略），工具感强',
+          accountReplicable:'与 smp_s2 同一账号，同模板换痛点可复制（验证「数字+痛点」流水线）' }),
+      demoSample('smp_s4','xhs','也是女生一枚','488','炒股9大铁律，小白必看','1173','1970','27','2026-11-19','B',
+        'https://www.xiaohongshu.com/explore/6afedc54000000001802a221',
+        { status:'qualified', titleDecon:'「数字+强名词+人群限定」：9大铁律（数字+权威感）+ 小白必看（人群定向+紧迫感）',
+          contentReplicable:'① 数字清单体（9大铁律），结构天然适合九宫格图文；② 每条铁律一句话讲透，配大字报首图；③ 每条都带一句「反常识」或「血泪」的定性，制造记忆点；④ 置顶评论「大家认可嘛」主动开话题；⑤ 收藏/点赞=1.68，工具属性极强',
+          accountReplicable:'① 置顶双爆款（9大铁律1173赞 + 亏损40%怎么救330赞），用置顶做「账号名片」；② 42篇笔记全部围绕「小白」单一受众，不泛化；③ 标题流水线：9大铁律→9大进场信号→10种打法→4个步骤，同一模板换名词批量产出；④ 简介立「Top投行多年经验」背书，但内容全用大白话' }),
+      demoSample('smp_s5','xhs','也是女生一枚','488','带小白了解，炒股亏损超40%该怎么救？','330','629','—','2026-11-24','B',
+        'https://www.xiaohongshu.com/explore/6b05488a000000002b019bfe',
+        { status:'qualified', titleDecon:'「人群+痛点提问」：带小白了解（人群）+ 亏损超40%该怎么救（痛点+求解）',
+          contentReplicable:'同账号「9大铁律」姊妹篇，标题换模板（亏损痛点），收藏629 接近点赞2倍，工具属性强',
+          accountReplicable:'同账号标题模板流水线的第二个实例（数字清单→痛点求解）' }),
+      demoSample('smp_s6','xhs','也是女生一枚','488','散户小白，怎么才能在第二天找到必涨的股票','229','—','—','2026-11-30','B',
+        'https://www.xiaohongshu.com/explore/6b0d2d6d000000002501c103',
+        { status:'qualified', titleDecon:'「人群+欲望提问」：散户小白（人群）+ 怎么才能（方法）+ 第二天找到必涨的股票（强欲望）',
+          contentReplicable:'① 直接戳「次日必涨」的投机期待；② 用提问句式把悬念留给正文；③ 内容实际讲的是选股方法而非承诺（合规转译）',
+          accountReplicable:'同一账号第三条达标帖，证实「单一受众+模板流水线」可持续产出' }),
+      demoSample('smp_s7','xhs','风师弟','546','炒股到最后，拼的就是审美','446','—','—','2026-11-27','B',
+        'https://www.xiaohongshu.com/explore/6b092959000000001b01dcaa',
+        { status:'qualified', titleDecon:'「断言式认知金句」：炒股到最后（铺垫）+ 拼的就是审美（升华断言）',
+          contentReplicable:'① 不讲指标讲认知，做「有思想的交易者」；② 金句型内容易被截图传播；③ 区别于爆满的「教方法」红海，差异化人设',
+          accountReplicable:'① 546粉做出446赞，靠认知差异化而非方法；② 人设是「审美/认知」派交易者（被趋势耽误的龙头选手），有故事弧线；③ 低频重质量，适合连载追更' }),
+      demoSample('smp_s8','xhs','kelin的周末','883','YouTube真正值得追的交易博主','1070','2171','—','2026-11-04','A',
+        'https://www.xiaohongshu.com/explore/6aea87400000000010013109',
+        { status:'overdue', reason:'发布 11-04 超 14 天窗口', titleDecon:'「平台+值得追+领域博主」：YouTube（平台）+ 真正值得追（筛选承诺）+ 交易博主（领域）',
+          contentReplicable:'① A类博主推荐清单，种草海外交易博主；② 收藏2171 是点赞的近2倍（2.03），差异化内容高收藏；③ 借「海外/英文」信息差做差异',
+          accountReplicable:'① 883粉低粉高收藏（收藏/点赞=2.03）；② 极窄定位「海外交易博主」，赛道几乎空白；③ 作为超窗口参考样本收录（填补 A 类代表）' }),
+      demoSample('smp_s9','dy','好运一休','844','亏了10年，换回的几条血泪经验','2092','2609','353','2026-11-30','B',
+        'https://www.douyin.com/video/7713915633386593443',
+        { status:'qualified', titleDecon:'「时间成本+血泪+模糊数量」：亏了10年（沉没成本/可信度）+ 血泪经验（情绪）+ 几条（留悬念）',
+          contentReplicable:'① 「亏了10年」先自曝惨状，建立可信度和亲近感；② 1分47秒讲7条经验，每条一句话（上升趋势回调是骗筹码/高位横盘是出货…），密度极高；③ 每条都可截图传播，天然适合二次分发；④ 「几条」不写具体数字，制造点开欲',
+          accountReplicable:'① 844粉做出2092赞、2609收藏，赞粉比2.48，全样本低粉爆款效率最高之一；② 收藏>点赞（1.25倍），典型工具型内容；③ 账号总获赞仅3997，单点爆发型，靠一篇吃量；④ 靠真实经历立信，不可速成' }),
+      demoSample('smp_s10','dy','肆佰','925','一条视频讲透价格行为/多空博弈/止损','1779','1193','—','2026-11-30','B',
+        'https://www.douyin.com/video/7713959074295412849',
+        { status:'qualified', titleDecon:'「痛点+通俗化承诺」：一条视频（极低负担）+ 讲透（承诺）+ 价格行为/多空博弈/止损（专业名词）',
+          contentReplicable:'① 把抽象概念讲通俗（价格行为/多空博弈/止损），瞄准「看不懂」的基础痛点；② 系列化选题（多空博弈→止损→价格行为），一条讲一个概念；③ 收藏1193（收藏/点赞=0.67），被当学习工具保存',
+          accountReplicable:'① 925粉做出1779赞，赞粉比1.92；② 「交易认知」型人设，讲认知不讲预测，合规稳健；③ 低频长视频，单条信息密度高' })
+    ],
+    accounts: [
+      demoAccount('acc_s1','芝士玉米','xhs','94','「天涯神贴/大佬观点」搬运+解读，人设=信息搬运工','只做神贴搬运，不自己讲，转述权威观点规避责任','「结果数字+权威标签」：让我三年挣了850万的天涯神贴','低产（11篇），靠单篇爆发','①极窄定位只做神贴搬运；②借势已有流量池（天涯/A9大佬）；③首图做聊天记录风制造「偷看内幕」感'),
+      demoAccount('acc_s2','小蓝猫','xhs','138','「天涯神贴」流量基本盘 + 「股市方法」爆款尖刀','神贴系列做流量，股市方法做爆款，0关注纯内容号','「人群+稳健承诺」：普通人…最稳妥的办法','多篇连续，神贴+方法并行','①138粉做出2篇达标帖；②0关注不社交，时间全投选题；③方法类收藏率高（644/969）'),
+      demoAccount('acc_s3','也是女生一枚','xhs','488','「小白炒股」单一受众，女性视角','数字清单流水线：9大铁律→9大进场信号→10种打法→4个步骤','「数字+强名词+人群」：炒股9大铁律，小白必看','42篇持续，模板化批量产出','①置顶双爆款做账号名片；②简介立「Top投行」背书但内容说大白话；③标题换名词批量产出，可复制性最强'),
+      demoAccount('acc_s4','风师弟','xhs','546','「审美/认知」派交易者，差异化人设','不讲指标讲认知，做「有思想的交易者」','「身份反差+口语化」：趋势干久了差点忘了我原来龙头选手','低频，重质量','①差异化定位避开「教方法」红海；②人设故事化（被趋势耽误的龙头选手）；③适合做连载追更'),
+      demoAccount('acc_s5','好运一休','dy','844','「血泪经验」型，10年亏损人设','自曝惨状建立可信度，讲经验不讲预测','「时间成本+血泪+模糊数量」：亏了10年，换回的几条血泪经验','低频，单点爆发','①844粉/2092赞，赞粉比2.48全样本最高；②收藏2609>点赞2092，纯工具型；③靠真实经历立信，不可速成'),
+      demoAccount('acc_s6','肆佰','dy','925','「交易认知」型，讲价格行为/多空博弈','把抽象概念讲通俗（价格行为/止损/多空博弈）','「痛点+通俗化承诺」：一条视频用最通俗的方式告诉你…','低频，长视频','①925粉/1779赞；②选题瞄准「看不懂」的基础痛点；③收藏1193说明被当学习工具保存')
+    ],
+    replicables: [
+      { id:'rep_r1', dim:'选题', desc:'锁定「小白/普通人」单一受众，所有爆款标题都含身份词', evidence:'小蓝猫/也是女生一枚/肆佰', pf:'双平台', diff:'低' },
+      { id:'rep_r2', dim:'选题', desc:'做「可执行清单」而非「个人观点」：9大铁律/4个步骤/7步法', evidence:'也是女生一枚/小蓝猫/好运一休', pf:'双平台', diff:'低' },
+      { id:'rep_r3', dim:'选题', desc:'借势已有流量池：「天涯神贴」「A9大佬」', evidence:'芝士玉米/小蓝猫', pf:'小红书', diff:'低' },
+      { id:'rep_r4', dim:'标题', desc:'公式【数字+强名词+人群】：炒股9大铁律，小白必看', evidence:'也是女生一枚', pf:'小红书', diff:'低' },
+      { id:'rep_r5', dim:'标题', desc:'公式【人群+稳健承诺】：普通人…最稳妥的办法', evidence:'小蓝猫', pf:'小红书', diff:'低' },
+      { id:'rep_r6', dim:'标题', desc:'公式【时间成本+血泪+模糊数量】：亏了10年，换回的几条血泪经验', evidence:'好运一休', pf:'抖音', diff:'低' },
+      { id:'rep_r7', dim:'标题', desc:'公式【痛点+通俗化承诺】：一条视频用最通俗的方式告诉你…', evidence:'肆佰', pf:'抖音', diff:'低' },
+      { id:'rep_r8', dim:'首图/封面', desc:'小红书大字报九宫格，首图即目录，一屏看清', evidence:'也是女生一枚', pf:'小红书', diff:'低' },
+      { id:'rep_r9', dim:'首图/封面', desc:'聊天记录/文字截图风，制造「偷看内幕」感', evidence:'芝士玉米', pf:'小红书', diff:'低' },
+      { id:'rep_r10', dim:'正文结构', desc:'清单体：每条一句话讲透，独立成条，可单独截图传播', evidence:'也是女生一枚/好运一休', pf:'双平台', diff:'低' },
+      { id:'rep_r11', dim:'正文结构', desc:'每条带「反常识」定性，制造记忆点', evidence:'好运一休/肆佰', pf:'抖音', diff:'中' },
+      { id:'rep_r12', dim:'系列化', desc:'标题模板流水线：9大铁律→9大进场信号→10种打法，换名词批量产出', evidence:'也是女生一枚(42篇)', pf:'小红书', diff:'低' },
+      { id:'rep_r13', dim:'系列化', desc:'神贴系列做流量，方法系列做爆款，双线并行', evidence:'小蓝猫', pf:'小红书', diff:'中' },
+      { id:'rep_r14', dim:'互动钩子', desc:'置顶评论开话题，评论区争议即二次流量', evidence:'也是女生一枚', pf:'小红书', diff:'低' },
+      { id:'rep_r15', dim:'合规', desc:'讲方法不讲标的、不预测点位、不承诺收益', evidence:'全部样本', pf:'双平台', diff:'低' },
+      { id:'rep_r16', dim:'效率', desc:'低成本：大字报/账户截图/一段口播，30分钟内完成', evidence:'芝士玉米/小蓝猫', pf:'双平台', diff:'低' },
+      { id:'rep_r17', dim:'效率', desc:'收藏>点赞是健康信号，主动做「值得存」而非「值得赞」的内容', evidence:'好运一休(1.25)/也是女生一枚(1.68)', pf:'双平台', diff:'低' },
+      { id:'rep_r18', dim:'合规', desc:'暗语体系是最强解法：「海鲜市场/摊贩/涨价降价」替代股市术语，既过审又筛圈层', evidence:'慢跑的蜗牛(10.6万粉参考)', pf:'小红书', diff:'中' }
+    ],
+    formulas: [
+      { id:'fml_f1', type:'B·数字清单', formula:'【数字】+【强名词】+，+【人群】+必看', example:'炒股9大铁律，小白必看', source:'也是女生一枚' },
+      { id:'fml_f2', type:'B·稳健方案', formula:'【人群】+想+【目标】+，+最稳妥的+【办法】', example:'普通人想在股市赚钱，最稳妥的办法', source:'小蓝猫' },
+      { id:'fml_f3', type:'B·血泪经验', formula:'亏了【N】年，换回的【几条】血泪经验', example:'亏了10年，换回的几条血泪经验', source:'好运一休' },
+      { id:'fml_f4', type:'B·通俗化', formula:'【痛点】+，+一条视频用最通俗的方式+告诉你', example:'一条视频用最通俗的方式告诉你什么是止损', source:'肆佰' },
+      { id:'fml_f5', type:'B·步骤清单', formula:'【痛点】+，+正确+【动作】的+【数字】个步骤', example:'亏损超过40%，正确补救的4个步骤', source:'小蓝猫' },
+      { id:'fml_f6', type:'A·神贴搬运', formula:'让我+【时间】+挣了+【金额】+的+【权威标签】', example:'让我三年挣了850万的天涯神贴', source:'芝士玉米' },
+      { id:'fml_f7', type:'A·博主清单', formula:'【平台】+真正值得+【动作】的+【领域】博主', example:'YouTube真正值得追的交易博主', source:'kelin的周末' },
+      { id:'fml_f8', type:'B·认知反差', formula:'【身份反差】+差点忘了+【我原来是…】', example:'趋势干久了差点忘了我原来龙头选手', source:'风师弟' }
+    ],
+    excluded: [
+      { id:'exc_e1', author:'能力圈修行者', followers:'1179', platform:'xhs', reason:'粉丝刚超1000（578赞）' },
+      { id:'exc_e2', author:'闫鹏同学', followers:'1426', platform:'xhs', reason:'粉丝超1000（840赞，最接近达标）' },
+      { id:'exc_e3', author:'一些元', followers:'3896', platform:'dy', reason:'粉丝超1000' },
+      { id:'exc_e4', author:'华子贝Ai投研', followers:'5367', platform:'dy', reason:'粉丝超1000' },
+      { id:'exc_e5', author:'慢跑的蜗牛', followers:'10.6万', platform:'xhs', reason:'粉丝超1000（合规暗语样本，可参考）' },
+      { id:'exc_e6', author:'反者道之动', followers:'34.5万', platform:'dy', reason:'粉丝超1000（金句型可参考）' },
+      { id:'exc_e7', author:'香静静', followers:'—', platform:'xhs', reason:'发布10-13超窗口' },
+      { id:'exc_e8', author:'韭菜变形记', followers:'—', platform:'xhs', reason:'发布07-12超窗口' }
+    ],
+    createdAt: now, updatedAt: now
+  };
+  RESEARCH_PROJECTS.push(p);
+  researchCurrentProjectId = p.id;
 }
 
 function renderSentimentPage(){
@@ -10482,7 +12440,7 @@ function downloadBiliTemplate(){
 }
 
 function clearAllData(){
-  const total = ACCOUNTS.length + CONTENT_LIST.length + TAG_DATA.length + EXPORT_HISTORY.length + ALERT_HISTORY.length;
+  const total = ACCOUNTS.length + CONTENT_LIST.length + TAG_DATA.length + EXPORT_HISTORY.length + ALERT_HISTORY.length + RESEARCH_PROJECTS.length;
   if(total === 0 && SCHEDULES.length === 0){
     showToast('当前没有可清除的业务数据','warn');
     return;
@@ -10494,7 +12452,7 @@ function clearAllData(){
   const ok = confirm('即将清除全部本地业务数据：\n\n' +
     '账号 ' + ACCOUNTS.length + ' · 内容 ' + CONTENT_LIST.length + ' · 标签 ' + TAG_DATA.length + '\n' +
     '导出历史 ' + EXPORT_HISTORY.length + ' · 告警历史 ' + ALERT_HISTORY.length +
-    ' · 定时任务 ' + SCHEDULES.length + '\n\n' +
+    ' · 定时任务 ' + SCHEDULES.length + ' · 调研项目 ' + RESEARCH_PROJECTS.length + '\n\n' +
     '热点风向标的 ' + HOT_TOPICS.length + ' 条抓取资讯、以及已配置的 API Key 不在清除范围内。\n' +
     '清除前会自动生成一份快照，可在「数据导入 → 快照与备份」中一键撤销。\n\n是否继续？');
   if(!ok) return;
@@ -10516,6 +12474,12 @@ function clearAllData(){
   /* 「已处理」指纹同样要清：残留的话，重新导入同名单账号时，
      旧指纹会把本该出现的告警当成已处理直接吞掉（数据是新的，提醒却没了） */
   DISMISSED_ALERTS = [];
+  /* 调研项目同属业务数据：清空 + 重置当前选中。
+     同时移除 researchSeedDone：「清除全部」回到首次使用状态，
+     下次进入调研工作台自动重新 seed 演示示例项目（与热点「保留不重载」相反，属恢复出厂语义）。 */
+  RESEARCH_PROJECTS = [];
+  researchCurrentProjectId = null;
+  localStorage.removeItem('researchSeedDone');
   const hc = document.getElementById('alertHistoryCount');
   if(hc) hc.textContent = '0';
   const ac = document.getElementById('alertsContainer');
@@ -10531,7 +12495,7 @@ function clearAllData(){
   /* 定时任务清空了必须同步到后端调度器：否则服务端仍按旧配置定时抓取，
      前端却一条任务都看不到（看不见的僵尸任务，会一直写缓存和结果日志） */
   try{ syncScheduleToBackend(true); }catch(e){}
-  showToast('已清除全部本地业务数据（账号/内容/标签/导出历史/告警/定时任务）。热点与 API Key 已保留','success');
+  showToast('已清除全部本地业务数据（账号/内容/标签/导出历史/告警/定时任务/调研项目）。热点与 API Key 已保留','success');
 }
 
 function updateImportPageStatus(){

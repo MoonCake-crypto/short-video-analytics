@@ -447,10 +447,15 @@ let SCHEDULES = [{name:'s'}];
 let HOT_TOPICS = [{title:'h1'},{title:'h2'},{title:'h3'}];
 let AI_CHAT = [{role:'user'}];
 let AI_SETTINGS = { dsKey:'sk-live', dbKey:'', dbModel:'x' };
+let RESEARCH_PROJECTS = [{id:'rp1', name:'调研1'}];
+let COMPETITORS = [];
+let COMMENT_ANALYSIS = {};
+let researchCurrentProjectId = 'rp1';
 let dataSource = 'sample';
 let currentAccount = '1';
 let alertCount = 4;
 let DISMISSED_ALERTS = ['fp1','fp2'];
+const localStorage = { removeItem(){}, getItem(){ return null; }, setItem(){} };
 
 const toasts = [];
 function showToast(m,l){ toasts.push([l, m]); }

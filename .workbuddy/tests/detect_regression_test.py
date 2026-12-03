@@ -251,7 +251,7 @@ const SEED2 = `
     const { w } = boot();
     await raf(1100);
     const curVer = w.eval('SCHEMA_VERSION');
-    ok('SCHEMA_VERSION 已升到 4', curVer === 4, String(curVer));
+    ok('SCHEMA_VERSION 已升到 5', curVer === 5, String(curVer));
     const mig = safeJSON(w, `
       (function(){
         try{
