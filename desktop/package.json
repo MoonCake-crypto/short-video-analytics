@@ -1,0 +1,76 @@
+{
+  "name": "analytics-platform-desktop",
+  "version": "2.6.2",
+  "description": "数据分析平台 桌面端（RED / Douyin / B站 多账号数据分析）",
+  "main": "main.js",
+  "author": "MoonCake",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "smoke": "electron . --smoke-test",
+    "dist": "electron-builder --win nsis --x64",
+    "dist:dir": "electron-builder --win dir --x64"
+  },
+  "devDependencies": {
+    "electron": "^33.3.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.mooncake.analytics-platform",
+    "productName": "数据分析平台",
+    "copyright": "Copyright © 2026 MoonCake",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "..",
+        "to": "app-platform",
+        "filter": [
+          "analytics-platform.html",
+          "_proxy_server.ps1",
+          "_launcher.ps1",
+          "启动数据分析平台.bat",
+          "bili-sync.js",
+          "social-sync.js",
+          "sw.js",
+          "manifest.webmanifest",
+          "icon-192.png",
+          "icon-512.png",
+          "README.md",
+          "vendor/**",
+          "!**/*.log",
+          "!_local_backup/**",
+          "!_hot_cache.json",
+          "!_social_pending_*.json",
+          "!_bili_pending_import.json",
+          "!dist/**",
+          "!desktop/**",
+          "!.workbuddy/**"
+        ]
+      }
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false,
+      "target": [
+        { "target": "nsis", "arch": ["x64"] }
+      ],
+      "artifactName": "${productName}_桌面版_${version}_安装包.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "数据分析平台",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

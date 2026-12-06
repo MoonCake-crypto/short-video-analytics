@@ -257,7 +257,9 @@ function Set-Cors($ctx, $resp) {
 function Test-ApiToken($ctx) {
   if ($ctx.Request.Url.AbsolutePath -eq '/api/health') { return $true }
   # v1.9.2：B站控制台脚本推送端点用配对码鉴权（跨源页面拿不到 X-API-Token）
-  if ($ctx.Request.Url.AbsolutePath -eq '/api/bili/import') {
+  # v2.6.2：抖音 / 小红书浏览器脚本推送同样用配对码（跨源页面拿不到令牌）
+  if ($ctx.Request.Url.AbsolutePath -eq '/api/bili/import' -or
+      $ctx.Request.Url.AbsolutePath -eq '/api/social/import') {
     return (Test-PairCode $ctx)
   }
   $got = [string]$ctx.Request.Headers['X-API-Token']
@@ -2174,6 +2176,62 @@ try {
         $pendingPath = Join-Path $root '_bili_pending_import.json'
         try { if (Test-Path $pendingPath) { Remove-Item $pendingPath -Force } } catch {}
         Send-Json $ctx @{ ok = $true; cleared = $true }
+        continue
+      }
+
+      # v2.6.2：抖音 / 小红书登录态抓取 —— 浏览器脚本在已登录的帖子页运行，
+      # 由浏览器自己发请求（天然带 Cookie），把帖子真实数据 POST 到这里落盘，
+      # 前端「自动抓取填表」读取后自动填入样本表单。与 B站 import 同一套配对码。
+      if ($path -eq '/api/social/import' -and $method -eq 'POST') {
+        try {
+        $body = Read-RequestBody $ctx 1048576
+        if ($null -eq $body) { Send-Error $ctx 413 'Request body too large (max 1MB)'; continue }
+        try { $d = $body | ConvertFrom-Json } catch { Send-Error $ctx 400 'Invalid JSON'; continue }
+        $platform = ([string]$d.platform).ToLowerInvariant()
+        if ($platform -notin @('xhs','dy')) { Send-Error $ctx 400 'platform must be xhs or dy'; continue }
+        if (-not $d.title) { Send-Error $ctx 400 'title is required'; continue }
+        $pendingPath = Join-Path $root ('_social_pending_' + $platform + '.json')
+        $payload = @{
+          receivedAt = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
+          platform = $platform
+          url = [string]$d.url
+          title = [string]$d.title
+          author = [string]$d.author
+          followers = [string]$d.followers
+          likes = [string]$d.likes
+          saves = [string]$d.saves
+          comments = [string]$d.comments
+          pubDate = [string]$d.pubDate
+          desc = [string]$d.desc
+        }
+        $saved = Save-JsonAtomic $pendingPath $payload
+        Write-Log 'INFO' "浏览器推送社交数据: $platform title=$($payload.title) saved=$saved"
+        Send-Json $ctx @{ ok = $true; saved = $saved; platform = $platform }
+        continue
+        } catch {
+          $msg = $_.Exception.Message
+          Write-Log 'ERROR' "社交导入失败: $msg"
+          try { Send-Error $ctx 500 ("社交导入失败: " + $msg) } catch { }
+          continue
+        }
+      }
+      # 取回社交平台待导入的样本（拿到即清，一次性）
+      if ($path -eq '/api/social/pending' -and $method -eq 'GET') {
+        $platform = (Get-QueryParamUtf8 $ctx 'platform').ToLowerInvariant()
+        if ($platform -notin @('xhs','dy')) { Send-Error $ctx 400 'platform must be xhs or dy'; continue }
+        $pendingPath = Join-Path $root ('_social_pending_' + $platform + '.json')
+        if (Test-Path $pendingPath) {
+          try {
+            $raw = [System.IO.File]::ReadAllText($pendingPath, [Text.Encoding]::UTF8)
+            $obj = $raw | ConvertFrom-Json
+            try { Remove-Item $pendingPath -Force } catch {}
+            Send-Json $ctx @{ ok = $true; exists = $true; data = $obj }
+          } catch {
+            Send-Json $ctx @{ ok = $false; exists = $false; error = $_.Exception.Message }
+          }
+        } else {
+          Send-Json $ctx @{ ok = $true; exists = $false; data = $null }
+        }
         continue
       }
 
