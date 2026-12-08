@@ -239,6 +239,12 @@ function Set-Cors($ctx, $resp) {
     elseif ($script:allowNullOrigin -and $origin -eq 'null') { $allowed = $true }
     # v1.9.2：允许 B站 官方域名的控制台脚本推送数据到本机（仅导入端点用得上）
     elseif ($origin -match '^https://([a-z0-9-]+\.)?bilibili\.com$') { $allowed = $true }
+    # v2.6.3：抖音 / 小红书 的浏览器脚本同样要把帖子数据推回本机。
+    # 道理和 B站 一样（Cookie 是 HttpOnly，只能让浏览器自己发请求），
+    # 但 v2.6.2 只放行了 bilibili.com —— 小红书/抖音 页面 fetch 到
+    # 127.0.0.1:8765 会被 CORS 拦掉，控制台表现为「无法连接本地平台」，
+    # 于是永远只能走手动 JSON 兜底。
+    elseif ($origin -match '^https://([a-z0-9-]+\.)?(xiaohongshu\.com|rednote\.com|douyin\.com|iesdouyin\.com)$') { $allowed = $true }
   }
   if ($allowed) {
     $resp.Headers['Access-Control-Allow-Origin'] = $origin
@@ -246,6 +252,12 @@ function Set-Cors($ctx, $resp) {
   }
   $resp.Headers['Access-Control-Allow-Methods'] = 'GET, POST, DELETE, OPTIONS'
   $resp.Headers['Access-Control-Allow-Headers'] = 'Content-Type, X-API-Token, X-Pair-Code'
+  # Chrome 96+ 的 Private Network Access：public 源（帖子页）访问 127.0.0.1 时
+  # 预检会带 Access-Control-Request-Private-Network: true，响应必须明确许可。
+  # 不补这一行，在开了 PNA/LNA 检查的 Chrome 上会被拦成 CORS 失败。
+  if ($allowed -and [string]$ctx.Request.Headers['Access-Control-Request-Private-Network'] -eq 'true') {
+    $resp.Headers['Access-Control-Allow-Private-Network'] = 'true'
+  }
 }
 
 # ============ SEC-01：本机接口令牌 ============
@@ -259,7 +271,9 @@ function Test-ApiToken($ctx) {
   # v1.9.2：B站控制台脚本推送端点用配对码鉴权（跨源页面拿不到 X-API-Token）
   # v2.6.2：抖音 / 小红书浏览器脚本推送同样用配对码（跨源页面拿不到令牌）
   if ($ctx.Request.Url.AbsolutePath -eq '/api/bili/import' -or
-      $ctx.Request.Url.AbsolutePath -eq '/api/social/import') {
+      $ctx.Request.Url.AbsolutePath -eq '/api/social/import' -or
+      $ctx.Request.Url.AbsolutePath -eq '/api/social/account-import') {
+    # v2.6.4：账号主页脚本推送「昵称/粉丝数/简介」，同样走配对码
     return (Test-PairCode $ctx)
   }
   $got = [string]$ctx.Request.Headers['X-API-Token']
@@ -2215,6 +2229,59 @@ try {
           continue
         }
       }
+      # v2.6.4：账号主页数据回传（昵称 / 粉丝数 / 简介 / 作品数）
+      # 与帖子抓取分开落盘：帖子走 _social_pending_<platform>.json，
+      # 账号走 _social_account_pending.json，互不覆盖。
+      if ($path -eq '/api/social/account-import' -and $method -eq 'POST') {
+        try {
+          $body = Read-RequestBody $ctx 131072
+          if ($null -eq $body) { Send-Error $ctx 413 'Request body too large (max 128KB)'; continue }
+          try { $d = $body | ConvertFrom-Json } catch { Send-Error $ctx 400 'Invalid JSON'; continue }
+          $platform = ([string]$d.platform).ToLowerInvariant()
+          if ($platform -notin @('xhs','dy')) { Send-Error $ctx 400 'platform must be xhs or dy'; continue }
+          if (-not $d.name -and -not $d.followers) {
+            Send-Error $ctx 400 'name or followers is required'; continue
+          }
+          $pendingPath = Join-Path $root '_social_account_pending.json'
+          $payload = @{
+            receivedAt = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
+            platform   = $platform
+            userUrl    = [string]$d.userUrl
+            userId     = [string]$d.userId
+            name       = [string]$d.name
+            followers  = [string]$d.followers
+            desc       = [string]$d.desc
+            notes      = [string]$d.notes
+          }
+          $saved = Save-JsonAtomic $pendingPath $payload
+          Write-Log 'INFO' "浏览器推送账号数据: $platform name=$($payload.name) fans=$($payload.followers) saved=$saved"
+          Send-Json $ctx @{ ok = $true; saved = $saved; platform = $platform }
+          continue
+        } catch {
+          $msg = $_.Exception.Message
+          Write-Log 'ERROR' "账号数据导入失败: $msg"
+          try { Send-Error $ctx 500 ("账号数据导入失败: " + $msg) } catch { }
+          continue
+        }
+      }
+      # 取回账号数据（拿到即清，一次性）
+      if ($path -eq '/api/social/account-pending' -and $method -eq 'GET') {
+        $pendingPath = Join-Path $root '_social_account_pending.json'
+        if (Test-Path $pendingPath) {
+          try {
+            $raw = [System.IO.File]::ReadAllText($pendingPath, [Text.Encoding]::UTF8)
+            $obj = $raw | ConvertFrom-Json
+            try { Remove-Item $pendingPath -Force } catch {}
+            Send-Json $ctx @{ ok = $true; exists = $true; data = $obj }
+          } catch {
+            Send-Json $ctx @{ ok = $false; exists = $false; error = $_.Exception.Message }
+          }
+        } else {
+          Send-Json $ctx @{ ok = $true; exists = $false; data = $null }
+        }
+        continue
+      }
+
       # 取回社交平台待导入的样本（拿到即清，一次性）
       if ($path -eq '/api/social/pending' -and $method -eq 'GET') {
         $platform = (Get-QueryParamUtf8 $ctx 'platform').ToLowerInvariant()

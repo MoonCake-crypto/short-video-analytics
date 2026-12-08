@@ -16,6 +16,103 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <!-- 字体改为系统字体栈（原先依赖 Google Fonts，断网/内网环境会长时间阻塞首屏） -->
+
+<!-- ============================================================
+     账号主页抓取脚本（raw 模板，不参与 JS 解析）
+     平台在「+ 添加账号拆解 → ⚡ 从主页补」里把它复制给用户在账号主页控制台运行。
+     用 text/plain 存放的原因：脚本里有大量正则反斜杠，写进 JS 模板字面量会被
+     二次转义破坏（/\/user\/profile\// → //user/profile// → 变成注释 → 语法错）。
+     ============================================================ -->
+<script type="text/plain" id="acctGrabTpl">(async function () {
+  var PAIR_CODE = '__PAIR_CODE__';
+  var LOCAL_API = 'http://127.0.0.1:8765';
+
+  function one(s) {
+    return String(s == null ? '' : s).replace(/[\s\u3000]+/g, ' ').trim();
+  }
+
+  /* "1.2万" / "2.3w" / "3,456" / "1.1k" → 纯数字字符串 */
+  function num(raw) {
+    var s = one(raw).replace(/[,，\s]/g, '');
+    var m = s.match(/([0-9]+(?:\.[0-9]+)?)(万|亿|k|K|w|W)?/);
+    if (!m) return '';
+    var n = parseFloat(m[1]);
+    var u = (m[2] || '').toLowerCase();
+    if (u === '万' || u === 'w') n *= 10000;
+    else if (u === '亿') n *= 100000000;
+    else if (u === 'k') n *= 1000;
+    return isFinite(n) ? String(Math.round(n)) : '';
+  }
+
+  var uidM = String(location.href).match(/\/user\/profile\/([0-9a-fA-F]{24})/);
+  var uid = uidM ? uidM[1] : '';
+  var name = '';
+  var fans = '';
+  var desc = '';
+  var notes = '';
+
+  /* ① 页面状态（登录态信息最全） */
+  try {
+    var st = window.__INITIAL_STATE__;
+    var upd = st && st.user && st.user.userPageData;
+    var bi = (upd && upd.basicInfo) || {};
+    var ui = (st && st.user && st.user.userInfo) || {};
+    name = one(bi.nickname || ui.nickname || '');
+    desc = one(bi.desc || ui.desc || '');
+    var arr = (upd && upd.interactions) || (ui && ui.interactions) || [];
+    (Array.isArray(arr) ? arr : []).forEach(function (it) {
+      var lbl = one(it && (it.name || it.type));
+      if (/粉丝|fans/i.test(lbl)) fans = num(it && it.count);
+      if (/笔记|notes/i.test(lbl)) notes = num(it && it.count);
+    });
+    if (!fans) fans = num(bi.fans || bi.fansCount || ui.fans || '');
+  } catch (e) { /* 继续走 DOM 兜底 */ }
+
+  /* ② DOM 兜底 */
+  if (!name) {
+    var el = document.querySelector('.user-name, .user-nickname, [class*="user-name"]');
+    name = one(el && el.textContent);
+  }
+  if (!fans) {
+    var blk = document.querySelector('.user-interactions, [class*="user-interactions"], .info, [class*="user-info"]');
+    var mm = one(blk && blk.textContent).match(/([0-9][0-9.,]*\s*[万亿wWkK]?)\s*粉丝/);
+    if (mm) fans = num(mm[1]);
+  }
+
+  if (!name && !fans) {
+    console.error('[账号抓取] 没读到昵称/粉丝数：请确认这是已登录状态下的账号主页（不是登录墙或列表页），或等页面加载完再跑');
+    return;
+  }
+  console.log('[账号抓取] 昵称=' + name + ' 粉丝=' + fans + ' 笔记=' + notes);
+
+  try {
+    var r = await fetch(LOCAL_API + '/api/social/account-import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Pair-Code': String(PAIR_CODE) },
+      body: JSON.stringify({
+        platform: /douyin/.test(location.hostname) ? 'dy' : 'xhs',
+        userUrl: location.href,
+        userId: uid,
+        name: name,
+        followers: fans,
+        desc: desc,
+        notes: notes
+      })
+    });
+    var d = await r.json();
+    if (d && d.ok) {
+      console.log('%c✓ 账号信息已推送，回到平台点「④ 拉取账号数据」', 'color:#4a8f6e;font-weight:bold');
+    } else {
+      console.error('[账号抓取] 推送失败：' + ((d && d.error) || ('HTTP ' + r.status)));
+      if (r.status === 401) console.log('配对码无效或已过期（10 分钟），请回平台重新点「⚡ 从主页补」。');
+    }
+  } catch (e) {
+    console.error('[账号抓取] 无法连接本地平台（' + e.message + '）：请确认 8765 已启动');
+    console.log('--- 兜底：手动把昵称/粉丝数填进账号表单 ---');
+    console.log(JSON.stringify({ name: name, followers: fans, desc: desc }));
+  }
+})();</script>
+
 <script>
 // ECharts 加载器：本地 vendor/ 优先（随包分发，断网可用）-> CDN 兜底
 // 注：jsdelivr 在本机实测不可达（连接失败耗时约 1.8s），已从候选序列移除
@@ -1022,6 +1119,28 @@
   .hot-card .hot-source.kr36{background:var(--dy-soft);color:var(--dy)}
   .hot-card .hot-source.bili{background:var(--bili-soft);color:var(--bili)}
   .hot-card .hot-source.custom{background:var(--bg-hover);color:var(--text-secondary)}
+/* v2.6.5：平台标识。与「抓取源」区分开 —— 同一平台可能有多个源
+   （B站热搜/排行榜/热门都是 B站），所以配色按 platform 而不是 source。
+   中文源名不能靠 \w 派生 class（中文会被吃光），这里固定类名。 */
+.hot-card .hot-source.bili{background:rgba(224,96,140,0.14);color:#c04a77}
+.hot-card .hot-source.xhs{background:rgba(192,93,120,0.14);color:#a84a64}
+.hot-card .hot-source.dy{background:rgba(77,143,138,0.14);color:#3d7a75}
+.hot-card .hot-source.toutiao{background:rgba(184,88,88,0.14);color:#a04a4a}
+.hot-card .hot-source.baidu{background:rgba(90,125,184,0.14);color:#4a6da0}
+.hot-card .hot-source.finance{background:rgba(160,128,56,0.14);color:#8a6d2a}
+.hot-card .hot-source.other{background:var(--bg-hover);color:var(--text-secondary)}
+/* 筛选条 */
+#hotPlatformFilter{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.hot-pf-btn{padding:4px 12px;border-radius:var(--radius-full);border:1px solid var(--border);
+  background:var(--bg-surface);color:var(--text-secondary);font-size:11px;font-weight:600;
+  cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:5px}
+.hot-pf-btn:hover{border-color:var(--border-strong);color:var(--text-primary)}
+.hot-pf-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.hot-pf-btn .pf-n{font-size:10px;opacity:.75;font-variant-numeric:tabular-nums}
+.hot-pf-btn.active .pf-n{opacity:.9}
+.hot-pf-btn:disabled{opacity:.45;cursor:not-allowed}
+#hotFilterStatus{font-size:11px;color:var(--text-muted);margin-top:8px;line-height:1.6}
+#hotFilterStatus b{color:var(--text-primary);font-weight:700}
   .hot-card .hot-actions{display:flex;gap:6px;margin-top:4px}
   .hot-card .hot-summary{font-size:12px;color:var(--text-secondary);line-height:1.6;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   .scrape-loading{display:flex;align-items:center;gap:8px;color:var(--text-muted);font-size:12px;padding:20px}
@@ -2038,6 +2157,16 @@
           <span style="font-size:11px;color:var(--text-dim)">来源：头条热榜 + 百度热搜（真实热度 · 大陆直连）</span>
         </div>
       </div>
+      <!-- v2.6.5：按平台筛选。单选，默认「全部」 -->
+      <div class="panel" style="margin-bottom:16px">
+        <div class="panel-body" style="padding:12px">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span style="font-size:12px;color:var(--text-muted)">按平台查看：</span>
+            <div id="hotPlatformFilter"></div>
+          </div>
+          <div id="hotFilterStatus"></div>
+        </div>
+      </div>
       <div id="hotTopicsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px">
         <div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:40px">
           <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="1.5" style="margin:0 auto 12px;display:block"><path d="M8.5 14.5c0 2.5 2 4.5 4.5 4.5s4.5-2 4.5-4.5c0-3-2-5-3.5-7.5C12.5 4 12 6 10.5 7c-1.5 1-2 3.5-2 7.5z"/><path d="M12 22c-3.866 0-7-2.686-7-6 0-2.5 1.5-4 3-6"/></svg>
@@ -2521,11 +2650,13 @@
             <div class="panel-title" id="researchDetailTitle">—</div>
             <div class="panel-tools">
               <button class="btn btn-sm btn-primary" onclick="openAddSampleModal()">+ 录入样本</button>
+              <button class="btn btn-sm" onclick="researchBatchDecompose()" title="把当前项目里「未拆解 / 拆解失败」的样本依次送 AI 拆解">🤖 批量拆解</button>
               <button class="btn btn-sm" onclick="researchOpenBreakdown()">拆解模板</button>
             </div>
           </div>
           <div class="panel-body">
             <div id="researchCriteriaLine" style="font-size:11px;color:var(--text-secondary);margin-bottom:12px;line-height:1.7"></div>
+            <div id="researchAiLine" style="font-size:11px;color:var(--text-secondary);margin-bottom:12px;line-height:1.7"></div>
             <div class="kpi-grid research-kpis" style="grid-template-columns:repeat(4,1fr)">
               <div class="kpi-card"><div class="kpi-label">达标样本</div><div class="kpi-value num" id="researchKpiQualified">0</div><div class="kpi-foot"><span>已过全部硬门槛</span></div></div>
               <div class="kpi-card"><div class="kpi-label">超窗口参考</div><div class="kpi-value num" id="researchKpiOverdue">0</div><div class="kpi-foot"><span>时间窗口不符</span></div></div>
@@ -2564,7 +2695,7 @@
           <div class="panel-head">
             <div class="panel-title">🎨 内容生成器 <span style="font-weight:400;font-size:11px;color:var(--text-muted)">（主题 + 公式 + 可复刻点 → 自动出文案，无需手写正文）</span></div>
             <div class="panel-tools">
-              <button class="btn btn-sm" onclick="genAiFull()" title="用 AI 生成完整小红书/抖音文案（需已配置 API Key）">✨ AI 生成全文</button>
+              <button class="btn btn-sm" onclick="genAiFull()" title="用 AI 生成完整小红书/抖音文案（需先在本页「AI 助手 → 设置 API Key」配置）">✨ AI 生成全文</button>
               <button class="btn btn-sm btn-ghost" onclick="genCopyResult()">📋 复制文案</button>
             </div>
           </div>
@@ -2631,8 +2762,12 @@
         <!-- 账号拆解汇总 -->
         <div class="panel" style="margin-bottom:16px">
           <div class="panel-head">
-            <div class="panel-title">账号拆解</div>
-            <div class="panel-tools"><button class="btn btn-sm" onclick="researchOpenAccountBreakdown()">+ 添加账号拆解</button></div>
+            <div class="panel-title">账号拆解 <span style="font-weight:400;font-size:11px;color:var(--text-muted)">（账号级打法：定位 / 策略 / 标题模板 / 节奏 / 可复刻运营点）</span></div>
+            <div class="panel-tools">
+              <button class="btn btn-sm" onclick="researchAccountsFromSamples()" title="扫样本台账，把还没建账号的作者一键建成账号（平台/粉丝/链接自动带出）">⤓ 从样本生成账号</button>
+              <button class="btn btn-sm" onclick="researchBatchAccountDecompose()" title="把还没有拆解或拆解失败的账号依次送 AI">🤖 批量拆解账号</button>
+              <button class="btn btn-sm" onclick="researchOpenAccountBreakdown()">+ 添加账号拆解</button>
+            </div>
           </div>
           <div class="panel-body" id="researchAccountBreakdowns"></div>
         </div>
@@ -2886,6 +3021,13 @@
     <div class="modal-body" style="max-height:62vh;overflow-y:auto">
       <input type="hidden" id="researchAccountEditId">
       <div class="field">
+        <label class="field-label">账号主页链接 <span style="font-weight:400;color:var(--text-muted)">（填了才能自动补粉丝数 / AI 拆解）</span></label>
+        <div style="display:flex;gap:8px">
+          <input class="input" id="researchAccountUrl" style="flex:1" placeholder="https://www.xiaohongshu.com/user/profile/…">
+          <button class="btn btn-sm" onclick="researchOpenAccountProfileGuide()" title="打开账号主页并复制抓取脚本">⚡ 从主页补</button>
+        </div>
+      </div>
+      <div class="field">
         <label class="field-label">账号名</label>
         <input class="input" id="researchAccountName" placeholder="如：小蓝猫">
       </div>
@@ -2924,6 +3066,7 @@
       </div>
     </div>
     <div class="modal-foot">
+      <span style="flex:1;font-size:11px;color:var(--text-muted)" id="researchAccountModalHint">先保存，再点账号卡片上的「🤖 AI 拆解」</span>
       <button class="btn" onclick="closeResearchAccountModal()">取消</button>
       <button class="btn btn-primary" onclick="saveResearchAccount()">保存拆解</button>
     </div>
@@ -3473,7 +3616,11 @@ function buildState(includePayload){
        AI-01：但 dbModel（豆包 Endpoint ID）不敏感，必须存下来，
        否则「仅本次会话」模式下刷新一次就得重填，loadState 里的恢复分支也成了死代码。 */
     aiSettings: { dsKey:'', dbKey:'', dbModel: (typeof AI_SETTINGS !== 'undefined' && AI_SETTINGS.dbModel) || '' },
-    hotTopics: HOT_TOPICS,
+    /* v2.6.5：备份 JSON 也带上平台，导出内容与界面同词，
+       避免「导出后看不出哪条是哪个平台」 */
+    hotTopics: (HOT_TOPICS || []).map(function(t){
+      return Object.assign({}, t, { platform: hotPlatformKey(t), platformLabel: hotPlatformMeta(t).zh });
+    }),
     competitors: COMPETITORS,
     commentAnalysis: COMMENT_ANALYSIS,
     researchProjects: RESEARCH_PROJECTS,
@@ -6435,7 +6582,7 @@ function switchPage(page){
   if(page==='alerts') renderAlertsPage();
   if(page==='team') renderTeamPage();
   if(page==='ai'){ renderAIChat(); checkProxyStatus(); }
-  if(page==='hot'){ renderHotTopics(); updateHotFreshness(); loadServerHotCache(); }
+  if(page==='hot'){ loadHotFilter(); HOT_SEARCH = null; renderHotTopics(); updateHotFreshness(); loadServerHotCache(); }
   if(page==='competitor'){ renderCompetitorPage(); loadCompetitorSnapshots(); }
   if(page==='sentiment'){ renderSentimentPage(); }
   if(page==='research'){ renderResearchPage(); }
@@ -7609,6 +7756,65 @@ function renderAIChat(){
 /* ============ 热点抓取 ============ */
 let HOT_TOPICS = [];
 
+/* ============================================================
+   平台筛选状态（v2.6.5）
+   ------------------------------------------------------------
+   · HOT_FILTER  = 当前选中的平台键，'' 表示「全部」
+   · HOT_VIEW    = 当前**渲染**的集合（= 筛选后的结果）
+   · HOT_SEARCH  = 当前展示的是搜索结果时的原始条目（搜索结果是临时视图，
+                   不写进 HOT_TOPICS，所以要单独存一份才能筛选/清空）
+   持久化：只把 HOT_FILTER 写进 localStorage，刷新/切页/重进都一致；
+           HOT_VIEW / HOT_SEARCH 是派生状态，不落盘（避免存档膨胀与脏数据）。
+   ============================================================ */
+let HOT_FILTER = '';
+let HOT_VIEW = [];
+let HOT_SEARCH = null;          /* null = 正在看抓取列表；数组 = 正在看搜索结果 */
+const HOT_FILTER_KEY = 'analytics_hot_platform_filter';
+
+function loadHotFilter(){
+  try{
+    const v = localStorage.getItem(HOT_FILTER_KEY);
+    /* 只接受已知键，避免存档里残留旧版本写坏的值导致「永远空列表」 */
+    HOT_FILTER = (v && (v === 'all' || HOT_PLATFORM_META[v])) ? (v === 'all' ? '' : v) : '';
+  }catch(e){ HOT_FILTER = ''; }
+  return HOT_FILTER;
+}
+function saveHotFilter(){
+  try{ localStorage.setItem(HOT_FILTER_KEY, HOT_FILTER || 'all'); }catch(e){}
+}
+function setHotFilter(key){
+  HOT_FILTER = (key && HOT_PLATFORM_META[key]) ? key : '';
+  saveHotFilter();
+  /* v2.6.5 修正：切筛选**不**清空搜索结果。
+     实测反例：搜出 30 条（头条 6 + 百度 24），点「百度」
+     如果清空 HOT_SEARCH，就变成"列表里没有百度" → 掉进空状态，
+     用户会以为搜索白做了。正确行为是只在当前这 30 条里过滤。
+     退出搜索视图只发生在：重新抓取成功（scrapeSource）、重新进入热点页（switchPage）。 */
+  renderHotTopics();
+  updateHotFreshness();
+}
+
+/* 当前数据源：搜索中就用搜索结果，否则用抓取列表 */
+function hotSourceList(){
+  return Array.isArray(HOT_SEARCH) ? HOT_SEARCH : HOT_TOPICS;
+}
+/* 按当前筛选过滤 */
+function hotFilteredList(){
+  const all = hotSourceList();
+  if(!HOT_FILTER) return all.slice();
+  return all.filter(function(t){ return hotPlatformKey(t) === HOT_FILTER; });
+}
+/* 每个平台各有多少条（用于按钮上的数字，以及「某平台没数据」的诚实提示） */
+function hotPlatformCounts(){
+  const counts = { __all: 0 };
+  hotSourceList().forEach(function(t){
+    counts.__all++;
+    const k = hotPlatformKey(t);
+    counts[k] = (counts[k] || 0) + 1;
+  });
+  return counts;
+}
+
 /* 后端返回的是「展示名」（SinaLive / EastMoney / Sina / ITHome），
    而请求用的是「源键」（cls / eastmoney / sina / kr36）。
    此前用 t.source !== source 做同源替换，两者永不相等（还差大小写），
@@ -7630,9 +7836,67 @@ function hotSrcKey(item){
 
 /* 老存档里的条目没有 _srcKey（早期版本连 scrapeDate 都没写），
    加载时按展示名回填源键，否则同源替换对它们依然失效 */
+/* ============================================================
+   平台归属（v2.6.5）
+   ------------------------------------------------------------
+   必须和「抓取源」分开看：
+     source   = 从哪儿抓的（SinaLive / EastMoney / ITHome / B站热搜 / 头条热榜 / 百度热搜）
+     platform = 这条内容属于哪个平台（B站 / 财经媒体 / 今日头条 / 百度 / 小红书 / 抖音 / 其他）
+
+   为什么不能直接用 source 当平台：
+     · B站 三个榜单的 source 是「B站热搜」「B站排行榜」「B站热门」—— 同一平台三套名字
+     · 财经源 source 是渠道名（SinaLive/Sina/EastMoney/ITHome），四个渠道同属「财经媒体」
+     · 之前用 (t.source||'').replace(/[^\w]/g,'') 派生 CSS class，
+       JS 的 \w 只含 [A-Za-z0-9_]，中文被整体吃掉 → 百度热搜/头条热榜 的 badge 没有任何配色
+   ============================================================ */
+const HOT_PLATFORM_META = {
+  bili:    { zh:'B站',     cls:'bili',    icon:'📺' },
+  finance: { zh:'财经媒体', cls:'finance', icon:'💰' },
+  xhs:     { zh:'小红书',   cls:'xhs',     icon:'📕' },
+  dy:      { zh:'抖音',     cls:'dy',      icon:'🎬' },
+  toutiao: { zh:'今日头条', cls:'toutiao', icon:'📰' },
+  baidu:   { zh:'百度',     cls:'baidu',   icon:'🔍' },
+  other:   { zh:'其他来源', cls:'other',   icon:'🔗' }
+};
+/* 固定顺序：筛选按钮按这个顺序排，避免每次刷新顺序乱跳 */
+const HOT_PLATFORM_ORDER = ['bili', 'finance', 'toutiao', 'baidu', 'xhs', 'dy', 'other'];
+
+function hotPlatformKey(t){
+  if(!t) return 'other';
+  /* 已有显式字段优先（新数据在入库时就写好了） */
+  if(t.platform && HOT_PLATFORM_META[t.platform]) return t.platform;
+  const srcKey = hotSrcKey(t);
+  const src = String(t.source || '');
+  if(srcKey === 'bili' || /B站|bilibili/i.test(src)) return 'bili';
+  if(srcKey === 'xhs' || /小红书|xiaohongshu/i.test(src)) return 'xhs';
+  if(srcKey === 'dy' || /抖音|douyin/i.test(src)) return 'dy';
+  if(/头条|toutiao/i.test(src)) return 'toutiao';
+  if(/百度|baidu/i.test(src)) return 'baidu';
+  /* 财联社/新浪财经/东方财富/IT之家/36氪 —— 都是财经资讯渠道 */
+  if(srcKey === 'cls' || srcKey === 'eastmoney' || srcKey === 'sina' || srcKey === 'kr36') return 'finance';
+  if(/SinaLive|EastMoney|Sina|ITHome|36KR|财联社|东方财富|新浪|IT之家/i.test(src)) return 'finance';
+  return 'other';
+}
+function hotPlatformMeta(t){ return HOT_PLATFORM_META[hotPlatformKey(t)] || HOT_PLATFORM_META.other; }
+
+/* 唯一的平台徽标渲染：列表和搜索结果都调它，保证两处一模一样。
+   以前列表用 class 派生、搜索硬编码灰色 style，同一份数据两个样子。 */
+function hotPlatformBadgeHtml(t){
+  const m = hotPlatformMeta(t);
+  return '<span class="hot-source ' + m.cls + '" title="所属平台：' + esc(m.zh) + '">'
+       + m.icon + ' ' + esc(m.zh) + '</span>';
+}
+
 function normalizeHotTopics(list){
   if(!Array.isArray(list)) return [];
-  return list.map(t => (t && t._srcKey) ? t : Object.assign({}, t, { _srcKey: hotSrcKey(t) }));
+  return list.map(function(t){
+    if(!t) return t;
+    const o = Object.assign({}, t);
+    if(!o._srcKey) o._srcKey = hotSrcKey(t);
+    /* 老存档没有 platform：在这里补上，保证 UI/导出/筛选读到的是同一个值 */
+    if(!o.platform) o.platform = hotPlatformKey(o);
+    return o;
+  });
 }
 
 /* 统一入库：
@@ -7655,11 +7919,15 @@ function ingestHotItems(items, srcKey, scrapeDate){
 
   let added = 0, updated = 0;
   items.forEach(raw => {
+    /* v2.6.5：入库即固化 platform，避免每次渲染重复推导，
+       也让导出（全量备份 JSON）里带的是同一个值 */
     const it = Object.assign({}, raw, { _srcKey: srcKey, scrapeDate: today });
+    if(!it.platform) it.platform = hotPlatformKey(it);
     const hit = it.url ? byUrl.get(it.url) : null;
     if(hit){
       hit.scrapeDate = today;          /* 刷新抓取日期 */
       hit._srcKey = srcKey;
+      hit.platform = it.platform;      /* 平台随源刷新，避免遗留旧值 */
       if(!hit.time && it.time) hit.time = it.time;
       if(!hit.summary && it.summary) hit.summary = it.summary;
       updated++;
@@ -7735,6 +8003,7 @@ async function scrapeSource(source){
     const data = await r.json();
     if(data.ok && data.items && data.items.length > 0){
       const st = ingestHotItems(data.items, source);
+      HOT_SEARCH = null;              /* 抓取成功 → 退出搜索视图，回到列表 */
       renderHotTopics();
       updateHotFreshness();
       saveState();   /* 单源抓取也要落盘，否则刷新页面即回退到旧状态 */
@@ -7743,7 +8012,8 @@ async function scrapeSource(source){
     } else {
       /* 仅在单源抓取时显示错误；"刷新全部"流程中由最终 renderHotTopics 统一渲染 */
       if(!window._scrapingAll){
-        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:20px">未抓取到内容，请确认代理服务已启动</div>';
+        HOT_SEARCH = null;
+        renderHotTopics();
       }
       showToast('未抓取到内容：' + source,'warn');
     }
@@ -8068,14 +8338,18 @@ let researchCurrentProjectId = null;
 function researchParseNum(v, opts){
   opts = opts || {};
   if(v === null || v === undefined) return null;
-  const s = String(v).trim();
+  /* v2.6.3：先剥掉千分位逗号与全角空格/中文单位两侧空白，
+     否则 "3,456" 这种从页面复制来的写法会被判成非法 → 粉丝/点赞直接丢失，
+     连带「粉丝上限」这条硬门槛失效（researchJudge 里 null 就跳过判定）。 */
+  const s = String(v).replace(/[,，\s]/g, '').trim();
   if(!s || s === '—' || s === '-') return null;
-  const m = s.match(/^([\d.]+)\s*(万|k|w|K)?\s*$/);
+  const m = s.match(/^([\d.]+)(万|亿|k|K|w|W)?$/);
   if(!m) return null;
   const n = parseFloat(m[1]);
   if(isNaN(n)) return null;
   let base = n;
   if(m[2] === '万' || m[2] === 'w' || m[2] === 'W') base = n * 10000;
+  else if(m[2] === '亿') base = n * 100000000;
   else if(m[2] === 'k' || m[2] === 'K') base = n * 1000;
   const out = Math.round(base);
   return out;
@@ -8148,6 +8422,99 @@ function researchCounts(project){
     if(c[j] != null) c[j]++;
   });
   return c;
+}
+
+/* ============================================================
+   v2.6.6：页面内输入弹窗，替代 window.prompt()
+   ------------------------------------------------------------
+   为什么必须换：本平台在 Electron 渲染进程里跑，
+   `prompt()` 会直接抛 `Uncaught Error: prompt() is not supported.`（不是返回 null）。
+   这会让调用它的整条链路中断 —— 拆解编辑、自定义时间范围都因此失效。
+   这里用页面内 DOM 实现同等能力：
+     · platformPrompt({title, fields}) → Promise<object|null>
+     · 支持单行 / 多行 / 日期；Enter 提交（多行除外），Esc 取消
+     · 焦点自动落到第一个输入框，Tab 顺序正常
+   ============================================================ */
+function platformPrompt(opts){
+  opts = opts || {};
+  const title = opts.title || '请输入';
+  const desc = opts.desc || '';
+  const fields = Array.isArray(opts.fields) && opts.fields.length ? opts.fields : [
+    { key:'value', label:'', value:'', multiline:false, placeholder:'' }
+  ];
+  const okText = opts.okText || '确定';
+  const cancelText = opts.cancelText || '取消';
+
+  return new Promise(function(resolve){
+    let settled = false;
+    const done = function(v){
+      if(settled) return;
+      settled = true;
+      try{ mask.remove(); }catch(e){}
+      document.removeEventListener('keydown', onKey, true);
+      resolve(v);
+    };
+    const onKey = function(e){
+      if(e.key === 'Escape'){ e.preventDefault(); done(null); return; }
+      if(e.key === 'Enter' && !e.shiftKey){
+        /* 多行文本框里 Enter 应该是换行，不提交 */
+        const ae = document.activeElement;
+        if(ae && ae.tagName === 'TEXTAREA' && !e.ctrlKey && !e.metaKey) return;
+        e.preventDefault();
+        submit();
+      }
+    };
+    const submit = function(){
+      const out = {};
+      fields.forEach(function(f){
+        const el = document.getElementById('pp_' + f.key);
+        out[f.key] = el ? el.value : '';
+      });
+      done(out);
+    };
+
+    const mask = document.createElement('div');
+    mask.className = 'modal-mask show';
+    mask.style.zIndex = '9999';
+    const rows = fields.map(function(f){
+      const label = f.label ? '<label class="field-label">' + esc(f.label) + '</label>' : '';
+      const common = 'id="pp_' + esc(f.key) + '" class="input"'
+        + ' placeholder="' + esc(f.placeholder || '') + '"'
+        + (f.type === 'date' ? ' type="date"' : '')
+        + ' style="width:100%;resize:vertical"';
+      const ctrl = f.multiline
+        ? '<textarea ' + common + ' rows="' + (f.rows || 3) + '">' + esc(f.value || '') + '</textarea>'
+        : '<input ' + common + ' value="' + esc(f.value || '') + '">';
+      return '<div class="field">' + label + ctrl + '</div>';
+    }).join('');
+
+    mask.innerHTML = '<div class="modal" style="max-width:520px">'
+      + '<div class="modal-head"><div class="modal-title">' + esc(title) + '</div>'
+      + '<button class="icon-btn" style="width:28px;height:28px;border:none;background:transparent" data-pp="cancel">✕</button></div>'
+      + '<div class="modal-body">'
+      + (desc ? '<div class="banner info" style="margin:0 0 12px"><span>' + esc(desc) + '</span></div>' : '')
+      + rows
+      + '</div>'
+      + '<div class="modal-foot">'
+      + '<span style="flex:1;font-size:11px;color:var(--text-muted)">' + esc(cancelText) + ' = 不改动</span>'
+      + '<button class="btn" data-pp="cancel">' + esc(cancelText) + '</button>'
+      + '<button class="btn btn-primary" data-pp="ok">' + esc(okText) + '</button>'
+      + '</div></div>';
+
+    mask.addEventListener('click', function(e){
+      if(e.target === mask){ done(null); return; }
+      const btn = e.target.closest && e.target.closest('[data-pp]');
+      if(!btn) return;
+      if(btn.dataset.pp === 'ok') submit();
+      else done(null);
+    });
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(mask);
+    setTimeout(function(){
+      const first = mask.querySelector('textarea, input');
+      if(first) first.focus();
+    }, 40);
+  });
 }
 
 /* ---------- 弹窗开关 ---------- */
@@ -8369,12 +8736,31 @@ async function researchAutoFillByAI(url){
     return;
   }
 
-  /* 取脚本全文（social-sync.js），替换配对码占位 */
+  /* 取脚本全文（social-sync.js），替换配对码占位。
+     v2.6.3：以前这里 catch 成空字符串就继续走 —— 服务端没带 social-sync.js 时
+     用户复制到的是空脚本/404 页面，控制台报的错完全对不上真实原因。
+     下面把「取不到」和「取到的不是脚本」都拦在复制之前。 */
   let script = '';
   try{
     const sr = await fetch('social-sync.js', { cache:'no-store' });
-    script = await sr.text();
-  }catch(e){ script = ''; }
+    const ct = String(sr.headers.get('content-type') || '');
+    const raw = await sr.text();
+    if(!sr.ok){
+      throw new Error('HTTP ' + sr.status);
+    }
+    /* 服务端把不存在路径导回首页时，会拿到 200 + text/html，必须挡住 */
+    if(ct.indexOf('html') >= 0 || raw.trim().charAt(0) === '<'){
+      throw new Error('返回的是 HTML 页面而不是脚本');
+    }
+    if(raw.indexOf('PAIR_CODE') < 0 || raw.indexOf('/api/social/import') < 0){
+      throw new Error('内容不像 social-sync.js（缺少 PAIR_CODE 或接口地址）');
+    }
+    script = raw;
+  }catch(e){
+    script = '';
+    showToast('取不到抓取脚本 social-sync.js（' + e.message + '）：请确认平台是最新版本，且程序目录下有 social-sync.js','error');
+    return;
+  }
   script = script.replace(/请改成你的6位配对码/g, code);
 
   /* 在录样本弹窗里展示步骤面板（id=researchSocialGuide），隐藏原字段区 */
@@ -8388,7 +8774,7 @@ async function researchAutoFillByAI(url){
     <div style="margin-bottom:6px"><strong>① 配对码</strong>（10 分钟内有效）：</div>
     <div style="font-family:var(--font-mono);font-size:20px;font-weight:700;letter-spacing:3px;color:var(--accent, #2f6fd0);background:var(--bg-input);padding:8px 14px;border-radius:var(--radius);margin-bottom:12px">${esc(code)}</div>
     <div style="margin-bottom:6px"><strong>② 打开帖子并复制脚本</strong>：</div>
-    <div style="margin-bottom:8px">新标签页打开你<strong>已登录</strong>的 ${platZh}，进入这条帖子的详情页（${plat === 'xhs' ? '小红书笔记页' : '抖音视频页'}）。</div>
+    <div style="margin-bottom:8px">新标签页打开你<strong>已登录</strong>的 ${platZh}，进入这条帖子的详情页（${plat === 'xhs' ? '小红书笔记页' : '抖音视频页'}）。${plat === 'xhs' ? '<br><span style="color:var(--text-muted)">注意：必须是 <code>www.xiaohongshu.com/explore/&lt;笔记id&gt;</code> 这种网页版详情页，手机版域名与分享短链的数据结构不同，脚本读不到。</span>' : ''}</div>
     <button class="btn btn-sm" id="researchCopyScript" style="margin-bottom:12px">📋 复制脚本全文</button>
     <div style="margin-bottom:6px"><strong>③ 在帖子页控制台运行</strong>：</div>
     <div style="margin-bottom:8px">帖子页按 <kbd style="background:var(--bg-input);padding:1px 5px;border-radius:3px;font-family:var(--font-mono)">F12</kbd> → Console（控制台）→ 粘贴脚本 → 回车。等它显示「✓ 已推送」。</div>
@@ -8418,12 +8804,33 @@ async function researchAutoFillByAI(url){
       if(d.ok && d.exists && d.data){
         const v = d.data;
         const set = (id, val) => { const el = document.getElementById(id); if(el) el.value = val; };
+        /* 粉丝数在详情页通常拿不到，脚本会去作者主页/用户接口补取；
+           这里再兜一次归一化，保证进的是纯数字（表单是 type="number"，
+           "1.2万" 会被浏览器判为非法值直接清空）。 */
+        const normNum = (raw) => {
+          const n = researchParseNum(raw);
+          return n === null ? '' : String(n);
+        };
         set('researchSampleTitle', v.title || '');
         set('researchSampleAuthor', v.author || '');
-        set('researchSampleFollowers', stringified(v.followers));
-        set('researchSampleLikes', stringified(v.likes));
-        set('researchSampleSaves', stringified(v.saves));
-        set('researchSampleComments', stringified(v.comments));
+        set('researchSampleFollowers', normNum(v.followers));
+        set('researchSampleLikes', normNum(v.likes));
+        set('researchSampleSaves', normNum(v.saves));
+        set('researchSampleComments', normNum(v.comments));
+        /* 记住这次真实抓取结果：保存样本时用来补 desc（AI 拆解的素材） */
+        window.__pendingSocial = {
+          url: v.url || (document.getElementById('researchSampleUrl') || {}).value || '',
+          platform: v.platform || plat,
+          desc: v.desc || '',
+          followers: normNum(v.followers),
+          decon: null
+        };
+        if(!normNum(v.followers)){
+          if(hint) hint.textContent = '粉丝数没取到：这条笔记详情页不含粉丝数，脚本也未能从作者主页拿到。'
+            + '请在作者主页确认后手动填一次（不会影响其它字段）。';
+        } else if(hint){
+          hint.textContent = '粉丝数已从作者主页补取（笔记详情页本身不含粉丝数）。';
+        }
         if(v.pubDate && /^\d{4}-\d{2}-\d{2}/.test(v.pubDate)) set('researchSamplePubDate', v.pubDate.slice(0,10));
         if(v.desc){
           let de = document.getElementById('researchSampleDescTmp');
@@ -8514,12 +8921,20 @@ function saveResearchSample(){
       titleDecon: '', contentReplicable: '', accountReplicable: '',
       createdAt: now, updatedAt: now
     }, data);
-    /* v2.6.1：抖音/小红书点「自动抓取填表」后 AI 拆解已暂存，保存时自动合并 */
-    if(window.__pendingDecon && window.__pendingDecon.title && window.__pendingDecon.title === s.title){
-      if(window.__pendingDecon.titleDecon) s.titleDecon = window.__pendingDecon.titleDecon;
-      if(window.__pendingDecon.contentReplicable) s.contentReplicable = window.__pendingDecon.contentReplicable;
-      if(window.__pendingDecon.accountReplicable) s.accountReplicable = window.__pendingDecon.accountReplicable;
-      window.__pendingDecon = null;
+    /* v2.6.1 的 __pendingDecon 是纯死代码：全文件只有「读」和「置 null」，
+       从没有任何地方赋值过，所以这段合并从来没生效过。
+       v2.6.3 改成按「链接命中」合并真实抓取结果 + 拆解状态：
+         · 抓取脚本回传的 desc（正文）带进样本，AI 拆解才有真材料
+         · 若同一链接已经拆过，直接把拆解结果与状态搬过来，避免重复调用 AI */
+    const pend = window.__pendingSocial;
+    if(pend && pend.url && pend.url === s.url){
+      if(!s.desc && pend.desc) s.desc = pend.desc;
+      if(pend.decon && pend.decon.status === 'ok'){
+        if(pend.decon.titleDecon && !s.titleDecon) s.titleDecon = pend.decon.titleDecon;
+        if(pend.decon.contentReplicable && !s.contentReplicable) s.contentReplicable = pend.decon.contentReplicable;
+        if(pend.decon.accountReplicable && !s.accountReplicable) s.accountReplicable = pend.decon.accountReplicable;
+        researchSetDecon(s, 'ok', { deconMode: pend.decon.mode || 'ai' });
+      }
     }
     (p.samples || (p.samples = [])).unshift(s);
     showToast('样本已保存（' + researchStatusMeta(s.status).text + '）',
@@ -8529,7 +8944,7 @@ function saveResearchSample(){
       researchAutoDecompose(s.id);
     }
   }
-  window.__pendingDecon = null;
+  window.__pendingSocial = null;
   closeResearchSampleModal();
   saveState();
   renderResearchSamples();
@@ -8547,14 +8962,157 @@ function deleteResearchSample(id){
   showToast('样本已删除','success');
 }
 
-/* ---------- 账号拆解 CRUD ---------- */
+/* ---------- 账号拆解（v2.6.4）---------- */
+/*
+   改前：只有「弹窗手填 7 个框 → 存进 p.accounts」的 CRUD，
+   全程不调用 AI、不写下游面板，所以「账号拆解」永远是空壳。
+   改后：账号是一等公民 —— 有主页链接、有状态机、能 AI 拆解、
+   能重试、拆完自动把「可复刻运营点 / 标题模板」灌进下游。
+*/
+
+/* 账号状态机：与样本拆解同一套语义，绝不虚报 */
+function researchAcctMeta(a){
+  const st = a && a.deconStatus;
+  if(st === 'running') return { key:'running', chip:'chip-info',    text:'拆解中…' };
+  if(st === 'ok')      return { key:'ok',      chip:'chip-success', text:'AI 已拆解 ✓' };
+  if(st === 'failed')  return { key:'failed',  chip:'chip-danger',  text:'拆解失败' };
+  /* 兼容：老数据只有手填字段 → 算历史数据，不算 AI 拆解 */
+  if(a && (a.position || a.strategy || a.titlePattern || a.replicable))
+    return { key:'legacy', chip:'chip-warn', text:'已手填（未 AI 拆解）' };
+  return { key:'none', chip:'chip-warn', text:'未拆解' };
+}
+
+function researchSetAcctState(a, status, patch){
+  a.deconStatus = status;
+  if(patch) Object.assign(a, patch);
+  if(status === 'running'){ a.deconStartedAt = localDateTimeStr(); a.deconError = ''; }
+  if(status === 'ok' || status === 'failed'){ a.deconAt = localDateTimeStr(); }
+  a.updatedAt = localDateTimeStr();
+}
+
+/* 从项目样本里把该账号的帖子找出来（按 accountUrl 的 user id，或者按作者名） */
+function researchAccountSamples(p, a){
+  const list = (p && p.samples) || [];
+  const uid = (function(){
+    const m = String(a.url || '').match(/\/user\/profile\/([0-9a-fA-F]{24})/);
+    return m ? m[1].toLowerCase() : '';
+  })();
+  return list.filter(s => {
+    if(uid){
+      const m = String(s.url || '').match(/\/user\/profile\/([0-9a-fA-F]{24})/);
+      if(m && m[1].toLowerCase() === uid) return true;
+    }
+    return a.name && s.author && String(s.author).trim() === String(a.name).trim();
+  });
+}
+
+/* 生成「账号主页抓取脚本」。
+   独立成函数的好处：脚本正文只经过一次模板字面量转义，
+   不会再出现「复制出去正则失效」这类双层转义坑；
+   同时可以在控制台直接 researchBuildAccountProfileScript('123456') 取脚本文本自测。
+
+   脚本只做四件事：
+     ① 读 __INITIAL_STATE__.user.userPageData（登录态最全）
+     ② DOM 兜底读昵称 / 「N 粉丝」
+     ③ 把 "1.2万/2.3w/3,456" 归一化成纯数字
+     ④ POST 到 http://127.0.0.1:8765/api/social/account-import（X-Pair-Code 鉴权）
+   失败时打印手动 JSON 兜底，与帖子脚本保持同一策略。 */
+function researchBuildAccountProfileScript(code){
+  /* 脚本正文放在 <script type="text/plain" id="acctGrabTpl"> 里。
+     这样反斜杠不会被 JS 模板字面量再转义一遍
+     （之前 /\/user\/profile\// 会被吃成 //user/profile// → 变成行注释 → 整段语法错）。 */
+  const tpl = document.getElementById('acctGrabTpl');
+  if(!tpl) return '';
+  return String(tpl.textContent || '')
+    .replace(/__PAIR_CODE__/g, String(code).replace(/'/g, ''));
+}
+
+/* 账号主页抓取：在主页控制台跑一段短脚本，把昵称/粉丝/简介/作品数推回本机。
+   走 /api/social/account-import，鉴权仍是 X-Pair-Code（配对码约定不变）。 */
+async function researchOpenAccountProfileGuide(){
+  const p = researchGetActiveProject();
+  if(!p){ showToast('请先选择调研项目','warn'); return; }
+  const urlEl = document.getElementById('researchAccountUrl');
+  const url = (urlEl && urlEl.value || '').trim();
+  if(!url){ showToast('请先粘贴账号主页链接','warn'); return; }
+
+  let code = '';
+  try{
+    const r = await apiFetch('/api/bili/pair-code', { method:'POST' });
+    const d = await r.json();
+    if(!d.ok){ showToast('配对码生成失败：' + (d.error || ''),'error'); return; }
+    code = d.code;
+  }catch(e){
+    showToast('配对码生成失败（本机服务未启动？）：' + e.message,'error');
+    return;
+  }
+
+  const script = researchBuildAccountProfileScript(code);
+
+  const modal = document.getElementById('researchAccountModal');
+  const body = modal && modal.querySelector('.modal-body');
+  if(!body) return;
+  let guide = document.getElementById('researchAcctGuide');
+  if(guide) guide.remove();
+  guide = document.createElement('div');
+  guide.id = 'researchAcctGuide';
+  guide.style.cssText = 'padding:12px;margin-bottom:12px;border:1px solid var(--border);border-radius:var(--radius);font-size:12px;line-height:1.8;background:var(--bg-input)';
+  guide.innerHTML = `
+    <div style="font-weight:700;margin-bottom:6px">⚡ 从账号主页补数据</div>
+    <div>① 配对码（10 分钟有效）：<b style="font-family:var(--font-mono);font-size:15px;letter-spacing:2px">${esc(String(code))}</b></div>
+    <div>② 新标签页打开 <code>${esc(url)}</code>（确保已登录，能看到粉丝数）</div>
+    <div>③ 按 F12 → Console → 粘贴脚本 → 回车，看到 <b>✓ 账号信息已推送</b> 后回来点下面按钮</div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn btn-sm" id="researchAcctCopy">📋 复制脚本</button>
+      <button class="btn btn-sm btn-primary" id="researchAcctPull">④ 拉取账号数据</button>
+      <button class="btn btn-sm btn-ghost" id="researchAcctClose">收起</button>
+    </div>
+    <div style="font-size:11px;color:var(--text-muted);margin-top:6px" id="researchAcctHint">只读主页公开信息，数据只发本机 8765，不出网。</div>`;
+  body.insertBefore(guide, body.firstChild);
+
+  document.getElementById('researchAcctCopy').addEventListener('click', ()=>{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(script).then(()=>showToast('脚本已复制，去账号主页控制台运行','success'))
+        .catch(()=>genCopyFallback(script, ()=>showToast('脚本已复制','success')));
+    } else genCopyFallback(script, ()=>showToast('脚本已复制','success'));
+  });
+  document.getElementById('researchAcctClose').addEventListener('click', ()=>guide.remove());
+
+  document.getElementById('researchAcctPull').addEventListener('click', async ()=>{
+    const hint = document.getElementById('researchAcctHint');
+    try{
+      const r = await apiFetch('/api/social/account-pending', { cache:'no-store' });
+      const d = await r.json();
+      if(!d.ok || !d.exists || !d.data){
+        if(hint) hint.textContent = '还没收到回传：请确认已在账号主页控制台跑完脚本并看到「✓ 账号信息已推送」。';
+        showToast('还没收到账号数据，请先在主页跑脚本','warn');
+        return;
+      }
+      const v = d.data;
+      const set = (id, val) => { const el = document.getElementById(id); if(el && val) el.value = val; };
+      set('researchAccountName', v.name);
+      set('researchAccountFollowers', v.followers);
+      if(v.userUrl && !document.getElementById('researchAccountUrl').value) {
+        document.getElementById('researchAccountUrl').value = v.userUrl;
+      }
+      showToast('账号数据已回填：' + (v.name || '') + (v.followers ? ' · ' + v.followers + ' 粉' : ''),'success');
+      if(hint) hint.textContent = '已回填。接着点「保存拆解」，再点账号卡片上的「🤖 AI 拆解」。';
+    }catch(e){
+      showToast('拉取失败：' + e.message,'error');
+    }
+  });
+}
+
 function researchOpenAccountBreakdown(id){
   const p = researchGetActiveProject();
   if(!p) return;
+  const old = document.getElementById('researchAcctGuide');
+  if(old) old.remove();
   document.getElementById('researchAccountEditId').value = id || '';
   if(id){
     const a = (p.accounts||[]).find(x => x.id === id);
     if(!a) return;
+    document.getElementById('researchAccountUrl').value = a.url || '';
     document.getElementById('researchAccountName').value = a.name || '';
     document.getElementById('researchAccountPlatform').value = normPlatform(a.platform) || 'xhs';
     document.getElementById('researchAccountFollowers').value = a.followers || '';
@@ -8564,20 +9122,24 @@ function researchOpenAccountBreakdown(id){
     document.getElementById('researchAccountCadence').value = a.cadence || '';
     document.getElementById('researchAccountReplicable').value = a.replicable || '';
   } else {
-    ['researchAccountName','researchAccountFollowers','researchAccountPosition','researchAccountStrategy','researchAccountTitlePattern','researchAccountCadence','researchAccountReplicable'].forEach(i=>document.getElementById(i).value='');
+    ['researchAccountUrl','researchAccountName','researchAccountFollowers','researchAccountPosition','researchAccountStrategy','researchAccountTitlePattern','researchAccountCadence','researchAccountReplicable'].forEach(i=>document.getElementById(i).value='');
     document.getElementById('researchAccountPlatform').value = 'xhs';
   }
+  const hint = document.getElementById('researchAccountModalHint');
+  if(hint) hint.textContent = '先保存，再点账号卡片上的「🤖 AI 拆解」';
   document.getElementById('researchAccountModalTitle').textContent = id ? '编辑账号拆解' : '添加账号拆解';
   openModal('researchAccountModal');
 }
+
 function saveResearchAccount(){
   const p = researchGetActiveProject();
   if(!p) return;
   const editId = document.getElementById('researchAccountEditId').value;
   const name = document.getElementById('researchAccountName').value.trim();
-  if(!name){ showToast('请填写账号名','warn'); return; }
+  if(!name){ showToast('请填写账号名（或用「⚡ 从主页补」自动带出）','warn'); return; }
   const data = {
     name,
+    url: document.getElementById('researchAccountUrl').value.trim(),
     platform: document.getElementById('researchAccountPlatform').value,
     followers: document.getElementById('researchAccountFollowers').value.trim(),
     position: document.getElementById('researchAccountPosition').value.trim(),
@@ -8586,23 +9148,312 @@ function saveResearchAccount(){
     cadence: document.getElementById('researchAccountCadence').value.trim(),
     replicable: document.getElementById('researchAccountReplicable').value.trim()
   };
+  let target = null;
   if(editId){
-    const a = (p.accounts||[]).find(x => x.id === editId);
-    if(a) Object.assign(a, data);
+    target = (p.accounts||[]).find(x => x.id === editId);
+    if(target) Object.assign(target, data);
   } else {
-    (p.accounts || (p.accounts = [])).push(Object.assign({ id: uid('acc'), createdAt: localDateTimeStr() }, data));
+    target = Object.assign({ id: uid('acc'), createdAt: localDateTimeStr(), deconStatus:'' }, data);
+    (p.accounts || (p.accounts = [])).push(target);
   }
   closeResearchAccountModal();
   saveState();
   renderResearchDetail();
   showToast('账号拆解已保存','success');
+  /* 新账号 + 有链接 + 还没拆过 → 自动起一次 AI 拆解（与样本同策略） */
+  if(target && !editId && target.url && !target.deconStatus){
+    researchAccountDecompose(target.id);
+  }
 }
+
 function deleteResearchAccount(id){
   const p = researchGetActiveProject();
   if(!p) return;
   p.accounts = (p.accounts||[]).filter(x => x.id !== id);
   saveState();
   renderResearchDetail();
+}
+
+/* ---------- 账号 AI 拆解 ---------- */
+/* 把「账号自身信息 + 该账号在样本台账里的帖子」一起给模型，
+   产出 5 个账号级字段；失败原样透出上游错误，绝不吞。 */
+async function researchAiDecomposeAccount(a, p){
+  const route = researchAiRoute();
+  if(!route.sessionKey && !route.savedKey){
+    await fetchAiKeyStatus();
+  }
+  const route2 = researchAiRoute();
+  if(!route2.sessionKey && !route2.savedKey){
+    return { ok:false, reason:'no-key', error:'本机未保存 ' + (route2.provider === 'deepseek' ? 'DeepSeek' : '豆包') + ' 的 API Key' };
+  }
+  if(route2.provider === 'doubao' && !route2.model){
+    return { ok:false, reason:'no-model', error:'豆包需要填 Endpoint ID（ep-xxxxxxxx）' };
+  }
+
+  const mine = researchAccountSamples(p, a);
+  const sampleLines = mine.slice(0, 12).map((s, i) =>
+    (i + 1) + '. 《' + (s.title || '无标题') + '》 点赞' + (s.likes || '—') +
+    ' · 收藏' + (s.saves || '—') + ' · 评论' + (s.comments || '—') +
+    (s.pubDate ? ' · ' + s.pubDate : '') +
+    (s.titleDecon ? ' | 标题拆解：' + String(s.titleDecon).replace(/\n/g, ' ').slice(0, 80) : '')
+  ).join('\n');
+
+  const platZh = platformLabel(normPlatform(a.platform)) || a.platform || '小红书';
+  const prompt = `你是资深社媒增长研究员。请针对下面这个「${platZh}」账号做【账号级】拆解，输出五个字段（用「###」分隔，每段 2-4 条，每条一句话讲透、必须贴合给出的真实数据，禁止空话套话）：
+
+### 账号定位
+这个账号的人设是什么（信息搬运工 / 认知派交易者 / 工具型清单号…）、受众是谁、和同赛道其他号的差异点在哪。结合粉丝体量评价这个定位是否可复制。
+
+### 内容策略
+什么内容做流量、什么内容做爆款、什么内容做长尾（工具型收藏）。结合下面帖子列表的点赞/收藏比例说明判断依据。
+
+### 标题模板
+从这个账号已有标题里归纳 1-3 个可套用的句式骨架（用 A+B+C 或【占位符】形式书写），并各给一个换名词就能复用的例子。
+
+### 更新节奏
+从发帖密度、单篇爆发 vs 持续产出来推断更新节奏，以及这个节奏对涨粉的实际作用。
+
+### 可复刻运营点
+给出 3-5 条「照着做就能复现」的运营动作（置顶策略、系列化、评论区引导、合规话术…），每条都要能落到具体操作。
+
+【真实账号信息】
+账号名：${a.name || '未知'}
+平台：${platZh}
+粉丝：${a.followers || '未取到'} · 主页：${a.url || '—'}
+${a.position ? '人工备注定位：' + a.position + '\n' : ''}
+【该账号在样本台账里的帖子（共 ${mine.length} 篇，展示前 ${Math.min(mine.length, 12)} 篇）】
+${sampleLines || '（该账号还没有录入帖子样本，只能基于账号名与粉丝数做谨慎推断，不要编造具体数据）'}
+
+请用中文直接输出五个###段落，不要多余说明。`;
+
+  const ctrl = new AbortController();
+  const timer = setTimeout(()=>ctrl.abort(), 90000);
+  try{
+    const body = { provider: route2.provider, model: route2.model, messages:[
+      { role:'system', content:'你只输出结构化拆解文本，不闲聊。' },
+      { role:'user', content: prompt }
+    ]};
+    if(route2.sessionKey) body.apiKey = route2.sessionKey;
+    const r = await apiFetch('/api/ai', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(body), signal: ctrl.signal
+    });
+    let d = null;
+    try{ d = await r.json(); }catch(_){ d = null; }
+    if(!d) return { ok:false, reason:'bad-response', error:'本机服务返回的不是 JSON（HTTP ' + r.status + '）' };
+    if(!d.ok || !d.content){
+      return { ok:false, reason:'upstream', error: String(d.error || ('HTTP ' + r.status + ' 返回空内容')) };
+    }
+    const segs = String(d.content).split(/^###\s*/m).map(x=>x.trim()).filter(Boolean);
+    const got = { position:'', strategy:'', titlePattern:'', cadence:'', replicable:'' };
+    segs.forEach(seg=>{
+      const head = (seg.split(/[\r\n]/)[0] || '').trim();
+      const rest = seg.split(/[\r\n]/).slice(1).join('\n').trim() || head;
+      if(/定位|人设/.test(head)) got.position = rest;
+      else if(/内容策略|策略/.test(head)) got.strategy = rest;
+      else if(/标题模板|标题/.test(head)) got.titlePattern = rest;
+      else if(/节奏|更新/.test(head)) got.cadence = rest;
+      else if(/可复刻|运营/.test(head)) got.replicable = rest;
+    });
+    const filled = Object.keys(got).filter(k => got[k]);
+    if(!filled.length){
+      return { ok:false, reason:'parse', error:'模型返回了内容，但不是约定的 ### 段落',
+               raw: String(d.content).slice(0, 300) };
+    }
+    return { ok:true, fields: got, provider: route2.provider, sampleCount: mine.length };
+  }catch(e){
+    if(e && e.name === 'AbortError') return { ok:false, reason:'timeout', error:'AI 调用超过 90 秒未返回（已取消）' };
+    return { ok:false, reason:'network', error: e && e.message ? e.message : String(e) };
+  }finally{
+    clearTimeout(timer);
+  }
+}
+
+/* 账号拆解成功后同步下游：
+   可复刻运营点 → p.replicables（维度=运营，fromAccountId 溯源）
+   标题模板     → p.formulas（type=账号拆解，fromAccountId 溯源）
+   这样「可复刻点」面板、内容生成器两个下拉、CSV、Markdown 报告都会自动出现账号级结论。 */
+function researchSyncAccountDownstream(p, a){
+  p.replicables = p.replicables || [];
+  p.formulas = p.formulas || [];
+  let addedReplicable = 0, addedFormula = 0;
+
+  const splitPoints = (txt) => String(txt || '')
+    .split(/\n+|；(?=\s*[①-⑳\d])|(?=[①-⑳])/)
+    .map(x => x.replace(/^[①-⑳\d]+[、.．)\s]*/, '').replace(/^[-*·]\s*/, '').trim())
+    .filter(x => x.length >= 6);
+
+  splitPoints(a.replicable).slice(0, 6).forEach(d => {
+    const dup = p.replicables.some(r => (r.desc || '').slice(0, 24) === d.slice(0, 24));
+    if(dup) return;
+    p.replicables.push({
+      id: uid('rep'), dim: '运营', desc: d.slice(0, 200),
+      evidence: (a.name || '') + '（账号级）',
+      pf: (normPlatform(a.platform) === 'dy' ? '抖音' : '小红书'),
+      diff: '中', fromAccountId: a.id, createdAt: localDateTimeStr()
+    });
+    addedReplicable++;
+  });
+
+  /* 标题模板：可能是多行 / 多个骨架，按行拆，最多取 3 条 */
+  const tplLines = String(a.titlePattern || '')
+    .split(/\n+/).map(x => x.replace(/^[①-⑳\d]+[、.．)\s]*/, '').trim())
+    .filter(x => x.length >= 4 && x.length <= 80);
+  tplLines.slice(0, 3).forEach(line => {
+    const core = (line.match(/^(.*?)[：:]/) || [])[1] || line;
+    const f = core.trim().slice(0, 60);
+    if(f.length < 4) return;
+    const dupF = p.formulas.some(x => (x.formula || '').slice(0, 20) === f.slice(0, 20));
+    if(dupF) return;
+    p.formulas.push({
+      id: uid('fm'), type: '账号拆解', formula: f,
+      example: (researchAccountSamples(p, a)[0] || {}).title || '',
+      source: '账号 · ' + (a.name || ''),
+      fromAccountId: a.id, createdAt: localDateTimeStr()
+    });
+    addedFormula++;
+  });
+
+  return { replicables: addedReplicable, formulas: addedFormula };
+}
+
+/* 账号拆解入口（点卡片按钮 / 保存后自动） */
+async function researchAccountDecompose(aid, opts){
+  const p = researchGetActiveProject();
+  if(!p) return { ok:false, error:'没有选中项目' };
+  const a = (p.accounts||[]).find(x => x.id === aid);
+  if(!a) return { ok:false, error:'账号不存在' };
+  if(a.deconStatus === 'running'){
+    showToast('这个账号正在拆解中，请稍候…','info');
+    return { ok:false, error:'running' };
+  }
+
+  researchSetAcctState(a, 'running');
+  saveState();
+  renderResearchAccounts(p);
+
+  const res = await researchAiDecomposeAccount(a, p);
+  if(res.ok){
+    const f = res.fields;
+    researchSetAcctState(a, 'ok', {
+      deconMode: 'ai',
+      deconError: '',
+      position: f.position || a.position,
+      strategy: f.strategy || a.strategy,
+      titlePattern: f.titlePattern || a.titlePattern,
+      cadence: f.cadence || a.cadence,
+      replicable: f.replicable || a.replicable
+    });
+    const synced = researchSyncAccountDownstream(p, a);
+    saveState();
+    renderResearchDetail();
+    genInitOptions();
+    showToast('账号「' + a.name + '」AI 拆解完成' +
+      (synced.replicables || synced.formulas
+        ? '，已同步 ' + synced.replicables + ' 条可复刻点 / ' + synced.formulas + ' 条标题公式'
+        : '') + ' ✓', 'success');
+    return { ok:true, synced, sampleCount: res.sampleCount };
+  }
+
+  researchSetAcctState(a, 'failed', {
+    deconError: res.error || 'AI 拆解失败',
+    deconFailReason: res.reason || ''
+  });
+  saveState();
+  renderResearchDetail();
+  showToast('账号拆解失败：' + (res.error || '未知错误'), 'error');
+  if(res.reason === 'no-key') showToast('请到「AI 助手 → 设置 API Key」填入 Key','info');
+  else if(/Authentication|invalid|401|403/i.test(res.error || '')) showToast('Key 被服务商拒绝：多半失效或额度用尽，请重新填一次','info');
+  return { ok:false, error: res.error };
+}
+
+/* 从样本台账反推账号。
+   为什么需要：样本里已经有 author / followers / url，
+   但「账号拆解」面板要用户再手工建一遍、再手工抄一次名字和粉丝数 —— 纯重复劳动。
+   这里把「有作者名但没有账号」的作者批量建出来，粉丝数取该账号样本里的最大值
+   （同一个人不同帖子的粉丝数可能不同，取最近一篇的更好；这里退而取最大，避免低估）。
+
+   注意：新建账号的 deconStatus 留空（=未拆解），不会自动调 AI ——
+   批量调 AI 要耗额度，必须由用户显式点「🤖 批量拆解账号」。 */
+function researchAccountsFromSamples(){
+  const p = researchGetActiveProject();
+  if(!p){ showToast('请先选择调研项目','warn'); return { added:0 }; }
+  const samples = (p.samples || []).filter(s => s.author && String(s.author).trim());
+  if(!samples.length){
+    showToast('样本台账里还没有带作者名的帖子，先录入样本','warn');
+    return { added:0 };
+  }
+  p.accounts = p.accounts || [];
+  const exist = {};
+  p.accounts.forEach(a => { if(a.name) exist[String(a.name).trim()] = true; });
+
+  /* 按作者聚合：粉丝取最大、平台取最新一条的、链接取能解析到 user/profile 的 */
+  const agg = {};
+  samples.forEach(function(s){
+    const name = String(s.author).trim();
+    if(exist[name]) return;
+    const cur = agg[name] || (agg[name] = { name: name, followers: '', platform: '', url: '', count: 0, sampleId: '' });
+    cur.count++;
+    cur.sampleId = s.id || cur.sampleId;
+    const f = researchParseNum(s.followers);
+    if(f !== null){
+      const oldF = researchParseNum(cur.followers);
+      if(oldF === null || f > oldF) cur.followers = String(f);
+    }
+    if(s.platform) cur.platform = normPlatform(s.platform);
+    if(!cur.url && s.url){
+      const m = String(s.url).match(/\/user\/profile\/([0-9a-fA-F]{24})/);
+      if(m) cur.url = 'https://www.xiaohongshu.com/user/profile/' + m[1];
+    }
+  });
+
+  const names = Object.keys(agg);
+  if(!names.length){
+    showToast('样本里的作者都已经建过账号了','info');
+    return { added:0 };
+  }
+
+  names.forEach(function(name){
+    const a = agg[name];
+    p.accounts.push({
+      id: uid('acc'),
+      name: name,
+      platform: a.platform || 'xhs',
+      followers: a.followers || '',
+      url: a.url || '',
+      position: '', strategy: '', titlePattern: '', cadence: '', replicable: '',
+      deconStatus: '',                     /* 未拆解 —— 不虚报 */
+      sampleCount: a.count,
+      createdAt: localDateTimeStr(),
+      updatedAt: localDateTimeStr()
+    });
+  });
+
+  saveState();
+  renderResearchDetail();
+  showToast('已从样本生成 ' + names.length + ' 个账号：' + names.join('、')
+    + '。接着点「🤖 批量拆解账号」即可逐个 AI 拆解', 'success');
+  return { added: names.length };
+}
+
+/* 批量拆解账号 */
+async function researchBatchAccountDecompose(){
+  const p = researchGetActiveProject();
+  if(!p){ showToast('请先选择调研项目','warn'); return; }
+  const todo = (p.accounts||[]).filter(a => {
+    const m = researchAcctMeta(a);
+    return m.key === 'none' || m.key === 'failed' || m.key === 'legacy';
+  });
+  if(!todo.length){ showToast('所有账号都已 AI 拆解过，无需重复','info'); return; }
+  if(!confirm('将对 ' + todo.length + ' 个账号依次执行 AI 拆解（每个账号最长 90 秒）。继续？')) return;
+  let ok = 0, fail = 0;
+  for(let i = 0; i < todo.length; i++){
+    showToast('账号拆解中… ' + (i+1) + '/' + todo.length + '（成功 ' + ok + '，失败 ' + fail + '）','info');
+    const r = await researchAccountDecompose(todo[i].id);
+    if(r && r.ok) ok++; else fail++;
+    await new Promise(res => setTimeout(res, 300));
+  }
+  showToast('账号批量拆解完成：成功 ' + ok + ' 个，失败 ' + fail + ' 个' + (fail ? '（可单独点「↻ 重试」）' : ''), fail ? 'warn' : 'success');
 }
 
 /* ---------- 可复刻点 CRUD ---------- */
@@ -8795,6 +9646,15 @@ function researchRuleDecompose(s){
   ].filter(Boolean).join('+') || '直陈式标题';
   s.titleDecon = '「'+titlePattern+'」：'+ title.slice(0,26) + (crowdPart ? '，含'+crowdPart : '') + (promisePart ? '，含'+promisePart : '') + (nums.length ? '，数字制造具体感' : '');
 
+  /* v2.16：选题维度（规则兜底也要四维齐全，和 AI 产出保持一致） */
+  const tps = [];
+  tps.push('锁定「' + (crowd || '普通人') + '」单一受众，标题都含身份词');
+  if(nums.length) tps.push('蹭「数字清单」选题位：' + nums.slice(0, 2).join('/') + ' 个要点一屏讲完');
+  else tps.push('蹭「认知/观点」选题位，用一句话结论当标题');
+  if(/股票|基金|理财|炒股|A股/.test(title)) tps.push('借势财经流量池：「铁律」「避坑」「回本」等强词');
+  else tps.push('借势已有流量池，用现成的强名词开头');
+  s.topicReplicable = tps.map((x, i) => '①②③④⑤'[i] + ' ' + x).join('；');
+
   /* 内容可复刻点：按标题结构 / 收藏点赞比 / 平台特征推断 */
   const cps = [];
   if(nums.length) cps.push('① 数字清单体：'+nums.join('/')+' 等数字前置，结构一眼可读');
@@ -8815,118 +9675,454 @@ function researchRuleDecompose(s){
   s.accountReplicable = aps.join('；');
 }
 
-/* AI 拆解：把样本三字段交给大模型生成（优先），无 Key / 失败时回退规则拆解。
-   返回 true 表示走的是 AI 拆解成功；false 表示跳过或失败（调用方按需回退）。 */
-async function researchAiDecompose(s){
-  const provider = (document.getElementById('aiProvider') || {}).value || 'deepseek';
-  const model = (document.getElementById('aiModel') || {}).value.trim() || (provider === 'deepseek' ? 'deepseek-chat' : '');
-  const sessionKey = provider === 'deepseek' ? AI_SETTINGS.dsKey : AI_SETTINGS.dbKey;
-  if(!sessionKey){
-    const saved = provider === 'deepseek' ? AI_KEY_STATUS.deepseek : AI_KEY_STATUS.doubao;
-    if(!saved){ return false; }
+/* ============================================================
+   拆解状态机
+   ------------------------------------------------------------
+   旧实现：字段非空就算「已拆解」，AI 失败被 catch 吞掉再静默回退规则，
+   于是「规则模板文本」和「AI 真拆解」在界面上长得一模一样 —— 这就是
+   「明明没拆解却提示已智能拆解」的来源。现在显式记录四态：
+     none     从没拆过
+     running  正在拆（防连点 / 防并发）
+     ok       拆解成功（mode 区分 ai / rule / manual）
+     failed   拆失败了，error 里存真实原因，可重试
+   ============================================================ */
+/* ============================================================
+   拆解失败原因分类（v2.6.6）
+   ------------------------------------------------------------
+   以前所有失败都是同一句「拆解失败 · 仅规则草稿」，用户无法判断该做什么：
+     · Key 失效 → 去重新填 Key 就好
+     · 页面解析失败 → 重跑抓取脚本才行
+     · 超时/网络 → 稍后重试
+   这里把 reason 归一成「类别 + 人话 + 下一步动作」，台账 chip 和 toast 都按它分支。
+   ============================================================ */
+const DECON_FAIL_KINDS = {
+  'no-key':       { tag:'未配置 Key',      hint:'到「AI 助手 → 设置 API Key」填一次', action:'配置 Key' },
+  'no-model':     { tag:'缺模型 ID',       hint:'豆包需要在设置里填 Endpoint ID（ep-xxxxxxxx）', action:'配置模型' },
+  'auth':         { tag:'Key 被拒',        hint:'Key 失效或额度用尽，请到设置里重新填一次', action:'重填 Key' },
+  'timeout':      { tag:'请求超时',        hint:'AI 60 秒内没返回，稍后重试或换更快的模型', action:'重试' },
+  'network':      { tag:'网络/服务不可达', hint:'确认本机 8765 在跑，且能访问外网', action:'重试' },
+  'parse':        { tag:'返回格式异常',    hint:'模型没按三个 ### 段落输出，可重试或换模型', action:'重试' },
+  'bad-response': { tag:'本机服务异常',    hint:'本机服务返回的不是 JSON，看 _proxy_server.log', action:'重试' },
+  'empty':        { tag:'上游返回空',      hint:'服务商返回空内容，稍后重试', action:'重试' },
+  'upstream':     { tag:'上游报错',        hint:'看下面的服务商原话', action:'重试' }
+};
+function researchDeconFailKind(s){
+  const r = String((s && s.deconFailReason) || '');
+  if(DECON_FAIL_KINDS[r]) return r;
+  /* 老数据没有 deconFailReason：从 deconError 原文反推，保证历史记录也能分类 */
+  const e = String((s && s.deconError) || '');
+  if(!e) return '';
+  if(/API Key not configured|未保存.*API Key|未配置/i.test(e)) return 'no-key';
+  if(/Endpoint ID|ep-xxxx/i.test(e)) return 'no-model';
+  if(/Authentication|invalid|401|403|quota|额度|Unauthorized/i.test(e)) return 'auth';
+  if(/超时|timeout|abort/i.test(e)) return 'timeout';
+  if(/Failed to fetch|NetworkError|无法连接|ECONNREFUSED/i.test(e)) return 'network';
+  if(/不是约定的三个|格式/i.test(e)) return 'parse';
+  if(/不是 JSON/i.test(e)) return 'bad-response';
+  if(/空内容/.test(e)) return 'empty';
+  return 'upstream';
+}
+/* 人话 + 下一步 */
+function researchDeconFailureText(s){
+  const kind = researchDeconFailKind(s);
+  const meta = kind ? DECON_FAIL_KINDS[kind] : null;
+  const raw = String((s && s.deconError) || '');
+  if(!meta) return { kind:'', tag:'失败原因未知', hint:'', raw:raw };
+  return { kind:kind, tag:meta.tag, hint:meta.hint, action:meta.action, raw:raw };
+}
+
+function researchDeconMeta(s){
+  const st = s && s.deconStatus;
+  if(st === 'running') return { key:'running', chip:'chip-info',    text:'拆解中…',   canRetry:false };
+  if(st === 'ok')      return { key:'ok',      chip:'chip-success', text: s.deconMode === 'ai' ? 'AI 已拆解 ✓' : (s.deconMode === 'manual' ? '手动已拆解' : '规则兜底（非 AI）'),
+                                 canRetry:true };
+  if(st === 'failed'){
+    /* 规则兜底只产出可编辑草稿，不能算拆解成功；
+       文案要同时说明「失败了」和「有草稿」，避免用户以为已经拆好。
+       v2.6.6：再带上失败类别（Key 被拒 / 解析失败 / 超时…），
+       否则用户不知道该去配 Key 还是该重跑抓取。 */
+    const f = researchDeconFailureText(s);
+    const base = s.deconMode === 'rule' ? '拆解失败 · 仅规则草稿' : '拆解失败';
+    return { key:'failed', chip:'chip-danger',
+             text: f.tag ? (base + ' · ' + f.tag) : base,
+             failKind: f.kind, failHint: f.hint, failAction: f.action, failRaw: f.raw,
+             canRetry:true };
   }
+  /* 兼容旧存档：没有 deconStatus 但有字段 → 视为手动/历史拆解 */
+  if(s && (s.titleDecon || s.contentReplicable || s.accountReplicable)){
+    return { key:'legacy', chip:'chip-warn', text:'已拆解（历史数据）', canRetry:true };
+  }
+  return { key:'none', chip:'chip-warn', text:'未拆解', canRetry:true };
+}
+
+/* 统一写状态，避免各处零散赋值 */
+function researchSetDecon(s, status, patch){
+  s.deconStatus = status;
+  if(patch) Object.assign(s, patch);
+  if(status === 'running'){ s.deconStartedAt = localDateTimeStr(); s.deconError = ''; }
+  if(status === 'ok' || status === 'failed'){ s.deconAt = localDateTimeStr(); }
+  s.updatedAt = localDateTimeStr();
+}
+
+/* 当前生效的 provider / model / 是否真的有 Key —— 三个消费方（AI 助手、内容生成器、
+   拆解）必须用同一份口径，否则就会一边说「已配置」一边说「请配置」。 */
+function researchAiRoute(){
+  const sel = document.getElementById('aiProvider');
+  const provider = (sel && sel.value) || 'deepseek';
+  const modelEl = document.getElementById('aiModel');
+  const model = (modelEl && modelEl.value.trim())
+    || (provider === 'deepseek' ? 'deepseek-chat' : (AI_SETTINGS.dbModel || AI_KEY_STATUS.doubaoModel || ''));
+  const sessionKey = provider === 'deepseek' ? AI_SETTINGS.dsKey : AI_SETTINGS.dbKey;
+  const savedKey = provider === 'deepseek' ? AI_KEY_STATUS.deepseek : AI_KEY_STATUS.doubao;
+  return { provider, model, sessionKey, savedKey, hasKey: !!(sessionKey || savedKey) };
+}
+
+/* AI 拆解：返回 { ok, content?, error?, reason? } —— 绝不再吞错。
+   旧版 `catch(e){ return false }` + `if(!d.ok) return false` 把所有失败原因
+   （Key 失效 / 额度不足 / 网络 / 上游 4xx）全丢了，调用方只能看到 false。 */
+async function researchAiDecompose(s){
+  const route = researchAiRoute();
+  const provider = route.provider;
+  const model = route.model;
+
+  /* 关键：状态可能是页面加载时读的旧值。
+     典型场景 —— 用户在另一个标签页（或「AI 助手」板块）刚存了 Key，
+     本页 AI_KEY_STATUS 还是 false，于是每次拆解都走规则兜底并提示「请配置 Key」。
+     拆解前强制刷新一次，把「误报未配置」从根上去掉。 */
+  if(!route.sessionKey && !route.savedKey){
+    await fetchAiKeyStatus();
+  }
+  const route2 = researchAiRoute();
+  if(!route2.sessionKey && !route2.savedKey){
+    return { ok:false, reason:'no-key', error:'本机未保存 ' + (provider === 'deepseek' ? 'DeepSeek' : '豆包') + ' 的 API Key' };
+  }
+  if(provider === 'doubao' && !model){
+    return { ok:false, reason:'no-model', error:'豆包需要填 Endpoint ID（ep-xxxxxxxx）' };
+  }
+
   const plat = normPlatform(s.platform);
   const platZh = platformLabel(plat) || s.platform;
-  /* 真实拆解：把帖子全部真实字段给模型；要求模型基于字段做「落地分析」而非泛泛套话 */
-  const prompt = `你是资深社媒增长研究员。请对下面这条真实的「${platZh}」帖子做深度拆解，输出三字段（用「###」分隔，每段 2-4 条，每条一句话讲透、必须贴合给出的真实数据，禁止空话套话）：
+  const followersText = s.followers ? String(s.followers) : '未取到（小红书详情页不含粉丝数）';
+  /* v2.16：把「分析报告」改成「可照做的清单」。
+     user 反馈：AI 产出每条 100+ 字、只有内容/运营两维，像报告不像清单；
+     而预置示例是 20-40 字一条、覆盖 选题/标题/内容/运营 四维。
+     所以 prompt 把「长度」「维度」「句式」三条硬约束写死。 */
+  const prompt = `你是社媒操盘手，正在给团队写「可以直接照抄」的拆解清单。
 
-### 标题公式拆解
-基于真实标题逐字拆：它的句式结构是什么（如：数字+强名词+人群）、每个成分分别承担什么作用（激发好奇/制造权威/锁定人群/降低心理门槛）。结合发布数据评价这个标题为什么有效或无效。
+请针对这条真实的「${platZh}」帖子，输出四个段落，用「###」分隔。
 
-### 内容可复刻点
-结合标题与互动数据推断：这条内容在选题/结构/钩子上的可复刻做法（如：数字清单体每条一句话、开头直击痛点、收藏>点赞说明工具属性强）。要能直接照做。
+【硬性要求，必须遵守】
+1. 每条必须是**一句话**，**不超过 30 个字**。超了不合格。
+2. 每条用**祈使句或名词短语**开头（如「锁定…」「做…」「借势…」「公式【…】…」），
+   禁止「说明…」「表明…」「属于典型…」这类分析口吻。
+3. 每条 = 一个具体做法 + 一个可核对的依据。不铺陈、不解释、不换行。
+4. 每段 2~3 条，总条数不超过 10 条。宁少勿滥。
 
-### 账号运营可复刻点
-从粉丝数/点赞/收藏的真实比例推断账号策略：赞粉比说明什么（低粉高赞=内容驱动）、人设与赛道定位、更新方式，以及可直接复刻的运营动作。
+### 选题
+这条（及同类）该选什么题、锁定谁、蹭什么势。句式参考：
+「锁定「小白/普通人」单一受众，标题都含身份词」
+「借势已有流量池：「天涯神贴」「A9大佬」」
+
+### 标题
+写 1~2 个可套用的公式骨架，格式必须是「公式【成分+成分】：真实标题举例」。
+例如：「公式【数字+强名词+人群】：炒股9大铁律，小白必看」
+
+### 内容
+结构/钩子/节奏上的可照做动作。句式参考：
+「做可执行清单而非个人观点：9大铁律/4个步骤」
+「开头直给结论，第一行就进编号列表，不铺垫」
+
+### 运营
+账号层面的动作。句式参考：
+「单篇爆发型：138粉做1005赞，重点押选题不押更新量」
+「收藏>点赞说明工具属性，多做「值得存」的清单」
 
 【真实帖子信息】
 标题：${s.title || '（无标题）'}
 作者：${s.author || '未知'}
 平台：${platZh}
-粉丝：${s.followers || '—'} · 点赞：${s.likes || '—'} · 收藏：${s.saves || '—'} · 评论：${s.comments || '—'}
+粉丝：${followersText} · 点赞：${s.likes || '—'} · 收藏：${s.saves || '—'} · 评论：${s.comments || '—'}
 发布：${s.pubDate || '—'} · 链接：${s.url || '—'}
 ${s.desc ? '简介/正文摘要：' + String(s.desc).slice(0, 300) + '\n' : ''}
-请用中文直接输出三个###段落，不要多余说明。`;
+只输出四个###段落，每条一行一句话，不要多余说明，不要编号前缀。`;
+
   const ctrl = new AbortController();
   const timer = setTimeout(()=>ctrl.abort(), 60000);
   try{
+    const body = { provider, model, messages:[
+      { role:'system', content:'你只输出结构化拆解文本，不闲聊。' },
+      { role:'user', content: prompt }
+    ]};
+    /* 仅本次会话模式：把内存里的 Key 带上；否则交给后端从 DPAPI 密钥库取 */
+    if(route2.sessionKey) body.apiKey = route2.sessionKey;
     const r = await apiFetch('/api/ai', {
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ provider, model, messages:[
-        { role:'system', content:'你只输出结构化拆解文本，不闲聊。' },
-        { role:'user', content: prompt }
-      ]}),
+      body: JSON.stringify(body),
       signal: ctrl.signal
     });
-    const d = await r.json();
-    if(!d || !d.ok || !d.content) return false;
-    /* 解析三个 ### 段 */
-    const segs = d.content.split(/^###\s*/m).map(x=>x.trim()).filter(Boolean);
-    let titleDecon='', contentReplicable='', accountReplicable='';
+    let d = null;
+    try{ d = await r.json(); }catch(_){ d = null; }
+    if(!d) return { ok:false, reason:'bad-response', error:'本机服务返回的不是 JSON（HTTP ' + r.status + '）' };
+    if(!d.ok || !d.content){
+      /* 把后端原话透出来：「Authentication Fails / api key invalid」这类信息
+         以前被整个吃掉，用户只看到"已用规则拆解"，自然以为"AI 没生效"。
+         v2.6.6：再把「Key 被拒」从普通上游错误里单独分出来 ——
+         这两种失败用户该做的事完全不同（重填 Key vs 重试）。 */
+      const err = String(d.error || ('HTTP ' + r.status + ' 返回空内容'));
+      let reason = d.error ? 'upstream' : 'empty';
+      if(/API Key not configured/i.test(err)) reason = 'no-key';
+      else if(/Endpoint ID|ep-xxxx/i.test(err)) reason = 'no-model';
+      else if(/Authentication|invalid|401|403|quota|额度|Unauthorized/i.test(err)) reason = 'auth';
+      else if(/超时|timeout/i.test(err)) reason = 'timeout';
+      else if(/空内容/.test(err)) reason = 'empty';
+      return { ok:false, reason: reason, error: err };
+    }
+    const segs = String(d.content).split(/^###\s*/m).map(x=>x.trim()).filter(Boolean);
+    let topicReplicable='', titleDecon='', contentReplicable='', accountReplicable='';
     segs.forEach(seg=>{
       const first = (seg.split(/[\r\n]/)[0]||'').trim();
-      if(first.indexOf('标题') >= 0) titleDecon = seg;
+      /* v2.16：新增「选题」维度；先判选题，避免被「内容」抢先命中 */
+      if(first.indexOf('选题') >= 0) topicReplicable = seg;
+      else if(first.indexOf('标题') >= 0) titleDecon = seg;
       else if(first.indexOf('内容') >= 0) contentReplicable = seg;
       else if(first.indexOf('账号') >= 0 || first.indexOf('运营') >= 0) accountReplicable = seg;
     });
-    if(titleDecon || contentReplicable || accountReplicable){
-      if(titleDecon) s.titleDecon = titleDecon;
-      if(contentReplicable) s.contentReplicable = contentReplicable;
-      if(accountReplicable) s.accountReplicable = accountReplicable;
-      return true;
+    if(!(topicReplicable || titleDecon || contentReplicable || accountReplicable)){
+      return { ok:false, reason:'parse', error:'模型返回了内容，但不是约定的 ### 段落（可能是模型不听话或返回被截断）',
+               raw: String(d.content).slice(0, 300) };
     }
-    return false;
+    if(topicReplicable) s.topicReplicable = topicReplicable;
+    if(titleDecon) s.titleDecon = titleDecon;
+    if(contentReplicable) s.contentReplicable = contentReplicable;
+    if(accountReplicable) s.accountReplicable = accountReplicable;
+    return { ok:true, provider, model, keySource: d.keySource || '' };
   }catch(e){
-    return false;
+    if(e && e.name === 'AbortError') return { ok:false, reason:'timeout', error:'AI 调用超过 60 秒未返回（已取消）' };
+    return { ok:false, reason:'network', error: e && e.message ? e.message : String(e) };
   }finally{
     clearTimeout(timer);
   }
 }
 
-/* 自动拆解入口：贴链接保存后或点「🤖 智能拆解」触发。
-   AI 优先；无 Key/失败 → 规则兜底；都成功则刷新表格 toast 提示。 */
-async function researchAutoDecompose(sid){
+/* 拆解成功后同步下游：可复刻点面板 + 标题公式面板 + 内容生成器的下拉。
+   以前拆解只写样本自己的三个字段，p.replicables / p.formulas 一直是空的，
+   于是「可复刻点」面板、报告导出、内容生成器「套用可复刻点」全都连锁失效。 */
+/* v2.16：把 AI 产出的长段落压成「一条一句话」的清单条目。
+   实测问题：AI 每条会写 100~200 字（还带换行），直接进列表就变成"太多太杂"。
+   策略：优先在句号/分号/逗号处截断；实在没有标点就硬截到 45 字。
+   不加省略号（避免整列都是「…」）。 */
+function condensePoint(txt, maxLen){
+  const LIMIT = maxLen || 46;
+  let t = String(txt || '')
+    .replace(/^[①②③④⑤⑥⑦⑧⑨⑩\d]+[、.．)\s]*/, '')
+    .replace(/^[-*·•]\s*/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if(!t) return '';
+  /* 去掉 AI 常见的分析性开头，保留做法本身 */
+  t = t.replace(/^(可复刻|可以复刻|建议|注意|说明|表明|分析|这条|该条)[：:，,]?\s*/, '');
+  if(t.length <= LIMIT) return t;
+  /* 找 LIMIT 之内的最后一个标点断句 */
+  const head = t.slice(0, LIMIT);
+  const m = head.match(/^.*[。；;！!？?]/);
+  if(m && m[0].length >= 12) return m[0].replace(/[。；;！!？?]$/, '');
+  const m2 = head.match(/^.*[，,、]/);
+  if(m2 && m2[0].length >= 12) return m2[0].replace(/[，,、]$/, '');
+  return head;
+}
+
+function researchSyncDeconDownstream(p, s){
+  if(!p || !s) return { replicables:0, formulas:0 };
+  p.replicables = p.replicables || [];
+  p.formulas = p.formulas || [];
+  let addedReplicable = 0, addedFormula = 0;
+
+  /* 按条切分：换行 / ①②③ / 分号后接数字 */
+  const splitPoints = (txt) => String(txt || '')
+    .split(/\n+|；(?=\s*[①-⑳\d])|(?=[①-⑳])/)
+    .map(x => x.trim())
+    .filter(x => x.length >= 4);
+
+  const pushReplicable = (dim, raw, diff) => {
+    const desc = condensePoint(raw);
+    if(!desc || desc.length < 4) return;
+    const dup = p.replicables.some(r => (r.desc || '').slice(0, 18) === desc.slice(0, 18));
+    if(dup) return;
+    p.replicables.push({
+      id: uid('rep'), dim, desc: desc.slice(0, 80),
+      evidence: (s.author || '') + (s.title ? ' · ' + String(s.title).slice(0, 22) : ''),
+      pf: (normPlatform(s.platform) === 'dy' ? '抖音' : '小红书'),
+      diff: diff || '低',
+      fromSampleId: s.id, createdAt: localDateTimeStr()
+    });
+    addedReplicable++;
+  };
+
+  /* 四维度，每维最多 3 条（图1 的密度：一屏能看完） */
+  splitPoints(s.topicReplicable).slice(0, 3).forEach(d => pushReplicable('选题', d, '低'));
+  splitPoints(s.contentReplicable).slice(0, 3).forEach(d => pushReplicable('内容', d, '低'));
+  splitPoints(s.accountReplicable).slice(0, 3).forEach(d => pushReplicable('运营', d, '中'));
+
+  /* 「标题」维度：AI 输出形如「公式【数字+人群】：炒股9大铁律」，取成一条可复刻点 */
+  const titleLines = splitPoints(s.titleDecon);
+  titleLines.slice(0, 3).forEach(d => {
+    const c = condensePoint(d, 52);
+    if(c && /公式|【/.test(c)) pushReplicable('标题', c, '低');
+  });
+
+  /* 2) 标题公式 → 提炼骨架，写进公式库。
+     注意：AI 返回的第一行通常是段标题「标题公式拆解」，直接拿首行当公式会得到空串。
+     按 ①「」内短句 → ②A+B+C 成分串 → ③冒号后的结构描述 逐级提取。 */
+  if(s.titleDecon){
+    const txt = String(s.titleDecon).replace(/^###\s*/gm, '').replace(/\r/g, '');
+    let core = '';
+    /* ① 「数字+强名词+人群」这种括号短句 */
+    const quoted = txt.match(/[「『]([^」』]{4,40})[」』]/g);
+    if(quoted){
+      for(let i = 0; i < quoted.length; i++){
+        const c = quoted[i].replace(/[「」『』]/g, '').trim();
+        if(/[+＋]/.test(c)){ core = c; break; }
+        if(!core && /数字|人群|痛点|承诺|悬念|权威|结果|对比|提问|金句/.test(c)) core = c;
+      }
+    }
+    /* ② A+B+C 成分串（不少于两个 + 号，且成分是中文词） */
+    if(!core){
+      const plus = txt.match(/(?:数字|人群|痛点|承诺|悬念|权威|结果|对比|提问|金句|清单|时间|身份|反差|情绪)[^\n，。；]{0,8}(?:[+＋][^\n，。；]{2,10}){1,4}/);
+      if(plus) core = plus[0].trim();
+    }
+    /* ③ 冒号后紧跟的「结构」描述，截到第一个句号/换行 */
+    if(!core){
+      const m = txt.match(/[：:]\s*([^\n。；]{6,40})/);
+      if(m) core = m[1].trim();
+    }
+    core = core.replace(/^[\s:：]+/, '').slice(0, 60);
+    if(core && core.length >= 4){
+      const dupF = p.formulas.some(f => (f.formula || '').slice(0, 20) === core.slice(0, 20));
+      if(!dupF){
+        p.formulas.push({
+          id: uid('fm'), type: 'AI 拆解', formula: core,
+          example: (s.title || '').slice(0, 40), source: '拆解 · ' + (s.author || '样本'),
+          fromSampleId: s.id, createdAt: localDateTimeStr()
+        });
+        addedFormula++;
+      }
+    }
+  }
+  return { replicables: addedReplicable, formulas: addedFormula };
+}
+
+/* 自动拆解入口：贴链接保存后自动触发，或点表格里的「🤖 智能拆解 / ↻ 重试拆解」。
+   规则兜底仍然保留，但**必须如实标注**是规则不是 AI。 */
+async function researchAutoDecompose(sid, opts){
   const p = researchGetActiveProject();
-  if(!p) return;
+  if(!p) return { ok:false, error:'没有选中的调研项目' };
   const s = (p.samples||[]).find(x => x.id === sid);
-  if(!s) return;
-  /* 若临时简介存在（B站自动填表抓的），附加到样本给 AI 真实拆解用 */
+  if(!s) return { ok:false, error:'样本不存在' };
+
+  /* 防连点 / 防并发：同一时间只跑一次 */
+  if(s.deconStatus === 'running'){
+    showToast('这条样本正在拆解中，请稍候…','info');
+    return { ok:false, error:'running' };
+  }
+
+  /* 临时简介（抓取脚本回传的正文）并入样本，供 AI 拆解使用 */
   const descTmp = document.getElementById('researchSampleDescTmp');
   if(descTmp && descTmp.value){
     if(!s.desc) s.desc = descTmp.value;
     descTmp.value = '';
   }
-  const done = (how)=>{
-    s.updatedAt = localDateTimeStr();
+
+  researchSetDecon(s, 'running');
+  saveState();
+  renderResearchSamples();
+
+  const res = await researchAiDecompose(s);
+  if(res.ok){
+    researchSetDecon(s, 'ok', { deconMode:'ai', deconProvider: res.provider || '', deconError:'' });
+    const synced = researchSyncDeconDownstream(p, s);
     saveState();
-    renderResearchSamples();
-    showToast(how === 'ai' ? '已用 AI 拆解该样本（基于真实帖子信息）✓' : '已用内置规则自动拆解（启发式，配置 AI Key 可更真实）','success');
-  };
-  const usedAi = await researchAiDecompose(s);
-  if(usedAi){ done('ai'); return; }
-  researchRuleDecompose(s);
-  done('rule');
+    renderResearchDetail();
+    genInitOptions();
+    showToast('AI 拆解完成' + (synced.replicables || synced.formulas
+      ? '，已同步 ' + synced.replicables + ' 条可复刻点 / ' + synced.formulas + ' 条标题公式'
+      : '') + ' ✓', 'success');
+    return { ok:true, mode:'ai', synced };
+  }
+
+  /* AI 失败：先判断"能不能退回规则"，再决定提示什么 —— 绝不虚报。 */
+  const canRule = !!(s.title || s.author || s.likes || s.saves);
+  if(canRule && (opts && opts.allowRule === false ? false : true)){
+    researchRuleDecompose(s);
+    researchSetDecon(s, 'failed', {
+      deconMode:'rule',
+      deconError: res.error || 'AI 拆解失败',
+      deconFailReason: res.reason || ''
+    });
+    /* 注意：规则草稿【不】同步到「可复刻点 / 标题公式」面板。
+       那是整个项目的结论沉淀，只有真拆解（AI 成功）才配写进去，
+       否则报告里会混进一批模板套话。 */
+    saveState();
+    renderResearchDetail();
+    /* 按失败类别说人话：Key 被拒 ≠ 解析失败，用户要做的事完全不同 */
+    const f = researchDeconFailureText(s);
+    showToast('AI 拆解失败（' + f.tag + '）：' + (f.hint || res.error || '未知错误')
+      + '。已生成规则草稿（非 AI），可点「↻ 重试」', 'warn');
+    /* 服务商原话单独再提示一次，不塞进上面那句里，避免被截断看不清 */
+    if(f.raw) console.warn('[拆解失败] 上游原话：' + f.raw);
+    return { ok:false, mode:'rule', error: res.error, failKind: f.kind, synced:{ replicables:0, formulas:0 } };
+  }
+
+  researchSetDecon(s, 'failed', { deconMode:'', deconError: res.error || 'AI 拆解失败', deconFailReason: res.reason || '' });
+  saveState();
+  renderResearchDetail();
+  const f2 = researchDeconFailureText(s);
+  showToast('拆解失败（' + f2.tag + '）：' + (f2.hint || res.error || '未知错误'),'error');
+  if(f2.raw) console.warn('[拆解失败] 上游原话：' + f2.raw);
+  return { ok:false, mode:'', error: res.error, failKind: f2.kind };
 }
-/* 行内编辑：直接点表格里「未拆解」打开简易编辑 */
-function researchOpenSampleDecon(sid){
+/* 拆解编辑：点表格里「AI 已拆解 / 未拆解 / 拆解失败」都走这里。
+   v2.6.6：原来串三个 window.prompt() —— 在 Electron 渲染进程里
+   prompt() 直接抛 `Uncaught Error: prompt() is not supported.`，
+   整条链路断在第一次点击上（用户看到的就是"点了没反应 + 顶栏一片红"）。
+   现在改成一次填完的表单弹窗，且**不改变拆解状态语义**：
+     · 手工保存 → deconStatus='ok'、deconMode='manual'
+     · 规则草稿（deconMode='rule'）被手工改写后，才算真正拆解完成
+   这样「拆解失败 · 仅规则草稿」不会因为有人点了一下就变成「AI 已拆解」。 */
+async function researchOpenSampleDecon(sid){
   const p = researchGetActiveProject();
   if(!p) return;
   const s = (p.samples||[]).find(x => x.id === sid);
   if(!s) return;
-  const titleDecon = prompt('标题公式拆解（如：数字+强名词+人群）', s.titleDecon || '');
-  if(titleDecon === null) return;
-  const contentReplicable = prompt('内容可复刻点（如：数字清单体，每条一句话讲透）', s.contentReplicable || '');
-  if(contentReplicable === null) return;
-  const accountReplicable = prompt('账号运营可复刻点（如：0关注，纯内容号）', s.accountReplicable || '');
-  if(accountReplicable === null) return;
-  s.titleDecon = titleDecon.trim();
-  s.contentReplicable = contentReplicable.trim();
-  s.accountReplicable = accountReplicable.trim();
-  s.updatedAt = localDateTimeStr();
+  const cur = researchDeconMeta(s);
+  const res = await platformPrompt({
+    title: '拆解这条样本',
+    desc: '当前状态：' + cur.text
+      + (s.deconError ? '（失败原因：' + s.deconError + '）' : '')
+      + '。手工填写后状态会变为「手动已拆解」，不会再标成 AI 拆解。',
+    fields: [
+      { key:'titleDecon', label:'标题公式拆解', multiline:true, rows:3,
+        value:s.titleDecon || '', placeholder:'如：数字+强名词+人群' },
+      { key:'contentReplicable', label:'内容可复刻点', multiline:true, rows:3,
+        value:s.contentReplicable || '', placeholder:'如：数字清单体，每条一句话讲透' },
+      { key:'accountReplicable', label:'账号运营可复刻点', multiline:true, rows:3,
+        value:s.accountReplicable || '', placeholder:'如：0关注，纯内容号' }
+    ],
+    okText: '保存'
+  });
+  if(res === null) return;
+  s.titleDecon = String(res.titleDecon || '').trim();
+  s.contentReplicable = String(res.contentReplicable || '').trim();
+  s.accountReplicable = String(res.accountReplicable || '').trim();
+  const filled = !!(s.titleDecon || s.contentReplicable || s.accountReplicable);
+  if(filled){
+    researchSetDecon(s, 'ok', { deconMode: 'manual', deconError: '' });
+  } else {
+    researchSetDecon(s, 'none', { deconMode: '', deconError: '' });
+  }
   saveState();
-  renderResearchSamples();
-  showToast('拆解已保存','success');
+  renderResearchDetail();
+  showToast(filled ? '拆解已保存（手动）' : '三个字段都为空，已重置为「未拆解」', filled ? 'success' : 'warn');
 }
 
 /* ---------- 页面渲染 ---------- */
@@ -9016,6 +10212,69 @@ function researchSelectProject(id){
   renderResearchProjectList();
   renderResearchDetail();
 }
+/* 工作台里的 AI 状态行：口径与拆解、内容生成器完全一致（都读 AI_KEY_STATUS / AI_SETTINGS） */
+function researchRenderAiLine(){
+  const el = document.getElementById('researchAiLine');
+  if(!el) return;
+  const route = researchAiRoute();
+  const name = route.provider === 'deepseek' ? 'DeepSeek' : '豆包';
+  const parts = [];
+  if(route.sessionKey){
+    parts.push('<span class="chip chip-warn">' + esc(name) + '：仅本次会话（未落盘）</span>');
+  } else if(route.savedKey){
+    parts.push('<span class="chip chip-success">' + esc(name) + ' Key 已加密保存到本机</span>');
+  } else {
+    parts.push('<span class="chip chip-danger">未检测到 ' + esc(name) + ' API Key · 拆解只能走规则兜底</span>');
+    parts.push('<button class="btn btn-sm btn-ghost" style="padding:1px 6px;font-size:11px" onclick="openAISettings()">去配置</button>');
+  }
+  parts.push('<span style="color:var(--text-dim)">·</span>');
+  parts.push('<span>模型 ' + esc(route.model || '（未填）') + '</span>');
+  parts.push('<span style="color:var(--text-dim)">·</span>');
+  parts.push('<button class="btn btn-sm btn-ghost" style="padding:1px 6px;font-size:11px" onclick="researchRefreshAiThenRender()">重新检测</button>');
+  el.innerHTML = '<span style="color:var(--text-muted)">拆解引擎：</span>' + parts.join(' ');
+}
+
+async function researchRefreshAiThenRender(){
+  await fetchAiKeyStatus();
+  renderAiKeyState();
+  researchRenderAiLine();
+  const route = researchAiRoute();
+  showToast(route.hasKey ? '已检测到 API Key，拆解会走 AI' : '仍未检测到 API Key，拆解会走内置规则', route.hasKey ? 'success' : 'warn');
+}
+
+/* 批量拆解：把「未拆解 / 拆解失败 / 规则兜底」的样本依次送 AI。
+   逐条串行（避免并发打爆额度与限流），每条都有独立状态，失败不影响后面的。 */
+async function researchBatchDecompose(){
+  const p = researchGetActiveProject();
+  if(!p){ showToast('请先选择调研项目','warn'); return; }
+  const route = researchAiRoute();
+  if(!route.hasKey){
+    await fetchAiKeyStatus();
+    researchRenderAiLine();
+    if(!researchAiRoute().hasKey){
+      showToast('没有检测到 API Key：批量拆解会全部退化成规则兜底。请先到「AI 助手 → 设置 API Key」配置','warn');
+      return;
+    }
+  }
+  const todo = (p.samples||[]).filter(s => {
+    const m = researchDeconMeta(s);
+    return m.key === 'none' || m.key === 'failed' || m.key === 'legacy';
+  });
+  if(!todo.length){ showToast('所有样本都已拆解，无需重复','info'); return; }
+  if(!confirm('将对 ' + todo.length + ' 条样本依次执行 AI 拆解，可能耗时较长（每条最长 60 秒）。继续？')) return;
+
+  let ok = 0, fail = 0;
+  const bar = document.getElementById('researchAiLine');
+  for(let i = 0; i < todo.length; i++){
+    if(bar) bar.innerHTML = '<span style="color:var(--text-muted)">批量拆解中… ' + (i+1) + '/' + todo.length + '（成功 ' + ok + '，失败 ' + fail + '）</span>';
+    const r = await researchAutoDecompose(todo[i].id);
+    if(r && r.ok) ok++; else fail++;
+    await new Promise(res => setTimeout(res, 300));
+  }
+  researchRenderAiLine();
+  showToast('批量拆解完成：成功 ' + ok + ' 条，失败 ' + fail + ' 条' + (fail ? '（失败的样本可单独点「↻ 重试」）' : ''), fail ? 'warn' : 'success');
+}
+
 function renderResearchDetail(){
   const p = researchGetActiveProject();
   const detail = document.getElementById('researchProjectDetail');
@@ -9045,6 +10304,9 @@ function renderResearchDetail(){
     ];
     clEl.innerHTML = parts.join(' <span style="color:var(--text-dim)">·</span> ');
   }
+  /* AI Key 状态行：拆解/生成都靠它。真实反映本机密钥库 + 本页会话 Key，
+     避免用户看到「AI 助手那边配过了」却在这里被提示"未配置"的错觉。 */
+  researchRenderAiLine();
   /* KPI */
   const c = researchCounts(p);
   const target = ((p.target||{}).total != null ? p.target.total : 10);
@@ -9086,7 +10348,7 @@ function renderResearchSamplesInto(p, c, filterVal){
     const sm = researchStatusMeta(s.status);
     const pm = platMeta(normPlatform(s.platform));
     const urlHref = safeUrl(s.url);
-    const deconDone = !!(s.titleDecon || s.contentReplicable || s.accountReplicable);
+    /* v2.6.3: decon state now comes from researchDeconMeta(s), not from non-empty fields */
     return `
     <tr>
       <td style="max-width:280px">
@@ -9101,9 +10363,25 @@ function renderResearchSamplesInto(p, c, filterVal){
       <td class="cell-mono">${esc(s.saves || '—')}</td>
       <td class="cell-mono" style="font-size:11px;color:var(--text-muted)">${esc(s.pubDate || '—')}</td>
       <td><span class="chip ${sm.chip}" title="${esc(s.reason||'')}">${sm.text}</span></td>
-      <td>${deconDone
-        ? '<span class="chip chip-success" style="cursor:pointer" onclick="researchOpenSampleDecon(\'' + esc(s.id) + '\')">已拆解 ✓</span>'
-        : '<span class="chip chip-warn" style="cursor:pointer" onclick="researchOpenSampleDecon(\'' + esc(s.id) + '\')">未拆解</span>'}
+      <td>${(function(){
+        const dm = researchDeconMeta(s);
+        const failInfo = (researchDeconMeta(s).key === 'failed') ? researchDeconFailureText(s) : null;
+        const tip = esc(failInfo
+          ? ('失败类别：' + failInfo.tag + '\n建议：' + failInfo.hint + '\n上游原话：' + (failInfo.raw || '—'))
+          : (s.deconError || (s.deconMode === 'rule' ? '这是内置规则生成的草稿，不是 AI 拆解' : '')));
+        const label = esc(dm.text) + (dm.key === 'failed' && s.deconError ? ' ⚠' : '');
+        let html = '<span class="chip ' + dm.chip + '" style="cursor:pointer" title="' + tip + '" '
+                 + 'onclick="researchOpenSampleDecon(\'' + esc(s.id) + '\')">' + label + '</span>';
+        if(dm.key === 'failed'){
+          html += ' <button class="btn btn-sm btn-ghost" style="padding:0 4px;font-size:11px" '
+                + 'title="' + tip + '" onclick="researchAutoDecompose(\'' + esc(s.id) + '\')">↻ 重试</button>';
+        }
+        if(dm.key === 'ok' && s.deconMode === 'rule'){
+          html += ' <button class="btn btn-sm btn-ghost" style="padding:0 4px;font-size:11px" '
+                + 'title="用 AI 重新拆一次" onclick="researchAutoDecompose(\'' + esc(s.id) + '\')">↻</button>';
+        }
+        return html;
+      })()}
       </td>
       <td style="white-space:nowrap">
         <button class="btn btn-sm btn-ghost" onclick="openAddSampleModal('${esc(s.id)}')">编辑</button>
@@ -9121,27 +10399,47 @@ function renderResearchAccounts(p){
     box.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);font-size:12px">还没有账号拆解，点「+ 添加账号拆解」记录第一个低粉账号的打法</div>';
     return;
   }
-  box.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px">
+  box.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px">
     ${list.map(a=>{
       const pm = platMeta(normPlatform(a.platform));
+      const dm = researchAcctMeta(a);
+      const mySamples = researchAccountSamples(p, a);
+      const tip = esc(a.deconError || '');
       return `
       <div class="card" style="border:1px solid var(--border);border-radius:var(--radius);padding:14px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <div style="display:flex;align-items:center;gap:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap">
             <span class="chip ${pm.chip}">${esc(pm.tag)}</span>
             <span style="font-size:13px;font-weight:700">${esc(a.name)}</span>
             ${a.followers ? '<span style="font-size:11px;color:var(--text-muted)">' + esc(a.followers) + ' 粉</span>' : ''}
+            <span class="chip ${dm.chip}" title="${tip}">${esc(dm.text)}${dm.key==='failed' && a.deconError ? ' ⚠' : ''}</span>
           </div>
-          <span>
+          <span style="flex-shrink:0">
+            ${a.url ? '<a href="' + safeUrl(a.url) + '" target="_blank" rel="noopener" class="icon-btn" title="打开主页" style="text-decoration:none">↗</a>' : ''}
             <button class="icon-btn" title="编辑" onclick="researchOpenAccountBreakdown('${esc(a.id)}')">✎</button>
             <button class="icon-btn" title="删除" style="color:var(--danger)" onclick="deleteResearchAccount('${esc(a.id)}')">🗑</button>
           </span>
         </div>
-        ${a.position ? '<div style="font-size:12px;color:var(--text-primary);margin-bottom:6px">🎯 ' + esc(a.position) + '</div>' : ''}
-        ${a.strategy ? '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px">策略：' + esc(a.strategy) + '</div>' : ''}
-        ${a.titlePattern ? '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px">标题：' + esc(a.titlePattern) + '</div>' : ''}
-        ${a.cadence ? '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px">节奏：' + esc(a.cadence) + '</div>' : ''}
+        ${(function(){
+          /* v2.6.4：原来这里有个 `a.sampleCount` 分支，但由样本生成的账号必然能在
+             样本台账里匹配到帖子，那个分支永远进不去（实测确认是死代码）。
+             合并成一句，信息更全：有帖子就报实时条数，帖子被删了就说明"登记过但没有"。 */
+          if(mySamples.length) return '<div style="font-size:11px;color:var(--text-muted);margin-bottom:6px">样本台账里关联到 ' + mySamples.length + ' 篇帖子</div>';
+          if(a.sampleCount) return '<div style="font-size:11px;color:var(--text-muted);margin-bottom:6px">由样本登记过（曾关联 ' + a.sampleCount + ' 篇，现已不在台账中）</div>';
+          return '<div style="font-size:11px;color:var(--text-muted);margin-bottom:6px">样本台账里还没有这个账号的帖子（拆解只能基于账号信息推断）</div>';
+        })()}
+        ${a.position ? '<div style="font-size:12px;color:var(--text-primary);margin-bottom:6px;white-space:pre-wrap">🎯 ' + esc(a.position) + '</div>' : ''}
+        ${a.strategy ? '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px;white-space:pre-wrap">策略：' + esc(a.strategy) + '</div>' : ''}
+        ${a.titlePattern ? '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px;white-space:pre-wrap">标题模板：' + esc(a.titlePattern) + '</div>' : ''}
+        ${a.cadence ? '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;white-space:pre-wrap">节奏：' + esc(a.cadence) + '</div>' : ''}
         ${a.replicable ? '<div style="font-size:11px;color:var(--text-muted);border-top:1px dashed var(--border);padding-top:6px;white-space:pre-wrap">' + esc(a.replicable) + '</div>' : ''}
+        ${a.deconError && dm.key === 'failed' ? '<div style="font-size:11px;color:var(--danger);border-top:1px dashed var(--border);padding-top:6px;margin-top:6px;white-space:pre-wrap">失败原因：' + esc(a.deconError) + '</div>' : ''}
+        <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn btn-sm btn-primary" onclick="researchAccountDecompose('${esc(a.id)}')" ${a.deconStatus==='running' ? 'disabled' : ''}>
+            ${dm.key === 'failed' ? '↻ 重试拆解' : (dm.key === 'ok' ? '🤖 重新拆解' : '🤖 AI 拆解')}
+          </button>
+          <button class="btn btn-sm btn-ghost" onclick="researchOpenAccountBreakdown('${esc(a.id)}')">编辑</button>
+        </div>
       </div>`;
     }).join('')}
   </div>`;
@@ -9266,6 +10564,11 @@ function genTitle(){
   const topic = (document.getElementById('genTopic').value || '').trim();
   const aud = (document.getElementById('genAudience').value || '').trim();
   const num = (document.getElementById('genNumber').value || '').trim();
+  /* v2.6.4：没有主题就没有内容。以前这里兜底编一句
+     「求求小白们了，这件事真的别乱买…」，
+     导致空表单时预览里出现一篇不存在的笔记（用户以为平台内置了假数据）。
+     现在明确返回空串，由 genRender() 渲染真正的空状态。 */
+  if(!topic) return '';
   const fIdx = document.getElementById('genFormula').value;
   const core = genCoreTopic(topic);
   const audText = aud || '小白';
@@ -9355,6 +10658,10 @@ function genBody(){
   const aud = (document.getElementById('genAudience').value || '').trim();
   const num = (document.getElementById('genNumber').value || '').trim();
   const src = (document.getElementById('genSource').value || '').trim();
+  /* v2.6.4：主题为空时不再预生成「先说结论/第1个亮点…」这套模板。
+     理由同 genTitle()：空表单必须是真的空，否则预览里那篇「笔记」
+     会让人误以为平台已经生成好了内容。 */
+  if(!topic) return '';
   const rIdx = document.getElementById('genReplicable').value;
   const p = genCurrentProject();
   const reps = (p && p.replicables) || [];
@@ -9395,21 +10702,75 @@ function genRender(){
   const host = document.getElementById('genPreviewPhone');
   if(!host) return;
   const topic = (document.getElementById('genTopic').value || '').trim();
-  const title = genTitle();
-  const body = genBody();
   const tag = document.getElementById('genPreviewTag');
   if(tag){
     tag.textContent = genPlatform === 'dy' ? '抖音' : '小红书';
     tag.className = 'chip ' + (genPlatform === 'dy' ? 'chip-dy' : 'chip-xhs');
   }
   const isDy = genPlatform === 'dy';
+
+  /* ===== v2.6.4 空状态 =====
+     主题为空 = 还没有任何内容可预览。这里直接渲染的空壳（只有手机外框 +
+     平台骨架 + 一句"还没开始"），不编标题、不编正文、不编作者。
+     以前这里会渲染 genTitle()/genBody() 的兜底模板，于是空表单也显示一篇
+     「求求小白们了…／种草的林／1 小时前」的假笔记，和底部那句
+     「在左侧输入主题后，这里实时变化」自相矛盾。 */
+  if(!topic){
+    const ghost = isDy
+      ? `<div class="gen-dy-main"><div class="gen-dy-cover" style="background:#14141b"></div>
+           <div class="gen-dy-side">
+             <span><b>❤️</b>—</span><span><b>💬</b>—</span><span><b>⭐</b>—</span>
+             <span><b>↗️</b>分享</span>
+           </div></div>
+         <div class="gen-dy-foot">
+           <div class="gen-dy-author"><span class="nm" style="color:#5a5a6b">（作者）</span></div>
+           <div class="gen-dy-caption" style="color:#5a5a6b">这里会显示生成的正文…</div>
+         </div>`
+      : `<div class="gen-xhs-nav"><span>‹</span><b>RED</b><span class="grow"></span><span class="ic">✕</span></div>
+         <div class="gen-xhs-card">
+           <div class="gen-xhs-author">
+             <div class="gen-avatar" style="background:#e8e8ec;color:#b0b0bb">?</div>
+             <div><div class="nm" style="color:#b0b0bb">（作者）</div>
+                  <div class="tm">等待生成</div></div>
+           </div>
+           <div class="gen-xhs-cover" style="background:#f5f5f7">
+             <div class="cover-title" style="color:#b8b8c2;text-shadow:none;font-size:14px;font-weight:600">标题会出现在这里</div>
+           </div>
+           <div class="gen-xhs-body">
+             <pre class="bx-text" style="color:#b8b8c2">正文会出现在这里…</pre>
+           </div>
+         </div>
+         <div class="gen-xhs-foot">
+           <span style="color:#c8c8d0">❤️ —</span><span style="color:#c8c8d0">💬 —</span><span style="color:#c8c8d0">⭐ —</span>
+         </div>`;
+    host.innerHTML = `
+      <div class="gen-ph ${isDy ? 'gen-ph-dy' : 'gen-ph-xhs'}">
+        <div class="gen-st-bar ${isDy ? 'gen-st-dy' : 'gen-st-xhs'}">
+          <span>${isDy ? '抖音' : '9:41'}</span>
+          <span style="letter-spacing:1px">${isDy ? '关注 | 推荐' : '📶 🔋'}</span>
+        </div>
+        ${ghost}
+        <div style="padding:14px 16px;font-size:11px;color:#9a9aa6;background:${isDy ? '#14141b' : '#fafafa'};text-align:center;line-height:1.7">
+          还没有内容 —— 在左侧填写「主题 / 卖点」后，这里实时生成预览
+        </div>
+      </div>`;
+    return;
+  }
+
+  const title = genTitle();
+  const body = genBody();
   const aud = (document.getElementById('genAudience').value || '').trim() || '小白';
   const coreTag = genCoreTopic(topic).replace(/\s/g,'') || '种草';
+  /* 作者名取当前登录账号（没有就用「本机账号」），不再硬编码「种草的林」；
+     互动数字也不再是编造的固定值，改为「—」+ 一行说明，
+     避免有人把预览里的数字当成真实数据。 */
+  const accName = (typeof currentAccount !== 'undefined' && currentAccount && currentAccount.name) ? currentAccount.name : '';
+  const authorName = accName || '本机账号';
   const meta = {
-    xhs: { tag:'发现', author:'种草的林', time:'1 小时前', likes: topic ? (128 + (title.length%73)*7) : '—', comments: topic ? (6 + (body.length%29)*3) : '—', saves: topic ? (90 + (title.length%41)*5) : '—' },
-    dy:  { author:'@种草的林', time:'1 小时前', likes:'1.2w', comments:'386', saves:'2.1k' }
+    xhs: { tag:'发现', author: authorName, time:'刚刚',
+           likes:'—', comments:'—', saves:'—' },
+    dy:  { author:'@' + authorName, time:'刚刚', likes:'—', comments:'—', saves:'—' }
   }[genPlatform] || {};
-  const emptyHint = topic ? '' : '<div style="padding:10px 16px;font-size:11px;color:#9a9aa6;background:#fafafa;text-align:center">在左侧输入主题后，这里实时变化 ✍️</div>';
 
   host.innerHTML = `
     <div class="gen-ph ${isDy ? 'gen-ph-dy' : 'gen-ph-xhs'}">
@@ -9476,7 +10837,9 @@ function genRender(){
         <span>⭐ ${meta.saves}</span>
         <span style="margin-left:auto;color:#999">↗️ 分享</span>
       </div>`}
-      ${emptyHint}
+      <div style="padding:8px 16px;font-size:10px;color:#9a9aa6;background:${isDy ? '#14141b' : '#fafafa'};text-align:center;line-height:1.6">
+        预览随左侧输入实时刷新 · 互动数字与作者为占位，不代表真实数据
+      </div>
     </div>`;
 }
 function audTag(){
@@ -9521,8 +10884,10 @@ async function genAiFull(){
   const model = (document.getElementById('aiModel') || {}).value.trim() || (provider === 'deepseek' ? 'deepseek-chat' : '');
   const sessionKey = provider === 'deepseek' ? AI_SETTINGS.dsKey : AI_SETTINGS.dbKey;
   if(!sessionKey){
+    /* 与拆解同一口径：先按需刷新一次密钥状态，避免页面加载时的旧值造成误报 */
+    if(!(provider === 'deepseek' ? AI_KEY_STATUS.deepseek : AI_KEY_STATUS.doubao)) await fetchAiKeyStatus();
     const saved = provider === 'deepseek' ? AI_KEY_STATUS.deepseek : AI_KEY_STATUS.doubao;
-    if(!saved){ showToast('请先在右上角「设置 API Key」配置后再用 AI 生成','warn'); return; }
+    if(!saved){ showToast('还没检测到 ' + (provider === 'deepseek' ? 'DeepSeek' : '豆包') + ' 的 API Key：请到左侧「AI 助手 → 设置 API Key」填一次（会 DPAPI 加密保存在本机）','warn'); return; }
   }
 
   const btn = document.querySelector('#genPanelTop button[onclick="genAiFull()"]');
@@ -9637,6 +11002,10 @@ function researchBuildExport(project){
     发布日期: s.pubDate || '—',
     类型: s.type || '',
     判定: researchStatusMeta(s.status).text,
+    拆解状态: researchDeconMeta(s).text,
+    拆解失败类别: (researchDeconMeta(s).key === 'failed') ? researchDeconFailureText(s).tag : '',
+    拆解失败原因: (researchDeconMeta(s).key === 'failed') ? (s.deconError || '') : '',
+    选题可复刻点: s.topicReplicable || '',
     标题公式拆解: s.titleDecon || '',
     内容可复刻点: s.contentReplicable || '',
     账号运营可复刻点: s.accountReplicable || '',
@@ -9644,8 +11013,11 @@ function researchBuildExport(project){
   }));
   const accountRows = (project.accounts||[]).map(a=>({
     账号: a.name||'', 平台: platformLabel(normPlatform(a.platform||'')), 粉丝数: a.followers||'',
+    拆解状态: researchAcctMeta(a).text,
+    失败原因: a.deconError||'',
     账号定位: a.position||'', 内容策略: a.strategy||'', 标题模板: a.titlePattern||'',
-    更新节奏: a.cadence||'', 可复刻运营点: a.replicable||''
+    更新节奏: a.cadence||'', 可复刻运营点: a.replicable||'',
+    主页: a.url||''
   }));
   const replicableRows = (project.replicables||[]).map(r=>({
     维度: r.dim||'', 可复刻做法: r.desc||'', 证据样本: r.evidence||'',
@@ -9745,7 +11117,10 @@ function researchExportMarkdown(){
   if(d.accounts.length){
     md.push('', '## 账号拆解', '');
     d.accounts.forEach(a=>{
-      md.push('### ' + a.账号 + '（' + a.平台 + ' · ' + a.粉丝数 + ' 粉）');
+      md.push('### ' + a.账号 + '（' + a.平台 + ' · ' + (a.粉丝数 || '—') + ' 粉）');
+      md.push('- 拆解状态：' + (a.拆解状态 || '—'));
+      if(a.失败原因) md.push('- 失败原因：' + a.失败原因);
+      if(a.主页) md.push('- 主页：' + a.主页);
       if(a.账号定位) md.push('- 定位：' + a.账号定位);
       if(a.内容策略) md.push('- 策略：' + a.内容策略);
       if(a.标题模板) md.push('- 标题模板：' + a.标题模板);
@@ -10106,52 +11481,114 @@ async function searchHotTopics(){
 }
 
 function renderSearchResults(items, q, sort){
+  /* v2.6.5：搜索结果不再单独画一套 DOM。
+     以前它硬编码灰色 badge、且不受平台筛选影响 ——
+     同一份数据在「列表」和「搜索」两个位置长得不一样，筛选也管不到它。
+     现在只把结果挂到 HOT_SEARCH，交给 renderHotTopics 统一渲染。 */
+  HOT_SEARCH = (items || []).map(function(t){
+    const o = Object.assign({}, t);
+    if(!o._srcKey) o._srcKey = hotSrcKey(o);
+    if(!o.platform) o.platform = hotPlatformKey(o);
+    return o;
+  });
+  renderHotTopics();
   const grid = document.getElementById('hotTopicsGrid');
-  if(!grid) return;
-  grid.innerHTML = items.map(t => {
-    const link = safeUrl(t.url);
-    const src = t.source || '搜索';
-    const timeStr = t.publishedAt ? t.publishedAt.slice(11,16) : '';
-    const heatBadge = (sort === 'hot' && t.heat != null)
-      ? '<span class="chip chip-warn" style="font-size:10px">热度 ' + Number(t.heat).toFixed(0) + '</span>'
-      : '';
-    return `<div class="hot-card">
-      <div class="hot-title">${esc(t.title || '无标题')}</div>
-      ${t.summary ? `<div class="hot-summary">${esc(t.summary)}</div>` : ''}
-      <div class="hot-meta">
-        <span class="hot-source" style="background:var(--bg-hover);color:var(--text-secondary)">${esc(src)}</span>
-        ${timeStr ? `<span>· ${esc(timeStr)}</span>` : ''}
-        ${heatBadge}
-      </div>
-      <div class="hot-actions">
-        ${link ? `<a href="${link}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-ghost" style="text-decoration:none">查看原文</a>` : ''}
-      </div>
-    </div>`;
+  if(grid && HOT_VIEW.length === 0){
+    /* renderHotTopics 已画了「该平台暂无数据」，这里只补一句搜索语境 */
+  }
+}
+
+/* 渲染平台筛选按钮 + 当前筛选状态。
+   诚实原则：
+     · 没数据的平台按钮置灰并标 0，点了也不会伪造内容
+     · 选了某个平台但一条都没有 → 明确写「该平台暂无数据」，不拿别的平台凑数 */
+function renderHotPlatformFilter(){
+  const box = document.getElementById('hotPlatformFilter');
+  const status = document.getElementById('hotFilterStatus');
+  if(!box) return;
+  const counts = hotPlatformCounts();
+  const total = counts.__all || 0;
+  const isSearch = Array.isArray(HOT_SEARCH);
+
+  /* 按钮：全部 + 有键的平台（按固定顺序，避免每次刷新顺序乱跳） */
+  const keys = [''].concat(HOT_PLATFORM_ORDER.filter(function(k){ return (counts[k] || 0) > 0; }));
+  box.innerHTML = keys.map(function(k){
+    const n = k ? (counts[k] || 0) : total;
+    const active = (HOT_FILTER === k);
+    const label = k ? (HOT_PLATFORM_META[k].icon + ' ' + HOT_PLATFORM_META[k].zh) : '全部';
+    return '<button class="hot-pf-btn' + (active ? ' active' : '') + '" '
+      + 'onclick="setHotFilter(\'' + k + '\')" '
+      + (n === 0 && !active ? 'disabled ' : '')
+      + 'title="只看' + (k ? esc(HOT_PLATFORM_META[k].zh) : '全部平台') + '的热点（' + n + ' 条）">'
+      + label + '<span class="pf-n">' + n + '</span></button>';
   }).join('');
+
+  if(!status) return;
+  if(total === 0 && !isSearch){
+    status.innerHTML = '';
+    return;
+  }
+  const shown = HOT_VIEW.length;
+  const curZh = HOT_FILTER ? HOT_PLATFORM_META[HOT_FILTER].zh : '全部平台';
+  const scope = isSearch ? '搜索结果' : '已抓取热点';
+  /* 搜索视图下额外标注：避免用户以为筛选作用于"全部已抓取" */
+  let s = '当前：<b>' + esc(curZh) + '</b> · ' + scope + '共 <b>' + total + '</b> 条';
+  if(HOT_FILTER) s += ' · 该平台 <b>' + shown + '</b> 条';
+  if(shown !== total) s += ' · <a href="javascript:void(0)" onclick="setHotFilter(\'\')" style="color:var(--info)">查看全部</a>';
+  status.innerHTML = s;
 }
 
 function renderHotTopics(){
   const grid = document.getElementById('hotTopicsGrid');
   if(!grid) return;
-  if(HOT_TOPICS.length === 0){
-    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:40px"><p>暂无热点数据</p></div>';
+
+  /* 先算可见集合，再渲染 —— 顺序不能反，渲染和按钮下标都依赖 HOT_VIEW */
+  HOT_VIEW = hotFilteredList();
+  renderHotPlatformFilter();
+
+  if(hotSourceList().length === 0){
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:40px">'
+      + '<p>暂无热点数据</p>'
+      + '<p style="font-size:12px;margin-top:8px">点击上方来源按钮抓取，或输入关键词搜索</p></div>';
     return;
   }
-  grid.innerHTML = HOT_TOPICS.map((t, idx) => {
-    const srcKey = hotSrcKey(t);
-    const srcClass = (srcKey === 'bili') ? 'bili' : (t.source || 'custom').replace(/[^\w]/g, '').toLowerCase();
+
+  /* 有数据但被筛空：诚实空状态，绝不用其他平台的条目填充 */
+  if(HOT_VIEW.length === 0){
+    const zh = HOT_PLATFORM_META[HOT_FILTER] ? HOT_PLATFORM_META[HOT_FILTER].zh : HOT_FILTER;
+    const others = hotPlatformCounts();
+    const avail = HOT_PLATFORM_ORDER
+      .filter(function(k){ return k !== HOT_FILTER && (others[k] || 0) > 0; })
+      .map(function(k){ return HOT_PLATFORM_META[k].zh + ' ' + others[k] + ' 条'; });
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:40px">'
+      + '<p style="font-size:14px;font-weight:600;color:var(--text-secondary)">该平台暂无数据</p>'
+      + '<p style="margin-top:8px;font-size:12px">你筛选的是「' + esc(zh) + '」，当前' + (Array.isArray(HOT_SEARCH) ? '搜索结果' : '已抓取列表') + '里没有它的条目。</p>'
+      + (avail.length ? '<p style="margin-top:6px;font-size:11px;color:var(--text-dim)">其他平台有：' + esc(avail.join(' · ')) + '</p>' : '')
+      + '<p style="margin-top:12px"><button class="btn btn-sm" onclick="setHotFilter(\'\')">查看全部平台</button></p></div>';
+    return;
+  }
+
+  grid.innerHTML = HOT_VIEW.map(function(t, idx){
+    const plat = hotPlatformMeta(t);
     const link = safeUrl(t.url);
+    /* 搜索视图额外显示热度/发布时间 */
+    const timeStr = t.publishedAt ? String(t.publishedAt).slice(11, 16) : (t.time || '');
+    const heatBadge = (typeof t.heat === 'number' && t.heat > 0)
+      ? '<span class="chip chip-warn" style="font-size:10px">热度 ' + Number(t.heat).toFixed(0) + '</span>' : '';
+    const canImport = !Array.isArray(HOT_SEARCH);
     return `<div class="hot-card">
       <div class="hot-title">${esc(t.title || '无标题')}</div>
       ${t.summary ? `<div class="hot-summary">${esc(t.summary)}</div>` : ''}
       <div class="hot-meta">
-        <span class="hot-source ${srcClass}">${esc(t.source || '自定义')}</span>
-        ${t.time ? `<span>· ${esc(t.time)}</span>` : ''}
+        ${hotPlatformBadgeHtml(t)}
+        <span style="color:var(--text-dim)">来自 ${esc(t.source || plat.zh)}</span>
+        ${timeStr ? `<span>· ${esc(timeStr)}</span>` : ''}
+        ${heatBadge}
       </div>
       <div class="hot-actions">
         ${link ? `<a href="${link}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-ghost" style="text-decoration:none">查看原文</a>` : ''}
-        <button class="btn btn-sm btn-primary" onclick="importHotTopic(${idx})">导入内容库</button>
-        <button class="btn btn-sm btn-ghost" onclick="removeHotTopic(${idx})">删除</button>
+        ${canImport ? `<button class="btn btn-sm btn-primary" onclick="importHotTopic(${idx})">导入内容库</button>
+        <button class="btn btn-sm btn-ghost" onclick="removeHotTopic(${idx})">删除</button>` : ''}
       </div>
     </div>`;
   }).join('');
@@ -10213,7 +11650,10 @@ function purgeStaleHotTopics(){
    平台硬编码 'XHS'，账号强行挂到 ACCOUNTS[0] —— 于是三条不同来源的热点
    全变成「第一个账号的小红书笔记」，账号归属与平台统计一起被污染。 */
 function importHotTopic(idx){
-  const t = HOT_TOPICS[idx];
+  /* v2.6.5：idx 是 HOT_VIEW 的下标（筛选后的视图），不是 HOT_TOPICS 的。
+     直接拿 HOT_TOPICS[idx] 在筛选状态下会导入错条目 —— 这是引入筛选时
+     最容易踩的坑，所以这里显式走视图。 */
+  const t = HOT_VIEW[idx];
   if(!t) return;
   const owner = currentAccount ? ACCOUNTS.find(a => String(a.id) === String(currentAccount)) : null;
   if(!owner){
@@ -10247,10 +11687,19 @@ function hotTopicKey(t){
 }
 
 function removeHotTopic(idx){
-  HOT_TOPICS.splice(idx, 1);
+  /* 同 importHotTopic：按视图取对象，再用 hotTopicKey 回查真实下标。
+     否则筛选状态下删掉的是别的条目（数据事故，且用户以为删对了）。 */
+  const t = HOT_VIEW[idx];
+  if(!t) return;
+  const key = hotTopicKey(t);
+  const real = HOT_TOPICS.findIndex(function(x){ return hotTopicKey(x) === key; });
+  if(real < 0){ renderHotTopics(); return; }
+  const title = t.title || '';
+  HOT_TOPICS.splice(real, 1);
   renderHotTopics();
   updateHotFreshness();
   saveState();
+  showToast('已删除「' + String(title).slice(0, 20) + '」', 'info');
 }
 
 let toastTimer;
@@ -13124,19 +14573,34 @@ document.querySelectorAll('.time-btn').forEach(b=>{
     b.classList.add('active');
     const range = b.dataset.range;
     if(range==='custom'){
-      /* 弹出自定义日期范围输入 */
-      const from = prompt('请输入开始日期（YYYY-MM-DD）', customRange.from || getTimeReferenceDate());
-      if(from === null){ setTimeRangeActive(prevRange); return; }
-      const to = prompt('请输入结束日期（YYYY-MM-DD）', customRange.to || getTimeReferenceDate());
-      if(to === null){ setTimeRangeActive(prevRange); return; }
-      if(!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)){
-        showToast('日期格式不正确，请使用 YYYY-MM-DD','error');
-        setTimeRangeActive(prevRange);
-        return;
-      }
-      currentTimeRange = 'custom';
-      customRange = {from, to};
-      showToast(`时间范围：${from} ~ ${to}`,'success');
+      /* v2.6.6：原来是两次 window.prompt()，在 Electron 里直接抛错。
+         改成同一次弹窗里填两个日期（type=date，浏览器自带校验）。 */
+      setTimeRangeActive(prevRange);   /* 先回退高亮，等用户确认后再切 */
+      platformPrompt({
+        title: '自定义时间范围',
+        fields: [
+          { key:'from', label:'开始日期', type:'date', value: customRange.from || getTimeReferenceDate() },
+          { key:'to',   label:'结束日期', type:'date', value: customRange.to || getTimeReferenceDate() }
+        ],
+        okText: '应用'
+      }).then(function(res){
+        if(res === null) return;
+        const from = String(res.from || '').trim();
+        const to = String(res.to || '').trim();
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)){
+          showToast('日期格式不正确，请使用 YYYY-MM-DD','error');
+          return;
+        }
+        if(from > to){
+          showToast('开始日期不能晚于结束日期','error');
+          return;
+        }
+        currentTimeRange = 'custom';
+        customRange = {from, to};
+        setTimeRangeActive('custom');
+        showToast(`时间范围：${from} ~ ${to}`,'success');
+        refreshAllData();
+      });
     } else {
       currentTimeRange = range;
       customRange = {from:'', to:''};
